@@ -51,7 +51,7 @@ export default function Profile() {
 
   let body: React.ReactNode = null;
   if (mine.isPending) body = <LoadingState />;
-  else if (mine.isError)
+  else if (mine.isError && !mine.data)
     body = <ErrorState message={mine.error.message} onRetry={() => void mine.refetch()} />;
   else
     body = (
