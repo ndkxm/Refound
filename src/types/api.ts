@@ -16,3 +16,69 @@ export type LoginResult = { token: string; user: Me; isNew: boolean };
 
 /** `GET /health`. */
 export type Health = { status: 'up'; db?: 'up' | 'down' };
+
+/** Tọa độ WGS84 (`GeoPoint`). */
+export type GeoPoint = { lat: number; lng: number };
+
+export type ItemType = 'found' | 'lost';
+export type ItemStatus = 'open' | 'claimed' | 'returned' | 'closed' | 'expired' | 'under_review';
+
+/** `CategoryDto` của `GET /categories`. */
+export type Category = { code: string; nameVi: string; sensitive: boolean };
+
+/** `ImageDto`: URL ký hạn 1 giờ, null nếu Storage tạm lỗi lúc ký. */
+export type ItemImage = {
+  id: string;
+  position: number;
+  fullUrl: string | null;
+  thumbUrl: string | null;
+};
+
+/** `ItemSummaryDto`: một dòng danh sách / bản đồ. */
+export type ItemSummary = {
+  id: string;
+  type: ItemType;
+  status: ItemStatus;
+  category: string;
+  sensitive: boolean;
+  description: string;
+  happenedAt: string;
+  publicLocation: GeoPoint;
+  radiusM: number | null;
+  thumbUrl: string | null;
+  createdAt: string;
+};
+
+/** `ItemPublicDto`: chi tiết cho người khác, chỉ vị trí công khai (BR-11). */
+export type ItemPublic = {
+  id: string;
+  authorId: string;
+  type: ItemType;
+  status: ItemStatus;
+  category: string;
+  sensitive: boolean;
+  description: string;
+  happenedAt: string;
+  publicLocation: GeoPoint;
+  radiusM: number | null;
+  images: ItemImage[];
+  createdAt: string;
+};
+
+/** `ItemOwnerDto`: tác giả và admin, có vị trí chính xác. */
+export type ItemOwner = ItemPublic & {
+  exactLocation: GeoPoint;
+  embeddingStatus: 'pending' | 'done' | 'failed';
+  closedReason: string | null;
+  updatedAt: string;
+  lastActivityAt: string;
+};
+
+/** `GET /items/{id}` trả một trong hai, phân biệt bằng `exactLocation`. */
+export type ItemDetail = ItemPublic | ItemOwner;
+
+/** `SecretDto` của `GET /items/{id}/secret` (chỉ tác giả tin found). */
+export type ItemSecret = { question: string; answer: string };
+
+/** Trang theo con trỏ; `nextCursor` null là hết. */
+export type Page<T> = { items: T[]; nextCursor: string | null };

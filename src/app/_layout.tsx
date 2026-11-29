@@ -42,7 +42,8 @@ export default function RootLayout() {
           }}
         >
           <Stack.Protected guard={signedIn && !needsProfile}>
-            <Stack.Screen name="index" />
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="items/[id]/index" />
           </Stack.Protected>
           <Stack.Protected guard={signedIn && needsProfile}>
             <Stack.Screen name="(auth)/profile-setup" />
