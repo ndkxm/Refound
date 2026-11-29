@@ -40,7 +40,10 @@ export async function api<T>(
       body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
       signal: timeout.signal,
     });
-  } catch {
+  } catch (e) {
+    // Mọi lỗi của fetch đều thành "không kết nối được"; in lỗi gốc ở bản dev để không che lỗi khác
+    // (ví dụ FormData sai định dạng cũng rơi vào đây).
+    if (__DEV__) console.warn(`[api] ${method} ${path}`, e);
     if (signal?.aborted) throw new ApiError(0, 'ABORTED', 'Đã hủy.');
     if (timeout.signal.aborted)
       throw new ApiError(0, TIMEOUT, 'Máy chủ phản hồi quá lâu. Thử lại sau.');

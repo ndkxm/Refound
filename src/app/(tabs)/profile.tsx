@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -58,6 +59,13 @@ export default function Profile() {
         title="Bạn chưa đăng tin nào"
         hint="Nhặt được hay làm mất đồ, đăng lên để Refound giúp tìm."
         icon="package"
+        action={
+          <Button
+            title="Đăng tin đầu tiên"
+            variant="secondary"
+            onPress={() => router.push('/post')}
+          />
+        }
       />
     );
 

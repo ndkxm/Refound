@@ -41,6 +41,10 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Khám phá', tabBarIcon: tabIcon('map') }} />
+      <Tabs.Screen
+        name="post"
+        options={{ title: 'Đăng tin', tabBarIcon: tabIcon('plus-square') }}
+      />
       <Tabs.Screen name="profile" options={{ title: 'Của tôi', tabBarIcon: tabIcon('user') }} />
     </Tabs>
   );
