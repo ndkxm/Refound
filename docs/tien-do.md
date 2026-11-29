@@ -117,7 +117,7 @@ _Cập nhật: 29/11/2026_
 | P1-12   | Báo khớp chủ động (FR-MATCH-06)                                                                                                          | P1-02, P1-03        | `server/.../matching/`, `src/app/items/[id]/index.tsx`                                          | Test X8 xanh; chủ tin mất nhận thông báo                                                   | 04 §4.4          | ⬜  |                    |
 | P1-13   | Chống trùng (FR-MATCH-04)                                                                                                                | P0-05, P0-07        | `server/.../item/domain/DuplicateRule`, form đăng tin                                           | `DuplicateRuleTest` qua; app hỏi "Vẫn đăng?" và gửi lại với `force=true`                   | 04 §4.5          | 🔵  | AI (Claude) · `feature/p1-13-chong-trung`; chờ thử trên máy thật |
 | P1-14   | Hết hạn tin và claim (BR-07, C9) + chạy khi khởi động                                                                                    | P1-03, P1-05, S09   | `server/.../item/`, `server/.../claim/`                                                         | Test tích hợp với `Clock` giả: cảnh báo trước 3 ngày, hết hạn sau 30 ngày                  | 05 I8, I8a, C9   | ⬜  |                    |
-| P1-15   | Xóa tài khoản (FR-AUTH-04)                                                                                                               | P0-02, P1-01        | `server/.../auth/`, `src/app/(tabs)/profile.tsx`                                                | Như van-de V16                                                                             | 06 §6.2          | ⬜  |                    |
+| P1-15   | Xóa tài khoản (FR-AUTH-04)                                                                                                               | P0-02, P1-01        | `server/.../auth/`, `src/app/(tabs)/profile.tsx`                                                | Như van-de V16                                                                             | 06 §6.2          | 🔵  | AI (Claude) · `feature/p1-15-xoa-tai-khoan`; chờ thử trên máy thật |
 | P1-16   | Offline nhẹ (NFR-08): persist cache, giữ bản nháp                                                                                        | P0-08               | `src/lib/query-client.ts`                                                                       | Tắt mạng vẫn xem được danh sách đã tải; gửi lỗi không mất nội dung                         | 08 §8.1          | ⬜  |                    |
 
 **Mốc tuần 2:** chạy trọn kịch bản demo 9.3 trên 2 máy; mọi test X1–X23 xanh.
@@ -401,6 +401,14 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - `--seed`: hai tài khoản mẫu (`seed:finder`, `seed:owner`, không đăng nhập được), id tin suy ra từ id trong bộ mẫu (chạy lại không trùng), ảnh thu về 1024/512 rồi lên Storage, vector lấy từ cache; thiếu vector thì để `pending` cho job.
 - Khác thiết kế: chưa đưa `ai_caption` (Groq) vào chữ khi đo, nên số đo là cận dưới. `EmbeddingRepository.literal` chuyển sang `public`.
 - Đã thử trọn `-Dgroups=eval` bằng bộ 4 tin và vector giả rồi xóa. `DemoSeederIT` (2 ca). `./mvnw verify` qua: 304 test (3 bỏ qua: 2 test gọi AI thật, 1 test eval).
+
+### P1-15
+
+- 29/11/2026 (AI) ở `feature/p1-15-xoa-tai-khoan`: `DELETE /me` với body `{idToken}` (`auth/application/AccountDeletionService`, `UserRepository.deleteAccount`), làm theo van-de V16 trong một transaction. Không xóa dòng `users`: đổi tên thành "Người dùng đã xóa", `firebase_uid` thành `deleted:<uuid ngẫu nhiên>`, bỏ ảnh đại diện, `status = deleted` (JWT cũ bị `UserStatusFilter` chặn). Xóa push token, hộp thông báo, tin nhắn người đó gửi; xóa mềm mọi tin. Claim, bàn giao, tin nhắn của người kia giữ nguyên.
+- `idToken` phải là của đúng tài khoản Google đang đăng nhập; sai, giả hay hết hạn đều trả **403** (không phải 401, vì app gặp 401 thì tự đăng xuất). Thiếu thì 400.
+- App: tab "Của tôi" có liên kết "Xóa tài khoản" dưới nút đăng xuất, hộp xác nhận nói rõ mất gì. Bấm xóa thì chọn lại tài khoản Google, gọi `DELETE /me`, xóa tài khoản Firebase (`deleteUser`), rồi đăng xuất. Đăng nhập lại bằng Google đó sẽ tạo tài khoản mới.
+- `DeleteAccountIT` (5 ca: ẩn danh hóa và giữ phía người kia, JWT cũ thành 401, đăng nhập lại là người mới, **truy cập chéo**: token Google của B kèm JWT của A → 403 và không đổi gì, token giả → 403, thiếu token → 400, không JWT → 401). Theo `AGENTS.md`, người mở PR tự đọc lại và chịu trách nhiệm ca truy cập chéo này.
+- Chưa làm: xóa file ảnh đại diện và ảnh tin trên Storage (chưa có `StorageClient.delete`, cùng shortcut ở P0-05); không kiểm `auth_time` (app vừa chọn lại tài khoản nên token luôn mới).
 
 ### R02
 

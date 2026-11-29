@@ -1,11 +1,14 @@
 package com.refound.auth.infrastructure;
 
+import static com.refound.common.Times.utc;
+
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.refound.auth.domain.NotificationPrefs;
 import com.refound.auth.domain.User;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -61,6 +64,24 @@ public class UserRepository {
 
     public void updateAvatarPath(UUID id, String avatarPath) {
         jdbc.update("update refound.users set avatar_path = ? where id = ?", avatarPath, id);
+    }
+
+    /**
+     * V16, gọi trong một transaction: ẩn danh hóa user ({@code status = deleted} nên JWT cũ bị chặn ở
+     * {@code UserStatusFilter}), bỏ push token và hộp thông báo, xóa mềm mọi tin, xóa tin nhắn người này gửi.
+     * Claim và bàn giao giữ nguyên cho người kia.
+     */
+    public void deleteAccount(UUID id, String placeholderUid, String deletedName, Instant now) {
+        jdbc.update("""
+                update refound.users set firebase_uid = ?, display_name = ?, avatar_path = null, status = 'deleted',
+                  notification_prefs = '{}'::jsonb
+                where id = ?
+                """, placeholderUid, deletedName, id);
+        jdbc.update("delete from refound.push_tokens where user_id = ?", id);
+        jdbc.update("delete from refound.notifications where user_id = ?", id);
+        jdbc.update("delete from refound.chat_messages where sender_id = ?", id);
+        jdbc.update("update refound.items set deleted_at = ?, updated_at = ? where author_id = ? and deleted_at is null",
+                utc(now), utc(now), id);
     }
 
     public record StatusAndRole(String status, String role) {}

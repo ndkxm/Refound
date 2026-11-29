@@ -1,4 +1,5 @@
 import {
+  deleteUser,
   getAuth,
   getIdToken,
   GoogleAuthProvider,
@@ -53,6 +54,16 @@ export async function getFirebaseIdToken(): Promise<string | null> {
     }
     throw e;
   }
+}
+
+/**
+ * Xóa tài khoản Firebase sau khi server đã xóa (06 §6.2). Gọi ngay sau {@link getFirebaseIdToken} nên Firebase
+ * không đòi đăng nhập lại. Lỗi ở đây bỏ qua: server đã đổi `firebase_uid`, tài khoản Firebase còn sót không
+ * nối được với dữ liệu cũ.
+ */
+export async function deleteFirebaseUser() {
+  const user = getAuth().currentUser;
+  if (user) await deleteUser(user).catch(() => undefined);
 }
 
 /** Thoát cả Google (lần sau được chọn lại tài khoản) lẫn Firebase. Lỗi ở đây không chặn việc đăng xuất khỏi app. */
