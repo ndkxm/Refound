@@ -1,24 +1,40 @@
 // Bảng màu của design system. Một nguồn cho cả tailwind.config.js (className)
-// và component cần giá trị màu thật (ActivityIndicator, placeholderTextColor).
+// và chỗ cần giá trị màu thật (icon SVG, ActivityIndicator, bản đồ, thanh tab).
 // CommonJS vì tailwind.config.js đọc bằng require.
-// Cặp màu chữ/nền đều đạt tương phản WCAG AA (≥ 4,5:1) ở cả chế độ sáng và tối.
+//
+// Nền và chữ dùng thang `stone` (xám ấm) có sẵn của Tailwind. Hai màu nghĩa:
+// brand (xanh ngọc) cũng là màu tin "nhặt được", lost (cam đất) là màu tin "bị mất".
+// Cặp chữ/nền đạt WCAG AA (≥ 4,5:1): 700 trên nền trắng, 300 trên stone-950.
 
 const colors = {
-  // emerald: 700 trên nền trắng 5,5:1; 400 trên nền 950 tối 9:1
+  // teal: 700 trên trắng 5,5:1; 300 trên stone-950 13:1
   brand: {
-    50: '#ecfdf5',
-    100: '#d1fae5',
-    400: '#34d399',
-    600: '#059669',
-    700: '#047857',
-    900: '#064e3b',
-    950: '#022c22',
+    50: '#f0fdfa',
+    100: '#ccfbf1',
+    200: '#99f6e4',
+    300: '#5eead4',
+    600: '#0d9488',
+    700: '#0f766e',
+    800: '#115e59',
+    900: '#134e4a',
+    950: '#042f2e',
   },
-  // red: 700 trên nền trắng 6,5:1; 400 trên nền tối 7:1
+  // orange đậm: 700 trên trắng 5,2:1; 300 trên stone-950 11:1
+  lost: {
+    50: '#fff7ed',
+    100: '#ffedd5',
+    300: '#fdba74',
+    700: '#c2410c',
+    800: '#9a3412',
+    900: '#7c2d12',
+    950: '#431407',
+  },
+  // red: 700 trên trắng 6,5:1; 300 trên stone-950 10:1
   danger: {
     50: '#fef2f2',
-    400: '#f87171',
+    300: '#fca5a5',
     700: '#b91c1c',
+    900: '#7f1d1d',
     950: '#450a0a',
   },
   // amber cho banner cảnh báo (máy chủ đang khởi động)
@@ -30,11 +46,55 @@ const colors = {
   },
 };
 
-// Màu dùng ngoài className, theo chế độ sáng/tối.
-const native = {
-  // onSolid: chữ/vòng quay trên nút nền đậm (primary, danger)
-  light: { spinner: colors.brand[700], placeholder: '#737373', onSolid: '#ffffff' },
-  dark: { spinner: colors.brand[400], placeholder: '#a3a3a3', onSolid: colors.brand[950] },
+// Thang stone của Tailwind, chép lại các bậc cần dùng ngoài className.
+const stone = {
+  50: '#fafaf9',
+  100: '#f5f5f4',
+  200: '#e7e5e4',
+  300: '#d6d3d1',
+  400: '#a8a29e',
+  500: '#78716c',
+  700: '#44403c',
+  800: '#292524',
+  900: '#1c1917',
+  950: '#0c0a09',
 };
 
-module.exports = { colors, native };
+// Màu dùng ngoài className, theo chế độ sáng/tối.
+const native = {
+  light: {
+    text: stone[900],
+    muted: stone[500],
+    border: stone[200],
+    surface: '#ffffff',
+    background: stone[50],
+    spinner: colors.brand[700],
+    placeholder: stone[500],
+    // chữ/icon trên nền đậm (nút primary, danger, ghim bản đồ)
+    onSolid: '#ffffff',
+    // chữ/icon trên lớp phủ tối đặt lên ảnh (nút bỏ ảnh), giống nhau ở hai chế độ
+    onOverlay: '#ffffff',
+    found: colors.brand[700],
+    lost: colors.lost[700],
+    danger: colors.danger[700],
+  },
+  dark: {
+    text: stone[100],
+    muted: stone[400],
+    border: stone[800],
+    surface: stone[900],
+    background: stone[950],
+    spinner: colors.brand[300],
+    placeholder: stone[400],
+    onSolid: stone[950],
+    onOverlay: '#ffffff',
+    found: colors.brand[300],
+    lost: colors.lost[300],
+    danger: colors.danger[300],
+  },
+};
+
+// Logo Google theo bộ màu chính thức (nút "Tiếp tục với Google").
+const google = { blue: '#4285F4', green: '#34A853', yellow: '#FBBC05', red: '#EA4335' };
+
+module.exports = { colors, stone, native, google };

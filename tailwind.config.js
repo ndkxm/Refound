@@ -6,18 +6,20 @@ module.exports = {
   presets: [require('nativewind/preset')],
   theme: {
     extend: {
-      // Màu chữ/nền phụ dùng thang neutral mặc định của Tailwind (500 trên trắng, 400 trên 950).
+      // Nền, chữ, viền dùng thang stone mặc định của Tailwind (xem tokens.js).
       colors,
       fontSize: {
-        display: ['28px', '34px'],
-        title: ['20px', '28px'],
+        display: ['32px', '38px'],
+        title: ['20px', '26px'],
         body: ['16px', '24px'],
         label: ['14px', '20px'],
         caption: ['12px', '16px'],
       },
-      // Vùng chạm tối thiểu 44dp (min-h-touch, min-w-touch).
-      minHeight: { touch: '44px' },
-      minWidth: { touch: '44px' },
+      // Vùng chạm tối thiểu 48dp theo Material (Android là nền tảng chính).
+      minHeight: { touch: '48px' },
+      minWidth: { touch: '48px' },
+      height: { touch: '48px' },
+      width: { touch: '48px' },
     },
   },
   plugins: [],
