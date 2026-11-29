@@ -6,7 +6,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Chip, Header, Icon, TextField, useThemeColors } from '@/components/ui';
-import { ApiError } from '@/lib/api-error';
+import { ApiError, DUPLICATE_SUSPECTED } from '@/lib/api-error';
 import { useDraftStore, type Draft } from '@/stores/draft-store';
 import type { ItemType } from '@/types/api';
 
@@ -93,7 +93,8 @@ export function ItemForm({ type }: { type: ItemType }) {
   const errorFields = (Object.keys(formState.errors) as Field[]).filter((f) => fieldName[f]);
   const photosLocked = type === 'lost' && values.sensitive;
 
-  const submit = async () => {
+  /** `force`: người dùng đã xác nhận "Vẫn đăng" sau khi server nghi trùng (FR-MATCH-04). */
+  const submit = async (force = false) => {
     setTopError(null);
     clearErrors();
     const form: ItemFormValues = { ...getValues(), type };
@@ -117,7 +118,7 @@ export function ItemForm({ type }: { type: ItemType }) {
 
     setPhase('sending');
     create.mutate(
-      { data: toCreatePayload(form), images },
+      { data: toCreatePayload(form), images, force },
       {
         onSuccess: (item) => {
           useDraftStore.getState().clear(type);
@@ -125,6 +126,10 @@ export function ItemForm({ type }: { type: ItemType }) {
         },
         onError: (e) => {
           setPhase('idle');
+          if (e instanceof ApiError && e.code === DUPLICATE_SUSPECTED) {
+            askDuplicate(e.existingItemId);
+            return;
+          }
           const mapped = e instanceof ApiError ? (e.errors ?? []) : [];
           for (const err of mapped) {
             const f = toField(err.field);
@@ -135,6 +140,24 @@ export function ItemForm({ type }: { type: ItemType }) {
       },
     );
   };
+
+  const askDuplicate = (existingId: string | undefined) =>
+    Alert.alert(
+      'Bạn đã đăng tin tương tự',
+      'Có một tin cùng loại, cùng danh mục, gần chỗ và gần lúc này của bạn. Vẫn đăng tin mới?',
+      [
+        { text: 'Hủy', style: 'cancel' },
+        ...(existingId
+          ? [
+              {
+                text: 'Xem tin cũ',
+                onPress: () => router.push({ pathname: '/items/[id]', params: { id: existingId } }),
+              },
+            ]
+          : []),
+        { text: 'Vẫn đăng', onPress: () => void submit(true) },
+      ],
+    );
 
   const startOver = () =>
     Alert.alert('Bắt đầu lại?', 'Mọi thứ bạn đã nhập trong tin này sẽ bị xóa.', [
