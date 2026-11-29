@@ -191,6 +191,38 @@ class CreateItemIT {
         assertThat(create(users.b(), lost(), 0).andReturn().getResponse().getStatus()).isEqualTo(201); // người khác không bị ảnh hưởng
     }
 
+    /** FR-MATCH-04 (04 §4.5): cùng người đăng lại tin gần như cũ → 409 kèm id tin cũ, không ghi gì; force=true thì đăng. */
+    @Test
+    void samePosterRepostingIsSuspectedDuplicate() throws Exception {
+        TestUser a = users.a();
+        String first = create(a, found(), 1).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        Map<String, Object> again = found();
+        again.put("location", Map.of("lat", 10.8712, "lng", 106.8035)); // lệch 0,0007° vĩ độ ≈ 78 m về phía bắc
+        again.put("happenedAt", "2026-11-21T08:00:00+07:00"); // 23 giờ sau tin cũ
+
+        create(a, again, 1)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DUPLICATE_SUSPECTED"))
+                .andExpect(jsonPath("$.existingItemId").value(json.readTree(first).get("id").asText()));
+        assertThat(count(a.id())).isEqualTo(1);
+
+        MockMultipartHttpServletRequestBuilder forced = request(a, again);
+        forced.file(new MockMultipartFile("full", "f.jpg", "image/jpeg", JPEG));
+        forced.file(new MockMultipartFile("thumb", "t.jpg", "image/jpeg", JPEG));
+        mvc.perform(forced.param("force", "true")).andExpect(status().isCreated());
+        assertThat(count(a.id())).isEqualTo(2);
+    }
+
+    @Test
+    void otherPosterOrCategoryIsNotDuplicate() throws Exception {
+        TestUser a = users.a();
+        create(a, lost(), 0).andExpect(status().isCreated());
+        create(users.b(), lost(), 0).andExpect(status().isCreated());
+        Map<String, Object> phone = lost();
+        phone.put("category", "phone");
+        create(a, phone, 0).andExpect(status().isCreated());
+    }
+
     /** 7.3: Storage lỗi → 503, DB không có tin nào. */
     @Test
     void storageFailureIs503AndWritesNothing() throws Exception {

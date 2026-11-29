@@ -78,8 +78,15 @@ export function useCategoryName() {
 
 export function useCreateItem() {
   return useMutation({
-    mutationFn: ({ data, images }: { data: Record<string, unknown>; images: UploadImage[] }) =>
-      createItem(data, images),
+    mutationFn: ({
+      data,
+      images,
+      force,
+    }: {
+      data: Record<string, unknown>;
+      images: UploadImage[];
+      force?: boolean;
+    }) => createItem(data, images, force),
     onSuccess: (item: ItemOwner) => {
       queryClient.setQueryData<ItemDetail>(itemKeys.detail(item.id), item);
       void queryClient.invalidateQueries({ queryKey: itemKeys.all });

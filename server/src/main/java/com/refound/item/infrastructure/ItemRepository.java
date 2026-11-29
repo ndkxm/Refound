@@ -5,6 +5,7 @@ import static com.refound.common.Times.utc;
 import com.refound.common.Cursor;
 import com.refound.common.GeoPoint;
 import com.refound.item.domain.Bbox;
+import com.refound.item.domain.DuplicateRule;
 import com.refound.item.domain.Item;
 import com.refound.item.domain.ItemImage;
 import com.refound.item.domain.ItemStatus;
@@ -80,6 +81,24 @@ public class ItemRepository {
     public List<Instant> createdSince(UUID authorId, Instant since) {
         return jdbc.query("select created_at from refound.items where author_id = ? and created_at > ?",
                 (rs, i) -> rs.getObject("created_at", OffsetDateTime.class).toInstant(), authorId, utc(since));
+    }
+
+    /**
+     * Tin chưa xóa của một tác giả có thời điểm trong [from, to], kèm khoảng cách tới {@code at} (FR-MATCH-04).
+     * Luật đủ nằm ở {@link DuplicateRule}; khoảng thời gian chỉ để SQL trả ít dòng.
+     */
+    public List<DuplicateRule.Existing> ofAuthorAround(UUID authorId, GeoPoint at, Instant from, Instant to) {
+        return jdbc.query("""
+                select id, type, status, category, happened_at,
+                  st_distance(location, st_setsrid(st_makepoint(?, ?), 4326)::geography) as distance_m
+                from refound.items
+                where author_id = ? and deleted_at is null and happened_at between ? and ?
+                """,
+                (rs, i) -> new DuplicateRule.Existing(rs.getObject("id", UUID.class),
+                        ItemType.fromDb(rs.getString("type")), rs.getString("category"),
+                        ItemStatus.fromDb(rs.getString("status")), rs.getDouble("distance_m"),
+                        rs.getObject("happened_at", OffsetDateTime.class).toInstant()),
+                at.lng(), at.lat(), authorId, utc(from), utc(to));
     }
 
     /** Ghi tin mới với {@code embedding_status = pending}, {@code next_embed_at = now} để job làm ngay (I1). */

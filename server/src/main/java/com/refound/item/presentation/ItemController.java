@@ -69,10 +69,11 @@ public class ItemController {
             JwtAuthenticationToken auth,
             @RequestPart("data") String data,
             @RequestPart(name = "full", required = false) List<MultipartFile> full,
-            @RequestPart(name = "thumb", required = false) List<MultipartFile> thumb)
+            @RequestPart(name = "thumb", required = false) List<MultipartFile> thumb,
+            @RequestParam(defaultValue = "false") boolean force)
             throws IOException {
         CreateItemRequest req = parse(data);
-        return service.create(CurrentUser.viewer(auth), req.toDraft(), pairs(full, thumb));
+        return service.create(CurrentUser.viewer(auth), req.toDraft(), pairs(full, thumb), force);
     }
 
     /**

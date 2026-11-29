@@ -61,6 +61,7 @@ export async function api<T>(
     detail?: string;
     errors?: { field: string; message: string }[];
     retryAfterSeconds?: number;
+    existingItemId?: string;
   };
   // So token: phản hồi muộn của phiên cũ không được đăng xuất phiên vừa đăng nhập lại.
   if (
@@ -78,6 +79,7 @@ export async function api<T>(
     {
       errors: problem.errors,
       retryAfterSeconds: problem.retryAfterSeconds,
+      existingItemId: problem.existingItemId,
     },
   );
 }
