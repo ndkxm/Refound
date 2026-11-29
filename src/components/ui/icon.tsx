@@ -1,0 +1,134 @@
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
+
+import { useThemeColors } from './theme';
+
+// Nét vẽ lấy từ bộ Lucide (giấy phép ISC), viết lại bằng react-native-svg để không thêm thư viện.
+// Một kiểu nét duy nhất: viền 2px, đầu tròn, khung 24×24.
+const glyphs = {
+  'map-pin': (
+    <>
+      <Path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
+      <Circle cx={12} cy={10} r={3} />
+    </>
+  ),
+  map: (
+    <>
+      <Path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" />
+      <Path d="M15 5.764v15M9 3.236v15" />
+    </>
+  ),
+  list: <Path d="M3 6h.01M3 12h.01M3 18h.01M8 6h13M8 12h13M8 18h13" />,
+  plus: <Path d="M5 12h14M12 5v14" />,
+  'plus-square': (
+    <>
+      <Rect x={3} y={3} width={18} height={18} rx={4} />
+      <Path d="M8 12h8M12 8v8" />
+    </>
+  ),
+  user: (
+    <>
+      <Path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+      <Circle cx={12} cy={7} r={4} />
+    </>
+  ),
+  camera: (
+    <>
+      <Path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+      <Circle cx={12} cy={13} r={3} />
+    </>
+  ),
+  image: (
+    <>
+      <Rect x={3} y={3} width={18} height={18} rx={2} />
+      <Circle cx={9} cy={9} r={2} />
+      <Path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+    </>
+  ),
+  x: <Path d="M18 6 6 18M6 6l12 12" />,
+  'chevron-left': <Path d="m15 18-6-6 6-6" />,
+  'chevron-right': <Path d="m9 18 6-6-6-6" />,
+  clock: (
+    <>
+      <Circle cx={12} cy={12} r={10} />
+      <Path d="M12 6v6l4 2" />
+    </>
+  ),
+  check: <Path d="M20 6 9 17l-5-5" />,
+  locate: (
+    <>
+      <Path d="M2 12h3M19 12h3M12 2v3M12 19v3" />
+      <Circle cx={12} cy={12} r={7} />
+    </>
+  ),
+  lock: (
+    <>
+      <Rect x={3} y={11} width={18} height={11} rx={2} />
+      <Path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </>
+  ),
+  search: (
+    <>
+      <Circle cx={11} cy={11} r={8} />
+      <Path d="m21 21-4.3-4.3" />
+    </>
+  ),
+  package: (
+    <>
+      <Path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" />
+      <Path d="M12 22V12M3.3 7l7.703 4.734a2 2 0 0 0 1.994 0L20.7 7M7.5 4.27l9 5.15" />
+    </>
+  ),
+  help: (
+    <>
+      <Circle cx={12} cy={12} r={10} />
+      <Path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01" />
+    </>
+  ),
+  'log-out': <Path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />,
+  alert: (
+    <>
+      <Circle cx={12} cy={12} r={10} />
+      <Path d="M12 8v4M12 16h.01" />
+    </>
+  ),
+  inbox: (
+    <Path d="M22 12h-6l-2 3h-4l-2-3H2M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+  ),
+  refresh: (
+    <Path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5" />
+  ),
+} as const;
+
+export type IconName = keyof typeof glyphs;
+
+type Props = {
+  name: IconName;
+  size?: number;
+  /** Mặc định màu chữ chính theo chế độ sáng/tối. */
+  color?: string;
+  strokeWidth?: number;
+};
+
+/**
+ * Icon trang trí, ẩn khỏi trình đọc màn hình. Icon đứng một mình làm nút thì đặt
+ * `accessibilityLabel` ở nút bọc ngoài (xem `IconButton`).
+ */
+export function Icon({ name, size = 24, color, strokeWidth = 2 }: Props) {
+  const theme = useThemeColors();
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={color ?? theme.text}
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {glyphs[name]}
+    </Svg>
+  );
+}
