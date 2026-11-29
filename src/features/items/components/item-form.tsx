@@ -1,0 +1,424 @@
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Alert, Text, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Button, Chip, Header, Icon, TextField, useThemeColors } from '@/components/ui';
+import { ApiError } from '@/lib/api-error';
+import { useDraftStore, type Draft } from '@/stores/draft-store';
+import type { ItemType } from '@/types/api';
+
+import { prepareUpload } from '../api/prepare-upload';
+import { useCreateItem } from '../hooks/use-items';
+import { formatDistance } from '../utils/format-distance';
+import {
+  itemFormSchema,
+  RADIUS_OPTIONS,
+  toCreatePayload,
+  type ItemFormValues,
+} from '../utils/item-form-schema';
+import { presetTime, TIME_PRESETS } from '../utils/time-presets';
+import { CategoryPicker } from './category-picker';
+import { LocationField } from './location-field';
+import { PhotoPicker } from './photo-picker';
+
+type Field = keyof Draft;
+
+const fieldName: Partial<Record<Field, string>> = {
+  photos: 'Ảnh',
+  category: 'Loại đồ',
+  description: 'Mô tả',
+  happenedAt: 'Thời điểm',
+  location: 'Vị trí',
+  radiusM: 'Bán kính',
+  question: 'Câu hỏi xác minh',
+  answer: 'Đáp án',
+};
+
+/** Tên trường lỗi của server → ô trong form (`full[1]`, `thumb` là phần ảnh). */
+function toField(serverField: string): Field | null {
+  if (serverField.startsWith('full') || serverField.startsWith('thumb')) return 'photos';
+  return serverField in fieldName ? (serverField as Field) : null;
+}
+
+const copy = {
+  found: {
+    title: 'Đăng đồ nhặt được',
+    when: 'Bạn nhặt được lúc nào?',
+    where: 'Bạn nhặt được ở đâu?',
+    whereHint: 'Người khác chỉ thấy khu vực gần đúng (khoảng 100 m) để bảo vệ bạn.',
+    describe: 'Màu sắc, nhãn hiệu, đặc điểm dễ nhận ra. Đừng ghi chi tiết dùng để xác minh.',
+  },
+  lost: {
+    title: 'Đăng đồ bị mất',
+    when: 'Bạn mất đồ khoảng lúc nào?',
+    where: 'Bạn nghĩ đã làm rơi ở đâu?',
+    whereHint: 'Chọn điểm giữa khu vực, rồi chọn bán kính bạn đã đi qua.',
+    describe: 'Màu sắc, nhãn hiệu, bên trong có gì. Càng rõ thì gợi ý khớp càng đúng.',
+  },
+} as const;
+
+/** Form đăng tin (FR-ITEM-01, 02). Nhập tới đâu lưu nháp tới đó; gửi xong thì xóa nháp và mở tin vừa đăng. */
+export function ItemForm({ type }: { type: ItemType }) {
+  const insets = useSafeAreaInsets();
+  const theme = useThemeColors();
+  const create = useCreateItem();
+  const [phase, setPhase] = useState<'idle' | 'images' | 'sending'>('idle');
+  const [topError, setTopError] = useState<string | null>(null);
+  const t = copy[type];
+
+  const { control, getValues, setValue, setError, clearErrors, reset, formState } = useForm<Draft>({
+    defaultValues: useDraftStore.getState().get(type),
+  });
+  const values = useWatch({ control }) as Draft;
+
+  // Lưu nháp mỗi khi đổi một ô.
+  useEffect(() => {
+    useDraftStore.getState().save(type, values);
+  }, [type, values]);
+
+  // Màn chọn vị trí ghi thẳng vào nháp; kéo về form khi quay lại.
+  const picked = useDraftStore((s) => s.drafts[type]?.location ?? null);
+  useEffect(() => {
+    const current = getValues('location');
+    if (picked && (picked.lat !== current?.lat || picked.lng !== current?.lng)) {
+      setValue('location', picked);
+      clearErrors('location');
+    }
+  }, [picked, getValues, setValue, clearErrors]);
+
+  const busy = phase !== 'idle';
+  const errorFields = (Object.keys(formState.errors) as Field[]).filter((f) => fieldName[f]);
+  const photosLocked = type === 'lost' && values.sensitive;
+
+  const submit = async () => {
+    setTopError(null);
+    clearErrors();
+    const form: ItemFormValues = { ...getValues(), type };
+    const parsed = itemFormSchema().safeParse(form);
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues) {
+        setError(issue.path[0] as Field, { message: issue.message });
+      }
+      return;
+    }
+
+    setPhase('images');
+    let images;
+    try {
+      images = await Promise.all(form.photos.map(prepareUpload));
+    } catch {
+      setPhase('idle');
+      setTopError('Không xử lý được ảnh. Thử bỏ ảnh đó rồi chọn lại.');
+      return;
+    }
+
+    setPhase('sending');
+    create.mutate(
+      { data: toCreatePayload(form), images },
+      {
+        onSuccess: (item) => {
+          useDraftStore.getState().clear(type);
+          router.replace({ pathname: '/items/[id]', params: { id: item.id } });
+        },
+        onError: (e) => {
+          setPhase('idle');
+          const mapped = e instanceof ApiError ? (e.errors ?? []) : [];
+          for (const err of mapped) {
+            const f = toField(err.field);
+            if (f) setError(f, { message: err.message });
+          }
+          if (mapped.length === 0) setTopError(e.message);
+        },
+      },
+    );
+  };
+
+  const startOver = () =>
+    Alert.alert('Bắt đầu lại?', 'Mọi thứ bạn đã nhập trong tin này sẽ bị xóa.', [
+      { text: 'Giữ lại', style: 'cancel' },
+      {
+        text: 'Xóa nháp',
+        style: 'destructive',
+        onPress: () => {
+          useDraftStore.getState().clear(type);
+          reset(useDraftStore.getState().get(type));
+        },
+      },
+    ]);
+
+  const photos = (
+    <Section
+      title={type === 'found' ? 'Ảnh đồ vật' : 'Ảnh (không bắt buộc)'}
+      hint={
+        photosLocked
+          ? 'Tin mất giấy tờ, thẻ không kèm ảnh để tránh lộ thông tin cá nhân.'
+          : type === 'found'
+            ? 'Ít nhất 1 ảnh, tối đa 4. Che bớt chi tiết riêng tư nếu có.'
+            : 'Ảnh cũ của món đồ (nếu có) giúp đối chiếu chính xác hơn.'
+      }
+    >
+      <Controller
+        control={control}
+        name="photos"
+        render={({ field, fieldState }) => (
+          <PhotoPicker
+            photos={field.value}
+            onChange={field.onChange}
+            disabled={photosLocked}
+            error={fieldState.error?.message}
+          />
+        )}
+      />
+    </Section>
+  );
+
+  return (
+    <View className="flex-1 bg-stone-50 dark:bg-stone-950">
+      <Header title={t.title} back="close" />
+      <KeyboardAwareScrollView
+        bottomOffset={24}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: 24 }}
+      >
+        <View className="gap-8 px-5 pt-6">
+          {type === 'found' ? photos : null}
+
+          <Section title="Loại đồ">
+            <Controller
+              control={control}
+              name="category"
+              render={({ field, fieldState }) => (
+                <CategoryPicker
+                  value={field.value}
+                  error={fieldState.error?.message}
+                  onChange={(c) => {
+                    field.onChange(c.code);
+                    setValue('sensitive', c.sensitive);
+                    if (type === 'lost' && c.sensitive) setValue('photos', []);
+                  }}
+                />
+              )}
+            />
+            {type === 'found' && values.sensitive ? (
+              <Text className="text-caption text-stone-500 dark:text-stone-400">
+                Ảnh giấy tờ, thẻ chỉ bạn xem được; người khác chỉ thấy mô tả.
+              </Text>
+            ) : null}
+          </Section>
+
+          <Controller
+            control={control}
+            name="description"
+            render={({ field, fieldState }) => (
+              <TextField
+                label="Mô tả"
+                hint={t.describe}
+                placeholder={
+                  type === 'found'
+                    ? 'Ví dụ: Ví da màu nâu, có móc khóa hình gấu'
+                    : 'Ví dụ: Tai nghe trắng, hộp sạc có vết xước'
+                }
+                value={field.value}
+                onChangeText={field.onChange}
+                onBlur={field.onBlur}
+                error={fieldState.error?.message}
+                multiline
+                maxLength={1000}
+                showCount
+              />
+            )}
+          />
+
+          <Section title={t.when}>
+            <Controller
+              control={control}
+              name="timePreset"
+              render={({ field }) => (
+                <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2">
+                  {TIME_PRESETS.map((p) => (
+                    <Chip
+                      key={p.key}
+                      label={p.label}
+                      selected={field.value === p.key}
+                      onPress={() => {
+                        field.onChange(p.key);
+                        setValue('happenedAt', presetTime(p.key));
+                        clearErrors('happenedAt');
+                      }}
+                    />
+                  ))}
+                </View>
+              )}
+            />
+            {formState.errors.happenedAt ? (
+              <Text className="text-caption text-danger-700 dark:text-danger-300">
+                {formState.errors.happenedAt.message}
+              </Text>
+            ) : null}
+          </Section>
+
+          <Section title={t.where} hint={t.whereHint}>
+            <Controller
+              control={control}
+              name="location"
+              render={({ field, fieldState }) => (
+                <LocationField
+                  type={type}
+                  value={field.value}
+                  radiusM={values.radiusM}
+                  error={fieldState.error?.message}
+                  onPick={() => router.push({ pathname: '/items/location', params: { type } })}
+                />
+              )}
+            />
+            {type === 'lost' ? (
+              <Controller
+                control={control}
+                name="radiusM"
+                render={({ field, fieldState }) => (
+                  <View className="gap-2">
+                    <Text className="text-label font-medium text-stone-800 dark:text-stone-200">
+                      Bán kính khu vực
+                    </Text>
+                    <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2">
+                      {RADIUS_OPTIONS.map((r) => (
+                        <Chip
+                          key={r}
+                          label={formatDistance(r)}
+                          selected={field.value === r}
+                          onPress={() => field.onChange(r)}
+                        />
+                      ))}
+                    </View>
+                    {fieldState.error ? (
+                      <Text className="text-caption text-danger-700 dark:text-danger-300">
+                        {fieldState.error.message}
+                      </Text>
+                    ) : null}
+                  </View>
+                )}
+              />
+            ) : null}
+          </Section>
+
+          {type === 'found' ? (
+            <View className="gap-4 rounded-2xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
+              <View className="flex-row gap-3">
+                <View className="h-9 w-9 items-center justify-center rounded-full bg-brand-50 dark:bg-brand-950">
+                  <Icon name="lock" size={18} color={theme.found} />
+                </View>
+                <View className="flex-1 gap-0.5">
+                  <Text className="text-body font-semibold text-stone-900 dark:text-stone-100">
+                    Câu hỏi xác minh chủ nhân
+                  </Text>
+                  <Text className="text-label text-stone-500 dark:text-stone-400">
+                    Hỏi điều chỉ chủ thật mới biết. Câu hỏi và đáp án không hiện công khai.
+                  </Text>
+                </View>
+              </View>
+              <Controller
+                control={control}
+                name="question"
+                render={({ field, fieldState }) => (
+                  <TextField
+                    label="Câu hỏi"
+                    placeholder="Ví dụ: Trong ví có những thẻ gì?"
+                    value={field.value}
+                    onChangeText={field.onChange}
+                    onBlur={field.onBlur}
+                    error={fieldState.error?.message}
+                    maxLength={200}
+                  />
+                )}
+              />
+              <Controller
+                control={control}
+                name="answer"
+                render={({ field, fieldState }) => (
+                  <TextField
+                    label="Đáp án (chỉ bạn thấy)"
+                    placeholder="Ví dụ: Thẻ sinh viên và thẻ xe buýt"
+                    value={field.value}
+                    onChangeText={field.onChange}
+                    onBlur={field.onBlur}
+                    error={fieldState.error?.message}
+                    maxLength={200}
+                  />
+                )}
+              />
+            </View>
+          ) : (
+            photos
+          )}
+
+          <Button
+            title="Bắt đầu lại"
+            variant="ghost"
+            onPress={startOver}
+            disabled={busy}
+            className="self-center"
+          />
+        </View>
+      </KeyboardAwareScrollView>
+
+      <View
+        className="gap-2 border-t border-stone-200 bg-stone-50 px-5 pt-3 dark:border-stone-800 dark:bg-stone-950"
+        style={{ paddingBottom: insets.bottom + 12 }}
+      >
+        {topError ? (
+          <Text
+            accessibilityRole="alert"
+            className="text-center text-label text-danger-700 dark:text-danger-300"
+          >
+            {topError}
+          </Text>
+        ) : errorFields.length > 0 ? (
+          <Text
+            accessibilityRole="alert"
+            className="text-center text-label text-danger-700 dark:text-danger-300"
+          >
+            Kiểm tra lại: {errorFields.map((f) => fieldName[f]).join(', ')}
+          </Text>
+        ) : null}
+        <Button
+          title={
+            phase === 'images' ? 'Đang xử lý ảnh…' : phase === 'sending' ? 'Đang đăng…' : 'Đăng tin'
+          }
+          size="lg"
+          loading={busy}
+          onPress={() => void submit()}
+        />
+      </View>
+    </View>
+  );
+}
+
+function Section({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <View className="gap-3">
+      <View className="gap-1">
+        <Text
+          accessibilityRole="header"
+          className="text-body font-semibold text-stone-900 dark:text-stone-100"
+        >
+          {title}
+        </Text>
+        {hint ? (
+          <Text className="text-label text-stone-500 dark:text-stone-400">{hint}</Text>
+        ) : null}
+      </View>
+      {children}
+    </View>
+  );
+}

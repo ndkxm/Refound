@@ -42,7 +42,10 @@ export default function RootLayout() {
           }}
         >
           <Stack.Protected guard={signedIn && !needsProfile}>
-            <Stack.Screen name="index" />
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="items/[id]/index" />
+            <Stack.Screen name="items/new" options={{ animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="items/location" />
           </Stack.Protected>
           <Stack.Protected guard={signedIn && needsProfile}>
             <Stack.Screen name="(auth)/profile-setup" />

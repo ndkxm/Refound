@@ -1,0 +1,74 @@
+import { router } from 'expo-router';
+import { Pressable, Text, View } from 'react-native';
+
+import { Icon, useThemeColors } from '@/components/ui';
+import { formatRelative } from '@/lib/format-time';
+import type { GeoPoint, ItemStatus, ItemType } from '@/types/api';
+
+import { useCategoryName } from '../hooks/use-items';
+import { distanceMeters, formatDistance } from '../utils/format-distance';
+import { ItemThumb } from './item-thumb';
+import { StatusBadge, TypeBadge } from './type-badge';
+
+export type ItemRowData = {
+  id: string;
+  type: ItemType;
+  status: ItemStatus;
+  category: string;
+  sensitive: boolean;
+  description: string;
+  happenedAt: string;
+  publicLocation: GeoPoint;
+  thumbUrl: string | null;
+};
+
+type Props = {
+  item: ItemRowData;
+  /** Vị trí người xem, để hiện "cách 350 m". */
+  from?: GeoPoint | null;
+  showStatus?: boolean;
+};
+
+/** Một dòng tin trong danh sách: ảnh, nhãn loại, danh mục, mô tả hai dòng, lúc nào, cách bao xa. */
+export function ItemRow({ item, from, showStatus }: Props) {
+  const theme = useThemeColors();
+  const categoryName = useCategoryName();
+  const when = formatRelative(item.happenedAt);
+  const distance = from ? formatDistance(distanceMeters(from, item.publicLocation)) : null;
+  const name = categoryName(item.category);
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${item.type === 'found' ? 'Nhặt được' : 'Bị mất'}: ${name}. ${item.description}. ${when}${distance ? `, cách ${distance}` : ''}`}
+      accessibilityHint="Mở chi tiết tin"
+      onPress={() => router.push({ pathname: '/items/[id]', params: { id: item.id } })}
+      className="flex-row gap-3.5 rounded-2xl border border-stone-200 bg-white p-3 active:bg-stone-100 dark:border-stone-800 dark:bg-stone-900 dark:active:bg-stone-800"
+    >
+      <ItemThumb url={item.thumbUrl} type={item.type} sensitive={item.sensitive} size={76} />
+      <View className="flex-1 justify-between gap-1.5 py-0.5">
+        <View className="flex-row flex-wrap items-center gap-2">
+          <TypeBadge type={item.type} />
+          {showStatus || item.status !== 'open' ? <StatusBadge status={item.status} /> : null}
+        </View>
+        <Text numberOfLines={2} className="text-body text-stone-900 dark:text-stone-100">
+          <Text className="font-semibold">{name}</Text>
+          <Text className="text-stone-600 dark:text-stone-400"> · {item.description}</Text>
+        </Text>
+        <View className="flex-row items-center gap-3">
+          <Meta icon="clock" text={when} color={theme.muted} />
+          {distance ? <Meta icon="map-pin" text={distance} color={theme.muted} /> : null}
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+function Meta({ icon, text, color }: { icon: 'clock' | 'map-pin'; text: string; color: string }) {
+  return (
+    <View className="flex-row items-center gap-1">
+      <Icon name={icon} size={14} color={color} />
+      <Text className="text-caption text-stone-500 dark:text-stone-400">{text}</Text>
+    </View>
+  );
+}
