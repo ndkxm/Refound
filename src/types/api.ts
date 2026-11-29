@@ -82,3 +82,14 @@ export type ItemSecret = { question: string; answer: string };
 
 /** Trang theo con trỏ; `nextCursor` null là hết. */
 export type Page<T> = { items: T[]; nextCursor: string | null };
+
+/** Một kết quả của `POST /search` (`SearchService.Result`): điểm 0..1, điểm thành phần và lý do khớp. */
+export type SearchResult = {
+  item: ItemSummary;
+  score: number;
+  components: { v: number; d: number; t: number; c: number };
+  reasons: string[];
+};
+
+/** `degraded`: Gemini lỗi, server chỉ lọc theo từ khóa, bỏ điểm ảnh/mô tả. */
+export type SearchResponse = { results: SearchResult[]; degraded: boolean };

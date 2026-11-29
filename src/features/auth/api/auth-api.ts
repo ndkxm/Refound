@@ -9,3 +9,7 @@ export const getMe = () => api<Me>('/me');
 
 export const updateMe = (body: { displayName: string }) =>
   api<Me>('/me', { method: 'PATCH', body });
+
+/** Xóa tài khoản (FR-AUTH-04): `idToken` là Firebase ID token vừa lấy lại để xác nhận chính chủ. */
+export const deleteMe = (idToken: string) =>
+  api<void>('/me', { method: 'DELETE', body: { idToken }, timeoutMs: 90_000 });

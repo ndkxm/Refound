@@ -8,6 +8,7 @@ import com.refound.common.Viewer;
 import com.refound.common.storage.StorageClient;
 import com.refound.item.application.ItemDtos.ItemOwnerDto;
 import com.refound.item.domain.Category;
+import com.refound.item.domain.DuplicateRule;
 import com.refound.item.domain.Item;
 import com.refound.item.domain.ItemAccess;
 import com.refound.item.domain.ItemAction;
@@ -67,10 +68,10 @@ public class ItemService {
     public record ImageUpload(byte[] full, byte[] thumb) {}
 
     /**
-     * Kiểm dữ liệu → kiểm BR-09 → upload ảnh → một transaction ghi tin, ảnh, câu hỏi kín. Ảnh lên Storage trước
+     * Kiểm dữ liệu → kiểm BR-09 → nghi trùng (bỏ qua khi {@code force}, FR-MATCH-04) → upload ảnh → một transaction ghi tin, ảnh, câu hỏi kín. Ảnh lên Storage trước
      * transaction: Storage lỗi thì 503 và DB không có gì (7.3).
      */
-    public ItemOwnerDto create(Viewer me, Draft draft, List<ImageUpload> images) {
+    public ItemOwnerDto create(Viewer me, Draft draft, List<ImageUpload> images, boolean force) {
         Instant now = clock.instant();
         Category category = categories.find(draft.category()).orElse(null);
         List<FieldError> errors = new ArrayList<>(ItemRules.validate(
@@ -80,6 +81,9 @@ public class ItemService {
             throw ApiException.validation(errors);
         }
         requireUnderLimit(items.createdSince(me.id(), now.minus(PostingLimit.WINDOW)), now); // chặn sớm, trước upload
+        if (!force) {
+            requireNotDuplicate(me, draft);
+        }
 
         UUID id = UUID.randomUUID();
         List<ItemImage> stored = upload(id, images);
@@ -201,6 +205,16 @@ public class ItemService {
             throw changedMeanwhile();
         }
         return ownerView(id);
+    }
+
+    /** 409 kèm id tin cũ để app hỏi "Vẫn đăng?" rồi gửi lại với {@code force=true} (04 §4.5). */
+    private void requireNotDuplicate(Viewer me, Draft draft) {
+        List<DuplicateRule.Existing> existing = items.ofAuthorAround(me.id(), draft.location(),
+                draft.happenedAt().minus(DuplicateRule.MAX_GAP), draft.happenedAt().plus(DuplicateRule.MAX_GAP));
+        DuplicateRule.find(draft.type(), draft.category(), draft.happenedAt(), existing).ifPresent(id -> {
+            throw new ApiException(HttpStatus.CONFLICT, "DUPLICATE_SUSPECTED",
+                    "Bạn đã đăng một tin tương tự gần đây.", Map.of("existingItemId", id));
+        });
     }
 
     private Item load(UUID id) {
