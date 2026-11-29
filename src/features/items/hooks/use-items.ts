@@ -1,13 +1,16 @@
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 
-import type { Category, ItemType } from '@/types/api';
+import { queryClient } from '@/lib/query-client';
+import type { Category, ItemDetail, ItemOwner, ItemType } from '@/types/api';
 
 import {
+  createItem,
   getCategories,
   getItem,
   getItemSecret,
   listItems,
   listMyItems,
+  type UploadImage,
 } from '../api/items-api';
 
 export const itemKeys = {
@@ -71,4 +74,15 @@ export function useCategories() {
 export function useCategoryName() {
   const { data } = useCategories();
   return (code: string) => data?.find((c: Category) => c.code === code)?.nameVi ?? code;
+}
+
+export function useCreateItem() {
+  return useMutation({
+    mutationFn: ({ data, images }: { data: Record<string, unknown>; images: UploadImage[] }) =>
+      createItem(data, images),
+    onSuccess: (item: ItemOwner) => {
+      queryClient.setQueryData<ItemDetail>(itemKeys.detail(item.id), item);
+      void queryClient.invalidateQueries({ queryKey: itemKeys.all });
+    },
+  });
 }

@@ -1,6 +1,7 @@
+import { router } from 'expo-router';
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 
-import { EmptyState, ErrorState, LoadingState, useThemeColors } from '@/components/ui';
+import { Button, EmptyState, ErrorState, LoadingState, useThemeColors } from '@/components/ui';
 import type { GeoPoint, ItemType } from '@/types/api';
 
 import { useItemFeed } from '../hooks/use-items';
@@ -65,6 +66,9 @@ export function ItemFeed({ type, me, topInset }: Props) {
               : 'Nhặt được gì trong trường? Đăng lên để chủ nhân tìm thấy.'
           }
           icon="inbox"
+          action={
+            <Button title="Đăng tin" variant="secondary" onPress={() => router.push('/post')} />
+          }
         />
       }
     />
