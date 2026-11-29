@@ -21,7 +21,8 @@ export function ItemFeed({ type, me, topInset }: Props) {
         <LoadingState />
       </View>
     );
-  if (feed.isError)
+  // Có dữ liệu cũ (kể cả bản lưu trên máy khi mất mạng) thì vẫn hiện, không thay bằng màn lỗi (NFR-08).
+  if (feed.isError && !feed.data)
     return (
       <View className="flex-1" style={{ paddingTop: topInset }}>
         <ErrorState message={feed.error.message} onRetry={() => void feed.refetch()} />

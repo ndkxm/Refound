@@ -1,6 +1,6 @@
 import '../global.css';
 
-import { QueryClientProvider } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -8,7 +8,7 @@ import { useEffect } from 'react';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { Banner, useThemeColors } from '@/components/ui';
-import { queryClient } from '@/lib/query-client';
+import { CACHE_MAX_AGE, queryClient, queryPersister, shouldPersist } from '@/lib/query-client';
 import { useServerWarmup } from '@/lib/server-warmup';
 import { useAuthStore } from '@/stores/auth-store';
 
@@ -29,10 +29,27 @@ export default function RootLayout() {
     if (status !== 'loading') void SplashScreen.hideAsync();
   }, [status]);
 
+  // Mọi đường đăng xuất (cả JWT hết hạn ở api-client) đều xóa cache, kể cả bản lưu trên máy:
+  // người dùng sau trên cùng máy không thấy "tin của tôi" của người trước.
+  useEffect(() => {
+    if (status === 'signedOut') queryClient.clear();
+  }, [status]);
+
   const signedIn = status === 'signedIn';
 
   return (
-    <QueryClientProvider client={queryClient}>
+    <PersistQueryClientProvider
+      client={queryClient}
+      persistOptions={{
+        persister: queryPersister,
+        maxAge: CACHE_MAX_AGE,
+        dehydrateOptions: { shouldDehydrateQuery: shouldPersist },
+      }}
+      // Đọc cache xong sau khi đã biết là chưa đăng nhập: effect ở trên chạy trước nên phải xóa lại ở đây.
+      onSuccess={() => {
+        if (useAuthStore.getState().status === 'signedOut') queryClient.clear();
+      }}
+    >
       <KeyboardProvider>
         <Stack
           screenOptions={{
@@ -57,6 +74,6 @@ export default function RootLayout() {
         {waking ? <Banner message="Máy chủ đang khởi động, có thể mất tới 1 phút…" /> : null}
         <StatusBar style="auto" />
       </KeyboardProvider>
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   );
 }

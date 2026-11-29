@@ -117,6 +117,8 @@ _Cập nhật: 29/11/2026_
 | P1-12   | Báo khớp chủ động (FR-MATCH-06)                                                                                                          | P1-02, P1-03        | `server/.../matching/`, `src/app/items/[id]/index.tsx`                                          | Test X8 xanh; chủ tin mất nhận thông báo                                                   | 04 §4.4          | ⬜  |                    |
 | P1-13   | Chống trùng (FR-MATCH-04)                                                                                                                | P0-05, P0-07        | `server/.../item/domain/DuplicateRule`, form đăng tin                                           | `DuplicateRuleTest` qua; app hỏi "Vẫn đăng?" và gửi lại với `force=true`                   | 04 §4.5          | 🔵  | AI (Claude) · `feature/p1-13-chong-trung`; chờ thử trên máy thật |
 | P1-14   | Hết hạn tin và claim (BR-07, C9) + chạy khi khởi động                                                                                    | P1-03, P1-05, S09   | `server/.../item/`, `server/.../claim/`                                                         | Test tích hợp với `Clock` giả: cảnh báo trước 3 ngày, hết hạn sau 30 ngày                  | 05 I8, I8a, C9   | ⬜  |                    |
+| P1-15   | Xóa tài khoản (FR-AUTH-04)                                                                                                               | P0-02, P1-01        | `server/.../auth/`, `src/app/(tabs)/profile.tsx`                                                | Như van-de V16                                                                             | 06 §6.2          | ⬜  |                    |
+| P1-16   | Offline nhẹ (NFR-08): persist cache, giữ bản nháp                                                                                        | P0-08               | `src/lib/query-client.ts`                                                                       | Tắt mạng vẫn xem được danh sách đã tải; gửi lỗi không mất nội dung                         | 08 §8.1          | 🔵  | AI (Claude) · `feature/p1-16-offline`; chờ thử tắt mạng trên máy thật |
 | P1-15   | Xóa tài khoản (FR-AUTH-04)                                                                                                               | P0-02, P1-01        | `server/.../auth/`, `src/app/(tabs)/profile.tsx`                                                | Như van-de V16                                                                             | 06 §6.2          | 🔵  | AI (Claude) · `feature/p1-15-xoa-tai-khoan`; chờ thử trên máy thật |
 | P1-16   | Offline nhẹ (NFR-08): persist cache, giữ bản nháp                                                                                        | P0-08               | `src/lib/query-client.ts`                                                                       | Tắt mạng vẫn xem được danh sách đã tải; gửi lỗi không mất nội dung                         | 08 §8.1          | ⬜  |                    |
 
@@ -420,6 +422,14 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - 23/11/2026: thiết kế ở 03 §3.5 (BRD thêm FR-AUTH-05, FR-AUTH-06, BR-15; 05 thêm C10; 06 thêm 4 endpoint và mã `TERMS_NOT_ACCEPTED`; test X24–X29). Migration `V202611231130__moderation_blocks_terms.sql` (bảng `user_blocks`, cột `users.terms_version`, `terms_accepted_at`) **đã chạy trên Supabase**, không sửa file này nữa. Còn lại: code server, app, test X24–X29.
 - Chặn hai chiều, người bị chặn không được báo; `POST /users/{id}/block` luôn 204 để không dò được trạng thái chặn.
 - Khi R04 xong, mọi user hiện có (chưa đồng ý) sẽ bị 403 `TERMS_NOT_ACCEPTED` cho tới khi đồng ý: app phải có màn điều khoản cùng lúc.
+
+### P1-16
+
+- 29/11/2026 (AI) ở `feature/p1-16-offline`: `PersistQueryClientProvider` + `createAsyncStoragePersister` (khóa `refound.query-cache`, giữ 1 ngày; `gcTime` mặc định nâng lên 1 ngày cho khớp). Không thêm thư viện: hai gói persist và AsyncStorage đã cài ở S06.
+- Chỉ lưu `items/feed`, `items/detail`, `items/mine`, `categories` (`shouldPersist` + test). Không lưu câu hỏi kín và đáp án, tin theo khung bản đồ, vị trí hiện tại.
+- Danh sách và "Tin của tôi" gọi lại bị lỗi mà đã có dữ liệu thì vẫn hiện dữ liệu cũ, không thay bằng màn lỗi. Chi tiết tin vốn đã vậy.
+- Đăng xuất bằng mọi đường (cả JWT hết hạn) đều xóa cache và bản lưu trên máy. Nội dung đang soạn khi gửi lỗi đã được giữ bằng `draft-store` từ P0-07.
+- Chưa làm: `onlineManager` với NetInfo (mất mạng thì query vẫn thử 3 lần rồi thôi, dữ liệu cũ vẫn hiện); báo "đang xem dữ liệu đã lưu". Ảnh dùng URL ký hạn 1 giờ: ảnh đã tải nằm trong cache đĩa của `expo-image` nên thường vẫn hiện, ảnh chưa tải thì không.
 
 ## Nhật ký
 
