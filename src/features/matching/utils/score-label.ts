@@ -1,0 +1,12 @@
+export type ScoreTone = 'strong' | 'maybe' | 'weak';
+
+/** Ngưỡng thông báo và ngưỡng lưu ứng viên của server (04 §4.1); đổi ở đó thì đổi ở đây. */
+const STRONG = 0.65;
+const MAYBE = 0.45;
+
+/** Điểm khớp 0..1 → chữ người dùng đọc được, thay vì hiện số thập phân. */
+export function scoreLabel(score: number): { text: string; tone: ScoreTone } {
+  if (score >= STRONG) return { text: 'Rất giống', tone: 'strong' };
+  if (score >= MAYBE) return { text: 'Có thể', tone: 'maybe' };
+  return { text: 'Ít khả năng', tone: 'weak' };
+}

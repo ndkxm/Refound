@@ -47,7 +47,7 @@ export type UploadImage = { full: Uint8Array; thumb: Uint8Array };
  * và **không** nhận `{ uri, name, type }` kiểu React Native cũ (ném lỗi trước khi gửi, app báo nhầm là
  * mất mạng). Nếu bật lại fetch của React Native (`EXPO_PUBLIC_USE_RN_FETCH`) thì phải đổi lại chỗ này.
  */
-const jpegPart = (bytes: Uint8Array, name: string) =>
+export const jpegPart = (bytes: Uint8Array, name: string) =>
   ({ name, type: 'image/jpeg', bytes: async () => bytes }) as unknown as Blob;
 
 /**
