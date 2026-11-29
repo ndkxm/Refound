@@ -7,10 +7,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.refound.item.domain.ImageHashTest;
 import com.refound.support.FakeStorage;
 import com.refound.support.IntegrationTest;
 import com.refound.support.TestUsers;
 import com.refound.support.TestUsers.TestUser;
+import java.awt.image.BufferedImage;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -213,6 +215,29 @@ class CreateItemIT {
         assertThat(count(a.id())).isEqualTo(2);
     }
 
+    /** 04 §4.5: đăng lại cùng ảnh (app nén lại nên byte khác) thì vẫn nghi trùng dù khác danh mục, cách xa, lệch ngày. */
+    @Test
+    void sameImageIsSuspectedDuplicateEvenIfEverythingElseDiffers() throws Exception {
+        TestUser a = users.a();
+        BufferedImage photo = ImageHashTest.scene(512, 384, false);
+        String first = createWith(a, found(), ImageHashTest.jpeg(photo, 0.9f))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        assertThat(jdbc.queryForObject("select count(dhash) from refound.item_images where item_id = ?::uuid",
+                Integer.class, json.readTree(first).get("id").asText())).isEqualTo(1);
+
+        Map<String, Object> again = found();
+        again.put("category", "other");
+        again.put("description", "Ví nâu nhặt ở căng tin");
+        again.put("location", Map.of("lat", 10.8800, "lng", 106.8035)); // ≈ 1 km
+        again.put("happenedAt", "2026-11-25T09:00:00+07:00"); // 5 ngày sau
+        createWith(a, again, ImageHashTest.jpeg(photo, 0.6f))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.existingItemId").value(json.readTree(first).get("id").asText()));
+
+        createWith(a, again, ImageHashTest.jpeg(ImageHashTest.scene(512, 384, true), 0.9f)) // ảnh khác
+                .andExpect(status().isCreated());
+    }
+
     @Test
     void otherPosterOrCategoryIsNotDuplicate() throws Exception {
         TestUser a = users.a();
@@ -285,6 +310,13 @@ class CreateItemIT {
             req.file(new MockMultipartFile("full", "f" + i + ".jpg", "image/jpeg", JPEG));
             req.file(new MockMultipartFile("thumb", "t" + i + ".jpg", "image/jpeg", JPEG));
         }
+        return mvc.perform(req);
+    }
+
+    private ResultActions createWith(TestUser user, Map<String, Object> data, byte[] jpeg) throws Exception {
+        MockMultipartHttpServletRequestBuilder req = request(user, data);
+        req.file(new MockMultipartFile("full", "f.jpg", "image/jpeg", jpeg));
+        req.file(new MockMultipartFile("thumb", "t.jpg", "image/jpeg", jpeg));
         return mvc.perform(req);
     }
 
