@@ -12,23 +12,25 @@ type Props = {
   onChange: (photos: Photo[]) => void;
   disabled?: boolean;
   error?: string;
+  /** Số ảnh tối đa: mặc định 4 cho tin đăng, màn tìm kiếm dùng 1. */
+  max?: number;
 };
 
 const GAP = 8;
 
 /** Tối đa 4 ảnh: chụp hoặc chọn từ thư viện, chạm × để bỏ. Ảnh đầu tiên là ảnh đại diện của tin. */
-export function PhotoPicker({ photos, onChange, disabled, error }: Props) {
+export function PhotoPicker({ photos, onChange, disabled, error, max = MAX_PHOTOS }: Props) {
   const theme = useThemeColors();
   const { width } = useWindowDimensions();
   // 4 ô một hàng trong lề 20 mỗi bên.
   const tile = Math.floor((width - 40 - GAP * 3) / 4);
-  const room = MAX_PHOTOS - photos.length;
+  const room = max - photos.length;
 
   const add = (assets: ImagePicker.ImagePickerAsset[]) =>
     onChange(
       [...photos, ...assets.map((a) => ({ uri: a.uri, width: a.width, height: a.height }))].slice(
         0,
-        MAX_PHOTOS,
+        max,
       ),
     );
 
@@ -97,7 +99,7 @@ export function PhotoPicker({ photos, onChange, disabled, error }: Props) {
               accessibilityLabel={i === 0 ? 'Ảnh đại diện' : `Ảnh ${i + 1}`}
               style={{ width: tile, height: tile, borderRadius: 12, backgroundColor: theme.border }}
             />
-            {i === 0 ? (
+            {i === 0 && max > 1 ? (
               <View className="absolute bottom-1 left-1 rounded-md bg-stone-900/70 px-1.5 py-0.5">
                 <Text className="text-caption font-medium text-white">Ảnh chính</Text>
               </View>

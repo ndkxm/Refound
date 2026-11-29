@@ -27,7 +27,7 @@ const tabIcon = (name: IconName) =>
     return <TabIcon name={name} {...props} />;
   };
 
-// Tìm kiếm (P0-12) và hộp thông báo (P1-04) sẽ thêm tab ở đây khi làm tới.
+// Hộp thông báo (P1-04) sẽ thêm tab ở đây khi làm tới.
 export default function TabsLayout() {
   const theme = useThemeColors();
   return (
@@ -41,6 +41,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Khám phá', tabBarIcon: tabIcon('map') }} />
+      <Tabs.Screen name="search" options={{ title: 'Tìm kiếm', tabBarIcon: tabIcon('search') }} />
       <Tabs.Screen
         name="post"
         options={{ title: 'Đăng tin', tabBarIcon: tabIcon('plus-square') }}

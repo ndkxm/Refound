@@ -15,6 +15,10 @@ async function resizeTo(uri: string, width: number, height: number, max: number,
   return base64ToBytes(result.base64);
 }
 
+/** Chỉ ảnh lớn 1024 px, cho ảnh tìm kiếm (server nhận tối đa 1 MB). */
+export const prepareFull = (photo: { uri: string; width: number; height: number }) =>
+  resizeTo(photo.uri, photo.width, photo.height, FULL_MAX, 0.8);
+
 /**
  * Ảnh lớn 1024 px và ảnh nhỏ 512 px, JPEG (ADR-14). Thu ở máy để server khỏi tốn RAM.
  * shortcut: chưa đo dung lượng sau nén; 1024 px chất lượng 0,8 thường 150–400 KB, dưới giới hạn 1 MB
@@ -22,7 +26,7 @@ async function resizeTo(uri: string, width: number, height: number, max: number,
  */
 export async function prepareUpload(photo: { uri: string; width: number; height: number }) {
   const [full, thumb] = await Promise.all([
-    resizeTo(photo.uri, photo.width, photo.height, FULL_MAX, 0.8),
+    prepareFull(photo),
     resizeTo(photo.uri, photo.width, photo.height, THUMB_MAX, 0.7),
   ]);
   return { full, thumb };
