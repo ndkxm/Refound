@@ -121,7 +121,12 @@ Báo khớp chủ động (FR-MATCH-06): Finder chọn tin `found` của mình �
 
 Một món đồ thật chỉ có một người nhặt giữ, nên trùng thực tế là **cùng một người đăng hai lần**. Luật đơn giản, không cần AI, kiểm tra đồng bộ trước khi lưu:
 
-> Cùng `author_id`, cùng `type`, cùng `category`, `ST_DWithin(location, 200 m)`, `|Δ happened_at| ≤ 48h`, tin cũ chưa đóng.
+> Cùng `author_id`, cùng `type`, tin cũ chưa đóng, **và một trong hai**:
+>
+> 1. có ảnh gần giống: dHash 64 bit của bản 512px lệch ≤ 10 bit (bất kể danh mục, vị trí, thời điểm);
+> 2. cùng `category`, `ST_DWithin(location, 200 m)`, `|Δ happened_at| ≤ 48h` (cho tin không ảnh).
+
+dHash (thêm 29/11/2026): thu ảnh về lưới 9×8 ô xám (trung bình mỗi ô), mỗi bit là "ô trái sáng hơn ô phải". Server tự tính bằng `javax.imageio` lúc đăng (vài mili giây, không gọi AI), lưu ở `item_images.dhash`; ảnh không giải mã được thì `null` và chỉ còn luật 2. Ảnh nén lại, đổi cỡ, cắt nhẹ vẫn lệch ít bit, nên đổi danh mục hay kéo ghim đi chỗ khác không lách được. Ngưỡng 10 chưa đo trên ảnh thật; đo lại trên bộ mẫu 4.6 (cặp ảnh khác món nhưng cùng kiểu, ví dụ 3 tai nghe đen, không được lệch ≤ 10).
 
 Trùng → `409 DUPLICATE_SUSPECTED` kèm id tin cũ; app hỏi "Bạn đã đăng tin tương tự. Vẫn đăng?" → gửi lại với `force=true`.
 

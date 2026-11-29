@@ -12,6 +12,7 @@ import com.refound.item.domain.DuplicateRule;
 import com.refound.item.domain.Item;
 import com.refound.item.domain.ItemAccess;
 import com.refound.item.domain.ItemAction;
+import com.refound.item.domain.ImageHash;
 import com.refound.item.domain.ItemImage;
 import com.refound.item.domain.ItemRules;
 import com.refound.item.domain.ItemRules.Draft;
@@ -29,6 +30,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -81,12 +83,13 @@ public class ItemService {
             throw ApiException.validation(errors);
         }
         requireUnderLimit(items.createdSince(me.id(), now.minus(PostingLimit.WINDOW)), now); // chặn sớm, trước upload
+        List<Long> hashes = images.stream().map(im -> ImageHash.dhash(im.thumb())).toList(); // có thể có null
         if (!force) {
-            requireNotDuplicate(me, draft);
+            requireNotDuplicate(me, draft, hashes.stream().filter(Objects::nonNull).toList());
         }
 
         UUID id = UUID.randomUUID();
-        List<ItemImage> stored = upload(id, images);
+        List<ItemImage> stored = upload(id, images, hashes);
         Item item = new Item(id, me.id(), draft.type(), ItemStatus.OPEN, category.code(), category.sensitive(),
                 draft.description(), draft.happenedAt(), draft.location(),
                 LocationRounding.publicLocation(draft.type(), draft.location()), draft.radiusM(), "pending", null,
@@ -208,10 +211,9 @@ public class ItemService {
     }
 
     /** 409 kèm id tin cũ để app hỏi "Vẫn đăng?" rồi gửi lại với {@code force=true} (04 §4.5). */
-    private void requireNotDuplicate(Viewer me, Draft draft) {
-        List<DuplicateRule.Existing> existing = items.ofAuthorAround(me.id(), draft.location(),
-                draft.happenedAt().minus(DuplicateRule.MAX_GAP), draft.happenedAt().plus(DuplicateRule.MAX_GAP));
-        DuplicateRule.find(draft.type(), draft.category(), draft.happenedAt(), existing).ifPresent(id -> {
+    private void requireNotDuplicate(Viewer me, Draft draft, List<Long> hashes) {
+        List<DuplicateRule.Existing> existing = items.ofAuthor(me.id(), draft.location());
+        DuplicateRule.find(draft.type(), draft.category(), draft.happenedAt(), hashes, existing).ifPresent(id -> {
             throw new ApiException(HttpStatus.CONFLICT, "DUPLICATE_SUSPECTED",
                     "Bạn đã đăng một tin tương tự gần đây.", Map.of("existingItemId", id));
         });
@@ -268,7 +270,7 @@ public class ItemService {
         }
     }
 
-    private List<ItemImage> upload(UUID itemId, List<ImageUpload> images) {
+    private List<ItemImage> upload(UUID itemId, List<ImageUpload> images, List<Long> hashes) {
         List<ItemImage> stored = new ArrayList<>();
         try {
             for (int pos = 0; pos < images.size(); pos++) {
@@ -276,7 +278,7 @@ public class ItemService {
                 String thumb = "items/" + itemId + "/" + pos + "_thumb.jpg";
                 storage.upload(full, images.get(pos).full(), "image/jpeg");
                 storage.upload(thumb, images.get(pos).thumb(), "image/jpeg");
-                stored.add(new ItemImage(UUID.randomUUID(), itemId, pos, full, thumb));
+                stored.add(new ItemImage(UUID.randomUUID(), itemId, pos, full, thumb, hashes.get(pos)));
             }
         } catch (RestClientException e) {
             log.warn("Upload ảnh tin {} thất bại", itemId, e);

@@ -62,11 +62,12 @@ public class ItemRepository {
             return List.of();
         }
         return jdbc.query(
-                "select id, item_id, position, full_path, thumb_path from refound.item_images "
+                "select id, item_id, position, full_path, thumb_path, dhash from refound.item_images "
                         + "where item_id = any(?) order by item_id, position",
                 ps -> ps.setArray(1, ps.getConnection().createArrayOf("uuid", itemIds.toArray())),
                 (rs, i) -> new ItemImage(rs.getObject("id", UUID.class), rs.getObject("item_id", UUID.class),
-                        rs.getInt("position"), rs.getString("full_path"), rs.getString("thumb_path")));
+                        rs.getInt("position"), rs.getString("full_path"), rs.getString("thumb_path"),
+                        rs.getObject("dhash", Long.class)));
     }
 
     /**
@@ -84,21 +85,25 @@ public class ItemRepository {
     }
 
     /**
-     * Tin chưa xóa của một tác giả có thời điểm trong [from, to], kèm khoảng cách tới {@code at} (FR-MATCH-04).
-     * Luật đủ nằm ở {@link DuplicateRule}; khoảng thời gian chỉ để SQL trả ít dòng.
+     * Tin chưa xóa của một tác giả kèm khoảng cách tới {@code at} và dHash các ảnh (FR-MATCH-04). Luật đủ nằm ở
+     * {@link DuplicateRule}. Không lọc theo thời gian vì ảnh giống thì trùng bất kể lúc nào; BR-09 (10 tin/24 giờ)
+     * giữ số dòng nhỏ.
      */
-    public List<DuplicateRule.Existing> ofAuthorAround(UUID authorId, GeoPoint at, Instant from, Instant to) {
+    public List<DuplicateRule.Existing> ofAuthor(UUID authorId, GeoPoint at) {
         return jdbc.query("""
-                select id, type, status, category, happened_at,
-                  st_distance(location, st_setsrid(st_makepoint(?, ?), 4326)::geography) as distance_m
-                from refound.items
-                where author_id = ? and deleted_at is null and happened_at between ? and ?
+                select i.id, i.type, i.status, i.category, i.happened_at,
+                  st_distance(i.location, st_setsrid(st_makepoint(?, ?), 4326)::geography) as distance_m,
+                  array(select im.dhash from refound.item_images im
+                        where im.item_id = i.id and im.dhash is not null) as hashes
+                from refound.items i
+                where i.author_id = ? and i.deleted_at is null
                 """,
                 (rs, i) -> new DuplicateRule.Existing(rs.getObject("id", UUID.class),
                         ItemType.fromDb(rs.getString("type")), rs.getString("category"),
                         ItemStatus.fromDb(rs.getString("status")), rs.getDouble("distance_m"),
-                        rs.getObject("happened_at", OffsetDateTime.class).toInstant()),
-                at.lng(), at.lat(), authorId, utc(from), utc(to));
+                        rs.getObject("happened_at", OffsetDateTime.class).toInstant(),
+                        List.of((Long[]) rs.getArray("hashes").getArray())),
+                at.lng(), at.lat(), authorId);
     }
 
     /** Ghi tin mới với {@code embedding_status = pending}, {@code next_embed_at = now} để job làm ngay (I1). */
@@ -119,8 +124,8 @@ public class ItemRepository {
     }
 
     public void insertImage(ItemImage image) {
-        jdbc.update("insert into refound.item_images (id, item_id, position, full_path, thumb_path) values (?, ?, ?, ?, ?)",
-                image.id(), image.itemId(), image.position(), image.fullPath(), image.thumbPath());
+        jdbc.update("insert into refound.item_images (id, item_id, position, full_path, thumb_path, dhash) values (?, ?, ?, ?, ?, ?)",
+                image.id(), image.itemId(), image.position(), image.fullPath(), image.thumbPath(), image.dhash());
     }
 
     public void upsertSecret(UUID itemId, String question, String answer) {

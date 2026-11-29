@@ -144,7 +144,7 @@ export function ItemForm({ type }: { type: ItemType }) {
   const askDuplicate = (existingId: string | undefined) =>
     Alert.alert(
       'Bạn đã đăng tin tương tự',
-      'Có một tin cùng loại, cùng danh mục, gần chỗ và gần lúc này của bạn. Vẫn đăng tin mới?',
+      'Bạn có một tin cùng loại với ảnh gần giống, hoặc cùng danh mục, gần chỗ và gần lúc này. Vẫn đăng tin mới?',
       [
         { text: 'Hủy', style: 'cancel' },
         ...(existingId

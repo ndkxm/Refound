@@ -150,3 +150,5 @@ Mỗi ADR: bối cảnh → quyết định → hệ quả → phương án đã
 ### ADR-18. Chống trùng bằng luật, không bằng AI
 
 **Chốt ngày 22/11/2026** FR-MATCH-04. Lý do ở 4.5: trùng thực tế là cùng người đăng lại; luật đồng bộ, không tốn token, cảnh báo được **trước khi lưu** đúng như AC (embedding chạy nền nên không kịp).
+
+**Bổ sung 29/11/2026:** luật chỉ xét danh mục, vị trí, thời gian thì lách được bằng cách đổi danh mục hoặc kéo ghim. Thêm điều kiện ảnh gần giống bằng dHash (4.5): vẫn là luật đồng bộ, không gọi AI, không thêm thư viện. Không dùng cosine của embedding ảnh vì vector chỉ có sau khi lưu.
