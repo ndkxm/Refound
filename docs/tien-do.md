@@ -518,6 +518,19 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - Mỗi tin nhắn đặt lại `last_activity_at` của tin nhặt được (05 §5.1), để claim hủy sau thời gian dài chat thì tin không hết hạn ngay mà không được báo.
 - Test: `ChatIT` 3 ca, `ChatAccessTest` 2 ca (X14 người ngoài và admin; X15 trước khi chấp nhận và sau khi xong).
 
+### P1-07
+
+- Nhánh tách từ `feature/p1-09-chat`: gộp P1-06, P1-08, P1-09 trước.
+- Màn: `src/app/items/[id]/claim.tsx` ("Đây là đồ của tôi": câu hỏi kín + câu trả lời), `src/app/claims/index.tsx` (danh sách theo vai trò "Tôi gửi" / "Trên đồ tôi nhặt"), `src/app/claims/[id]/index.tsx` (chi tiết, câu hỏi và câu trả lời, vị trí chính xác khi đã chấp nhận, mọi nút của bảng 5.2), `src/app/claims/[id]/handover.tsx` (người nhặt hiện QR `refound:handover:{claimId}:{code}` bằng `react-native-qrcode-svg`, chủ quét bằng `CameraView` của `expo-camera`).
+- Lối vào: nút "Đây là đồ của tôi" ở chi tiết tin nhặt được của người khác (tin `open`); nút "Yêu cầu nhận đồ" ở tab "Của tôi".
+- Hành động cần lý do (từ chối, hủy, tranh chấp, tự xác nhận) nhập ngay trong màn vì `Alert.prompt` chỉ có trên iOS. Hủy có ô "Báo người kia vi phạm".
+- Hàm thuần có test: `claim-actions.ts` (vai trò + trạng thái → nút, bản sao chỉ để hiển thị của bảng 5.2), `parse-handover-qr.ts`.
+- Màn QR của người nhặt tải lại claim mỗi 3 s (ngoài sự kiện WebSocket) để chuyển sang "Đã trả đồ xong" khi chủ quét.
+- Claim không còn `accepted` (bị hủy, tranh chấp) thì màn QR báo "Không thể bàn giao" thay vì giữ mã cũ. Mã vừa bị server từ chối thì màn quét bỏ qua khi camera đọc lại đúng mã đó, tránh gọi server liên tục.
+- `ItemRow` thêm `onPress` tùy chọn (giống nhánh P1-12, cùng một thay đổi).
+- Chưa làm: gửi claim kèm `lostItemId` từ app (server đã nhận); khi có thì tin mất cũng chuyển `returned` lúc bàn giao.
+- Lưu ý typecheck: `.expo/types/router.d.ts` sinh ở máy (không commit). Route mới mà file cũ thì `tsc` báo lỗi đường dẫn; chạy `npx expo start` một lần để sinh lại.
+
 ## Nhật ký
 
 | Ngày       | Ai           | Việc                                                                                                                                                                                                                              |

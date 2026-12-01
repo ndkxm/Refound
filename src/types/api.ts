@@ -126,6 +126,16 @@ export type Claim = {
 /** `GET /claims/{id}/messages`. */
 export type ChatMessage = { id: number; mine: boolean; body: string; createdAt: string };
 
+/** Một dòng của `GET /claims`. */
+export type ClaimSummary = {
+  id: string;
+  status: ClaimStatus;
+  role: 'claimant' | 'finder';
+  item: ItemSummary;
+  createdAt: string;
+  updatedAt: string;
+};
+
 /** `GET /items/{id}/matches` (06 §6.2): tin đối ứng có thể khớp, điểm cao trước. */
 export type Match = {
   matchId: string;

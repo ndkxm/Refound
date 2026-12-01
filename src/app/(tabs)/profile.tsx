@@ -72,6 +72,7 @@ export default function Profile() {
           </Text>
         </View>
       </View>
+      <Button title="Yêu cầu nhận đồ" variant="secondary" onPress={() => router.push('/claims')} />
       <SectionLabel>Tin của tôi</SectionLabel>
     </View>
   );
