@@ -1,0 +1,51 @@
+package com.refound.chat.presentation;
+
+import com.refound.chat.application.ChatService;
+import com.refound.chat.application.ChatService.MessageDto;
+import com.refound.common.ApiException;
+import com.refound.common.ApiException.FieldError;
+import com.refound.common.CurrentUser;
+import com.refound.item.domain.ItemRules;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Chat của claim (06 §6.2, FR-CLAIM-03). Quyền kiểm ở {@link ChatService} (X14, X15). */
+@RestController
+public class ChatController {
+
+    static final int DEFAULT_LIMIT = 50;
+    static final int MAX_LIMIT = 100;
+
+    private final ChatService service;
+
+    public ChatController(ChatService service) {
+        this.service = service;
+    }
+
+    @GetMapping("/api/v1/claims/{id}/messages")
+    public List<MessageDto> list(JwtAuthenticationToken auth, @PathVariable UUID id,
+            @RequestParam(required = false) Long after, @RequestParam(required = false) Integer limit) {
+        int n = limit == null ? DEFAULT_LIMIT : limit;
+        if (n < 1 || n > MAX_LIMIT) {
+            throw ApiException.validation(List.of(new FieldError("limit", "limit từ 1 đến " + MAX_LIMIT)));
+        }
+        return service.list(CurrentUser.viewer(auth), id, after, n);
+    }
+
+    @PostMapping("/api/v1/claims/{id}/messages")
+    @ResponseStatus(HttpStatus.CREATED)
+    public MessageDto send(JwtAuthenticationToken auth, @PathVariable UUID id, @RequestBody MessageRequest req) {
+        return service.send(CurrentUser.viewer(auth), id, ItemRules.clean(req.body()));
+    }
+
+    record MessageRequest(String body) {}
+}

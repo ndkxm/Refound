@@ -1,0 +1,24 @@
+/** Sự kiện server gửi ở `/user/queue/events` (06 §6.3): chỉ là tín hiệu, dữ liệu tải lại qua REST. */
+export type LiveEvent =
+  | { type: 'notification.created'; notificationId: number }
+  | { type: 'claim.updated'; claimId: string; status: string }
+  | { type: 'message.created'; claimId: string; messageId: number };
+
+/** `https://x` → `wss://x/ws`. */
+export function wsUrl(apiUrl: string) {
+  return `${apiUrl.replace(/^http/, 'ws').replace(/\/$/, '')}/ws`;
+}
+
+/** Khóa TanStack Query cần tải lại khi nhận một sự kiện; sự kiện lạ thì bỏ qua. */
+export function keysFor(event: { type: string; claimId?: string }): string[][] {
+  switch (event.type) {
+    case 'notification.created':
+      return [['notifications']];
+    case 'claim.updated':
+      return [['claims']];
+    case 'message.created':
+      return event.claimId ? [['claims', event.claimId]] : [];
+    default:
+      return [];
+  }
+}

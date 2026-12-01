@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 
+import { unregisterPush } from '@/features/notifications/hooks/use-push';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth-store';
 
@@ -44,6 +45,7 @@ export function useDeleteAccount() {
 }
 
 export async function signOut() {
+  await unregisterPush(); // còn JWT: gỡ push token của máy này trước
   await signOutGoogle();
   queryClient.clear();
   await useAuthStore.getState().signOut();

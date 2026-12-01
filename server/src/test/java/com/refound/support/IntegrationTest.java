@@ -11,10 +11,11 @@ import org.springframework.context.annotation.Import;
 /**
  * Dùng cho mọi test {@code *IT} / {@code *AccessTest}. Cùng một bộ cấu hình nên Spring dùng lại một context,
  * tức một container Postgres cho cả lượt chạy. Thêm cấu hình riêng ở từng test sẽ sinh context (và container) mới.
+ * Chạy cổng thật (ngẫu nhiên) để test WebSocket nối được; MockMvc vẫn dùng như cũ.
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@SpringBootTest
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
 @Import({TestDatabase.class, TestUsers.class, TestItems.class, FakeStorage.class, FakeFirebase.class,
         FakeEmbeddingClient.class, FakeVisionClient.class, FakePushClient.class})

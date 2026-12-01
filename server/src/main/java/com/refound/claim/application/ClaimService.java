@@ -21,6 +21,7 @@ import com.refound.common.ApiException;
 import com.refound.common.ApiException.FieldError;
 import com.refound.common.Cursor;
 import com.refound.common.Viewer;
+import com.refound.common.WsEventPublisher;
 import com.refound.item.application.ItemDtos.ItemOwnerDto;
 import com.refound.item.application.ItemDtos.ItemSummaryDto;
 import com.refound.item.application.ItemDtos.Page;
@@ -36,6 +37,7 @@ import com.refound.notification.application.NotificationService;
 import com.refound.notification.domain.NotificationType;
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -44,6 +46,8 @@ import org.springframework.context.event.EventListener;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -61,13 +65,15 @@ public class ClaimService {
     private final ProfileService profiles;
     private final NotificationService notifications;
     private final ReputationService reputation;
+    private final WsEventPublisher ws;
     private final TransactionTemplate tx;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
     public ClaimService(ClaimRepository claims, ItemQueryService itemQuery, ItemService itemService,
             ProfileService profiles, NotificationService notifications, ReputationService reputation,
-            TransactionTemplate tx, Clock clock) {
+            WsEventPublisher ws, TransactionTemplate tx, Clock clock) {
+        this.ws = ws;
         this.claims = claims;
         this.itemQuery = itemQuery;
         this.itemService = itemService;
@@ -191,6 +197,57 @@ public class ClaimService {
         return view(me, load(id));
     }
 
+    /** C9: claim không có hành động quá lâu thì tự hủy. */
+    public static final Duration CLAIM_TTL = Duration.ofDays(7);
+
+    /**
+     * C9: hủy claim {@code submitted}/{@code accepted} không có hành động (đổi trạng thái, tin nhắn) trong
+     * {@link #CLAIM_TTL}; claim đã chấp nhận thì tin về {@code open} (I4) và mã QR mất hiệu lực. Báo cả hai bên.
+     *
+     * @return số claim đã hủy
+     */
+    public int expireStale(Instant now) {
+        Integer n = tx.execute(s -> {
+            List<ClaimRepository.Expired> expired = claims.expireStale(now.minus(CLAIM_TTL), now);
+            for (ClaimRepository.Expired e : expired) {
+                Claim c = e.claim();
+                if (e.before() == ClaimStatus.ACCEPTED) {
+                    itemService.applyClaimEvent(c.foundItemId(), ItemAction.CLAIM_RELEASED);
+                    claims.clearHandoverCode(c.id());
+                }
+                announce(c, ClaimStatus.CANCELLED);
+                notifications.notify(c.claimantId(), NotificationType.CLAIM_EXPIRED, c.id());
+                notifications.notify(c.finderId(), NotificationType.CLAIM_EXPIRED, c.id());
+            }
+            return expired.size();
+        });
+        return n == null ? 0 : n;
+    }
+
+    /**
+     * C8: admin xử lý tranh chấp → {@code cancelled}; bên vi phạm (một trong hai bên, hoặc không ai) −10 uy tín, báo
+     * cáo theo claim → {@code valid} nếu có bên vi phạm, ngược lại {@code invalid}. Quyền admin kiểm ở
+     * {@code SecurityConfig} ({@code /admin/**}) và ở đây.
+     */
+    public ClaimDto resolveDispute(Viewer admin, UUID id, UUID faultUserId) {
+        if (!admin.admin()) {
+            throw ApiException.forbidden("Chỉ quản trị viên xử lý tranh chấp.");
+        }
+        Claim c = load(id);
+        if (faultUserId != null && !faultUserId.equals(c.claimantId()) && !faultUserId.equals(c.finderId())) {
+            throw ApiException.validation(List.of(new FieldError("faultUserId", "Bên vi phạm phải là một bên của yêu cầu")));
+        }
+        ClaimStatus to = ClaimStateMachine.next(c.status(), ClaimAction.RESOLVE);
+        tx.executeWithoutResult(s -> {
+            change(c, to, null, "Quản trị viên đã xử lý tranh chấp.");
+            if (faultUserId != null) {
+                reputation.disputeFault(faultUserId, id);
+            }
+            claims.closeReports(id, faultUserId != null ? "valid" : "invalid");
+        });
+        return view(admin, load(id));
+    }
+
     /** C7: báo "không phải chủ"; tin về {@code open}, tạo báo cáo cho admin, chat khóa ghi (P1-09). */
     public ClaimDto dispute(Viewer me, UUID id, String reason) {
         requireLength("reason", reason, 1, 500, "Lý do dài 1–500 ký tự");
@@ -252,12 +309,30 @@ public class ClaimService {
      */
     @EventListener
     public void onItemWithdrawn(ItemWithdrawn e) {
-        String reason = e.reason() == ItemWithdrawn.Reason.CLOSED
-                ? "Người đăng đã đóng tin này."
-                : "Người đăng đã xóa tin này.";
+        if (e.reason() == ItemWithdrawn.Reason.EXPIRED) { // C4b khi tin hết hạn (I8): cancelled
+            for (Claim c : claims.cancelSubmitted(e.itemId(), "Tin đã hết hạn.", clock.instant())) {
+                announce(c, ClaimStatus.CANCELLED);
+                notifications.notify(c.claimantId(), NotificationType.CLAIM_EXPIRED, c.id());
+            }
+            return;
+        }
+        String reason = switch (e.reason()) {
+            case CLOSED -> "Người đăng đã đóng tin này.";
+            case DELETED -> "Người đăng đã xóa tin này.";
+            case REMOVED -> "Tin đã bị quản trị viên gỡ.";
+            case EXPIRED -> throw new IllegalStateException();
+        };
         for (Claim c : claims.rejectSubmitted(e.itemId(), reason, clock.instant())) {
+            announce(c, ClaimStatus.REJECTED);
             notifications.notify(c.claimantId(), NotificationType.CLAIM_REJECTED, c.id());
         }
+    }
+
+    /** Cho chat (P1-09): claim mà {@code me} là một bên; người ngoài, kể cả admin → 404 (X14). */
+    public Claim forParticipant(Viewer me, UUID id) {
+        Claim c = load(id);
+        ClaimAccess.requireParticipant(c.parties(), me);
+        return c;
     }
 
     public ClaimDto detail(Viewer me, UUID id) {
@@ -283,6 +358,19 @@ public class ClaimService {
         if (!claims.changeStatus(c.id(), c.status(), to, rejectReason, cancelReason, clock.instant())) {
             throw ApiException.invalidState("Yêu cầu vừa được thay đổi, vui lòng tải lại.");
         }
+        announce(c, to);
+    }
+
+    /** Sự kiện {@code claim.updated} cho cả hai bên sau commit (06 §6.3); rollback thì không gửi. */
+    private void announce(Claim c, ClaimStatus to) {
+        Map<String, String> event = Map.of("type", "claim.updated", "claimId", c.id().toString(), "status", to.db());
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                ws.send(c.claimantId(), event);
+                ws.send(c.finderId(), event);
+            }
+        });
     }
 
     /**
@@ -300,6 +388,7 @@ public class ClaimService {
                     .ifPresent(lost -> itemService.applyClaimEvent(lost.id(), ItemAction.HANDOVER_DONE));
         }
         for (Claim other : claims.rejectSubmitted(c.foundItemId(), "Món đồ đã được trả cho người khác.", now)) {
+            announce(other, ClaimStatus.REJECTED);
             notifications.notify(other.claimantId(), NotificationType.CLAIM_REJECTED, other.id());
         }
         notifications.notify(c.claimantId(), NotificationType.HANDOVER_DONE, c.id());

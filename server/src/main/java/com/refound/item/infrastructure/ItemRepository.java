@@ -260,6 +260,29 @@ public class ItemRepository {
         jdbc.update("update refound.items set last_activity_at = ?, expiry_warned_at = null where id = ?", utc(now), id);
     }
 
+    /** Tin vừa được job hết hạn xử lý: id và tác giả để báo. */
+    public record Touched(UUID id, UUID authorId) {}
+
+    /** I8a: tin {@code open} không hoạt động từ trước {@code cutoff}, chưa báo: đánh dấu đã báo (một lần). */
+    public List<Touched> markExpiryWarned(Instant cutoff, Instant now) {
+        return jdbc.query("""
+                update refound.items set expiry_warned_at = ?
+                where status = 'open' and deleted_at is null and expiry_warned_at is null and last_activity_at < ?
+                returning id, author_id
+                """, (rs, i) -> new Touched(rs.getObject("id", UUID.class), rs.getObject("author_id", UUID.class)),
+                utc(now), utc(cutoff));
+    }
+
+    /** I8: tin {@code open} không hoạt động từ trước {@code cutoff} → {@code expired}. */
+    public List<Touched> expire(Instant cutoff, Instant now) {
+        return jdbc.query("""
+                update refound.items set status = 'expired', updated_at = ?
+                where status = 'open' and deleted_at is null and last_activity_at < ?
+                returning id, author_id
+                """, (rs, i) -> new Touched(rs.getObject("id", UUID.class), rs.getObject("author_id", UUID.class)),
+                utc(now), utc(cutoff));
+    }
+
     /** I13: xóa mềm, giữ bản ghi cho claim/bàn giao cũ. */
     public boolean softDelete(UUID id, ItemStatus from, Instant now) {
         return jdbc.update("update refound.items set deleted_at = ?, updated_at = ? "
