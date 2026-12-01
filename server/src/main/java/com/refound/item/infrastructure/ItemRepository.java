@@ -256,6 +256,10 @@ public class ItemRepository {
                 + activity + " where id = ? and status = ? and deleted_at is null", args.toArray()) == 1;
     }
 
+    public void touchActivity(UUID id, Instant now) {
+        jdbc.update("update refound.items set last_activity_at = ?, expiry_warned_at = null where id = ?", utc(now), id);
+    }
+
     /** I13: xóa mềm, giữ bản ghi cho claim/bàn giao cũ. */
     public boolean softDelete(UUID id, ItemStatus from, Instant now) {
         return jdbc.update("update refound.items set deleted_at = ?, updated_at = ? "

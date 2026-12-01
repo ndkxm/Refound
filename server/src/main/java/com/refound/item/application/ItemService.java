@@ -200,6 +200,26 @@ public class ItemService {
         }
     }
 
+    /**
+     * I3, I4: tin đổi trạng thái theo claim (C2 chấp nhận → {@code claimed}; C5, C7 → về {@code open}). Gọi từ
+     * {@code ClaimService} trong transaction của nó, nên tin đổi thất bại thì claim cũng không đổi.
+     */
+    public void applyClaimEvent(UUID id, ItemAction action) {
+        if (action != ItemAction.CLAIM_ACCEPTED && action != ItemAction.CLAIM_RELEASED) {
+            throw new IllegalArgumentException("Không phải sự kiện claim: " + action);
+        }
+        Item item = load(id);
+        ItemStatus to = ItemStateMachine.next(item.status(), action, item.type());
+        if (!items.changeStatus(id, item.status(), to, null, false, clock.instant())) {
+            throw changedMeanwhile();
+        }
+    }
+
+    /** Có claim mới là "hoạt động" của tin: đặt lại mốc 30 ngày (05 §5.1). */
+    public void touchActivity(UUID id) {
+        items.touchActivity(id, clock.instant());
+    }
+
     private ItemOwnerDto transition(Viewer me, UUID id, ItemAction action, String closedReason, boolean touchActivity) {
         Item item = load(id);
         ItemAccess.requireAuthor(item.facts(), me);

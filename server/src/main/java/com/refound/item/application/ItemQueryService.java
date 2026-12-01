@@ -16,6 +16,7 @@ import com.refound.item.infrastructure.ItemRepository;
 import com.refound.item.infrastructure.ItemRepository.PublicFilter;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
@@ -59,6 +60,24 @@ public class ItemQueryService {
         ItemAccess.requireSecretReader(item.facts(), me);
         return items.findSecret(id).map(s -> new SecretDto(s.question(), s.answer()))
                 .orElseThrow(ItemQueryService::notFound);
+    }
+
+    /** Tin theo id, kể cả đã xóa, **không kiểm quyền**: module claim tự kiểm bằng {@code ClaimAccess}. */
+    public Optional<Item> find(UUID id) {
+        return items.findById(id);
+    }
+
+    /** Câu hỏi kín (không có đáp án), không kiểm quyền: người gọi đã kiểm (03 §3.2, dòng VerificationSecret). */
+    public Optional<String> question(UUID id) {
+        return items.findSecret(id).map(ItemRepository.Secret::question);
+    }
+
+    /**
+     * Bản đầy đủ (vị trí chính xác, mọi ảnh kể cả nhạy cảm), không kiểm quyền: cho hai bên của claim đã được chấp
+     * nhận (03 §3.2: claimant được chấp nhận thấy vị trí chính xác và ảnh nhạy cảm).
+     */
+    public ItemOwnerDto fullView(Item item) {
+        return views.owner(item, items.findImages(List.of(item.id())));
     }
 
     /**
