@@ -1,36 +1,42 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 
+import { ApiError } from '@/lib/api-error';
 import { queryClient } from '@/lib/query-client';
-import type { Category, ItemDetail, ItemOwner, ItemType } from '@/types/api';
+import type { Category, ItemDetail, ItemOwner } from '@/types/api';
 
 import {
+  closeItem,
   createItem,
+  deleteItem,
+  editItem,
   getCategories,
   getItem,
   getItemSecret,
   listItems,
   listMyItems,
+  markItemFound,
+  renewItem,
   type UploadImage,
 } from '../api/items-api';
+import { filterKey, periodFrom, type ExploreFilter } from '../utils/explore-filter';
 
 export const itemKeys = {
   all: ['items'] as const,
-  map: (type: ItemType | undefined, bbox: string) => ['items', 'map', type ?? 'all', bbox] as const,
-  feed: (type: ItemType | undefined) => ['items', 'feed', type ?? 'all'] as const,
+  map: (f: ExploreFilter, bbox: string) => ['items', 'map', ...filterKey(f), bbox] as const,
+  feed: (f: ExploreFilter) => ['items', 'feed', ...filterKey(f)] as const,
   detail: (id: string) => ['items', 'detail', id] as const,
   secret: (id: string) => ['items', 'secret', id] as const,
   mine: ['items', 'mine'] as const,
 };
 
 /** Tin trong khung bản đồ đang xem; giữ ghim cũ trong lúc tải khung mới cho bản đồ khỏi nháy. */
-export function useMapItems(
-  type: ItemType | undefined,
-  bbox: [number, number, number, number] | null,
-) {
+export function useMapItems(filter: ExploreFilter, bbox: [number, number, number, number] | null) {
   const key = bbox ? bbox.map((n) => n.toFixed(3)).join(',') : '';
+  const { type, category, period } = filter;
   return useQuery({
-    queryKey: itemKeys.map(type, key),
-    queryFn: () => listItems({ type, bbox: bbox ?? undefined, limit: 50 }),
+    queryKey: itemKeys.map(filter, key),
+    queryFn: () =>
+      listItems({ type, category, from: periodFrom(period), bbox: bbox ?? undefined, limit: 50 }),
     enabled: !!bbox,
     placeholderData: keepPreviousData,
     staleTime: 30_000,
@@ -38,10 +44,12 @@ export function useMapItems(
 }
 
 /** Danh sách tin mới nhất, cuộn tới đâu tải tới đó. */
-export function useItemFeed(type: ItemType | undefined) {
+export function useItemFeed(filter: ExploreFilter) {
+  const { type, category, period } = filter;
   return useInfiniteQuery({
-    queryKey: itemKeys.feed(type),
-    queryFn: ({ pageParam }) => listItems({ type, cursor: pageParam, limit: 20 }),
+    queryKey: itemKeys.feed(filter),
+    queryFn: ({ pageParam }) =>
+      listItems({ type, category, from: periodFrom(period), cursor: pageParam, limit: 20 }),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor,
   });
@@ -91,5 +99,60 @@ export function useCreateItem() {
       queryClient.setQueryData<ItemDetail>(itemKeys.detail(item.id), item);
       void queryClient.invalidateQueries({ queryKey: itemKeys.all });
     },
+  });
+}
+
+/** Tin vừa đổi: thay bản chi tiết trong cache, tải lại danh sách (bản đồ, Khám phá, "Của tôi"). */
+function itemChanged(item: ItemOwner) {
+  queryClient.setQueryData<ItemDetail>(itemKeys.detail(item.id), item);
+  void queryClient.invalidateQueries({ queryKey: itemKeys.all });
+}
+
+/** 409: tin đã đổi trạng thái ở nơi khác (bị claim, hết hạn…). Tải lại để nút hiện đúng trạng thái mới. */
+function reloadOnConflict(id: string) {
+  return (e: Error) => {
+    if (e instanceof ApiError && e.status === 409)
+      void queryClient.invalidateQueries({ queryKey: itemKeys.detail(id) });
+  };
+}
+
+export function useEditItem(id: string) {
+  return useMutation({
+    mutationFn: (patch: Record<string, unknown>) => editItem(id, patch),
+    onSuccess: (item) => {
+      itemChanged(item);
+      void queryClient.invalidateQueries({ queryKey: itemKeys.secret(id) });
+    },
+    onError: reloadOnConflict(id),
+  });
+}
+
+export type ItemCommand =
+  { kind: 'close'; reason: string } | { kind: 'markFound' } | { kind: 'renew' };
+
+/** Đóng, báo đã tìm thấy, gia hạn: cùng trả `ItemOwnerDto` mới. */
+export function useItemCommand(id: string) {
+  return useMutation({
+    mutationFn: (cmd: ItemCommand) =>
+      cmd.kind === 'close'
+        ? closeItem(id, cmd.reason)
+        : cmd.kind === 'markFound'
+          ? markItemFound(id)
+          : renewItem(id),
+    onSuccess: itemChanged,
+    onError: reloadOnConflict(id),
+  });
+}
+
+export function useDeleteItem(id: string) {
+  return useMutation({
+    mutationFn: () => deleteItem(id),
+    // Không tải lại chi tiết của chính tin này: màn chi tiết còn mở sẽ nhận 404 trước khi kịp quay lại.
+    onSuccess: () =>
+      void queryClient.invalidateQueries({
+        queryKey: itemKeys.all,
+        predicate: (q) => q.queryKey[2] !== id,
+      }),
+    onError: reloadOnConflict(id),
   });
 }

@@ -11,6 +11,9 @@ import type {
 
 export type ItemListParams = {
   type?: ItemType;
+  category?: string;
+  /** ISO-8601 có múi giờ: chỉ lấy tin có `happenedAt` từ lúc này. */
+  from?: string;
   /** `[minLng, minLat, maxLng, maxLat]`, cùng thứ tự với `bounds` của MapLibre. */
   bbox?: [number, number, number, number];
   cursor?: string | null;
@@ -25,9 +28,9 @@ function query(params: Record<string, string | number | undefined | null>) {
 }
 
 /** Tin đang mở, mới nhất trước (06 §6.2, ghi chú P0-06). */
-export const listItems = ({ type, bbox, cursor, limit }: ItemListParams) =>
+export const listItems = ({ type, category, from, bbox, cursor, limit }: ItemListParams) =>
   api<Page<ItemSummary>>(
-    `/items${query({ type, bbox: bbox?.map((n) => n.toFixed(5)).join(','), cursor, limit })}`,
+    `/items${query({ type, category, from, bbox: bbox?.map((n) => n.toFixed(5)).join(','), cursor, limit })}`,
   );
 
 export const getItem = (id: string) => api<ItemDetail>(`/items/${id}`);
@@ -38,6 +41,22 @@ export const listMyItems = (cursor?: string | null) =>
 export const getItemSecret = (id: string) => api<ItemSecret>(`/items/${id}/secret`);
 
 export const getCategories = () => api<Category[]>('/categories');
+
+/** FR-ITEM-05: chỉ gửi ô đổi; tin phải đang `open`. */
+export const editItem = (id: string, patch: Record<string, unknown>) =>
+  api<ItemOwner>(`/items/${id}`, { method: 'PATCH', body: patch });
+
+export const closeItem = (id: string, reason: string) =>
+  api<ItemOwner>(`/items/${id}/close`, { method: 'POST', body: { reason } });
+
+/** Tin mất: chủ tự báo đã tìm thấy (I6). */
+export const markItemFound = (id: string) =>
+  api<ItemOwner>(`/items/${id}/mark-found`, { method: 'POST' });
+
+/** Gia hạn tin hết hạn (I9, BR-07). */
+export const renewItem = (id: string) => api<ItemOwner>(`/items/${id}/renew`, { method: 'POST' });
+
+export const deleteItem = (id: string) => api<void>(`/items/${id}`, { method: 'DELETE' });
 
 /** Một ảnh đã thu nhỏ: byte JPEG của ảnh lớn và ảnh nhỏ. */
 export type UploadImage = { full: Uint8Array; thumb: Uint8Array };
