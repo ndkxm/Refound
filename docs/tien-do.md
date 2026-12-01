@@ -486,6 +486,16 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - `moderation/ReputationService.handoverByQr`: +10 cho Finder, ghi `reputation_events` và cộng `users.reputation`. C6b không cộng.
 - Test: `ClaimFlowIT` thêm 3 ca (QR đủ tác dụng phụ, mã sai/cũ/hết hạn, tự xác nhận); `ClaimAccessTest` thêm X12 (claimant tạo mã, tự xác nhận → 403) và X13 (Finder tự quét → 403, người ngoài quét mã đúng → 404).
 
+### P1-08
+
+- Nhánh tách từ `feature/p1-06-ban-giao` (tránh xung đột ở `ClaimService`): gộp P1-06 trước.
+- `common/WebSocketConfig`: STOMP ở `/ws` (không SockJS), simple broker `/queue`, heartbeat 20 s/20 s. Frame `CONNECT` phải có `Authorization: Bearer <JWT>` hợp lệ và tài khoản `active` (X20, như X19 ở REST); Principal là `userId`. Chỉ cho SUBSCRIBE `/user/queue/events`, SEND bị từ chối. `SecurityConfig` cho `/ws` đi qua (xác thực ở CONNECT).
+- `common/WsEventPublisher.send(userId, event)`. Sự kiện hiện có: `notification.created` (sau commit, trong `NotificationService.push`), `claim.updated` (mọi lần đổi trạng thái claim, gửi cả hai bên sau commit, kể cả C4b và claim bị từ chối khi bàn giao xong). `message.created` thêm ở P1-09.
+- `@IntegrationTest` chạy cổng thật ngẫu nhiên (`RANDOM_PORT`) để test nối STOMP thật; vẫn một context cho mọi test.
+- Test: `WebSocketAccessTest` 4 ca: X20 (không JWT, JWT sai, tài khoản bị khóa), X21 (C không nhận sự kiện claim A–B; A, B nhận `claim.updated`, B nhận `notification.created`), SEND bị đóng phiên.
+- App: `src/lib/ws-client.ts` (`useLiveEvents` gắn ở `_layout`), nhận sự kiện thì `invalidateQueries` theo `src/lib/ws-events.ts` (`notifications`, `claims`, `claims/<id>`). Nối lại sau 5 s, nối lại xong thì tải lại hộp thư và claim. Dùng `forceBinaryWSFrames` + `appendMissingNULLonIncoming` cho React Native.
+- Chưa thử qua Render (U6: Render có giữ WebSocket không).
+
 ## Nhật ký
 
 | Ngày       | Ai           | Việc                                                                                                                                                                                                                              |
