@@ -10,6 +10,7 @@ import { useCategoryName, useItemSecret } from '../hooks/use-items';
 import { formatDistance } from '../utils/format-distance';
 import { ImageGallery } from './image-gallery';
 import { MiniMap } from './mini-map';
+import { OwnerActions } from './owner-actions';
 import { StatusBadge, TypeBadge } from './type-badge';
 
 // Ô làm tròn 3 chữ số thập phân ~110 m (02 §2.3): vẽ vòng ~80 m quanh vị trí công khai của tin nhặt được.
@@ -79,6 +80,8 @@ export function ItemDetailView({ item }: { item: ItemDetail }) {
           <MiniMap point={point} type={item.type} radiusM={area} />
 
           {owner && item.type === 'found' ? <SecretCard id={item.id} /> : null}
+
+          {owner ? <OwnerActions item={item} /> : null}
 
           {owner ? (
             <Text className="text-caption text-stone-500 dark:text-stone-400">
