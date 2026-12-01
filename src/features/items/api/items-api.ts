@@ -39,6 +39,22 @@ export const getItemSecret = (id: string) => api<ItemSecret>(`/items/${id}/secre
 
 export const getCategories = () => api<Category[]>('/categories');
 
+/** FR-ITEM-05: chỉ gửi ô đổi; tin phải đang `open`. */
+export const editItem = (id: string, patch: Record<string, unknown>) =>
+  api<ItemOwner>(`/items/${id}`, { method: 'PATCH', body: patch });
+
+export const closeItem = (id: string, reason: string) =>
+  api<ItemOwner>(`/items/${id}/close`, { method: 'POST', body: { reason } });
+
+/** Tin mất: chủ tự báo đã tìm thấy (I6). */
+export const markItemFound = (id: string) =>
+  api<ItemOwner>(`/items/${id}/mark-found`, { method: 'POST' });
+
+/** Gia hạn tin hết hạn (I9, BR-07). */
+export const renewItem = (id: string) => api<ItemOwner>(`/items/${id}/renew`, { method: 'POST' });
+
+export const deleteItem = (id: string) => api<void>(`/items/${id}`, { method: 'DELETE' });
+
 /** Một ảnh đã thu nhỏ: byte JPEG của ảnh lớn và ảnh nhỏ. */
 export type UploadImage = { full: Uint8Array; thumb: Uint8Array };
 

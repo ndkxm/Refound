@@ -86,3 +86,59 @@ export function toCreatePayload(v: ItemFormValues): Record<string, unknown> {
     ? { ...base, question: v.question.trim(), answer: v.answer.trim() }
     : { ...base, radiusM: v.radiusM };
 }
+
+/** Các ô sửa được ở màn sửa tin (`PATCH /items/{id}`). Ảnh, vị trí, thời điểm chưa sửa được ở app. */
+export type EditFormValues = {
+  category: string;
+  description: string;
+  radiusM: number | null;
+  question: string;
+  answer: string;
+};
+
+/** Luật màn sửa tin: như `itemFormSchema` nhưng chỉ cho các ô ở `EditFormValues`. */
+export const editFormSchema = (type: ItemType) =>
+  z
+    .object({
+      category: z.string(),
+      description: z.string(),
+      radiusM: z.number().nullable(),
+      question: z.string(),
+      answer: z.string(),
+    })
+    .superRefine((v, ctx) => {
+      const issue = (path: keyof EditFormValues, message: string) =>
+        ctx.addIssue({ code: 'custom', path: [path], message });
+
+      if (!v.category) issue('category', 'Chọn loại đồ');
+      const d = len(v.description);
+      if (d < 5 || d > 1000) issue('description', 'Mô tả dài 5–1000 ký tự');
+      if (type === 'found') {
+        const q = len(v.question);
+        if (q < 5 || q > 200) issue('question', 'Câu hỏi xác minh dài 5–200 ký tự');
+        const a = len(v.answer);
+        if (a < 1 || a > 200) issue('answer', 'Đáp án dài 1–200 ký tự');
+      } else if (v.radiusM === null || v.radiusM < 50 || v.radiusM > 2000) {
+        issue('radiusM', 'Bán kính khu vực mất phải từ 50 đến 2000 m');
+      }
+    });
+
+/** Thân `PATCH /items/{id}`: chỉ gửi ô đã đổi so với `before` (server giữ nguyên ô không gửi). */
+export function toEditPayload(
+  type: ItemType,
+  before: EditFormValues,
+  after: EditFormValues,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  const fields: (keyof EditFormValues)[] =
+    type === 'found'
+      ? ['category', 'description', 'question', 'answer']
+      : ['category', 'description', 'radiusM'];
+  for (const f of fields) {
+    const v = after[f];
+    const next = typeof v === 'string' ? v.trim() : v;
+    const prev = before[f];
+    if (next !== (typeof prev === 'string' ? prev.trim() : prev)) out[f] = next;
+  }
+  return out;
+}
