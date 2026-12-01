@@ -266,6 +266,13 @@ public class ClaimService {
         }
     }
 
+    /** Cho chat (P1-09): claim mà {@code me} là một bên; người ngoài, kể cả admin → 404 (X14). */
+    public Claim forParticipant(Viewer me, UUID id) {
+        Claim c = load(id);
+        ClaimAccess.requireParticipant(c.parties(), me);
+        return c;
+    }
+
     public ClaimDto detail(Viewer me, UUID id) {
         Claim c = load(id);
         ClaimAccess.requireView(c.parties(), me);

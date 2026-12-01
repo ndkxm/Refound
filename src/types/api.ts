@@ -94,6 +94,38 @@ export type SearchResult = {
 /** `degraded`: Gemini lỗi, server chỉ lọc theo từ khóa, bỏ điểm ảnh/mô tả. */
 export type SearchResponse = { results: SearchResult[]; degraded: boolean };
 
+/** `UserPublicDto`: người kia trong claim, không có email hay số điện thoại. */
+export type UserPublic = {
+  id: string;
+  displayName: string;
+  avatarUrl: string | null;
+  reputation: number;
+};
+
+export type ClaimStatus =
+  'submitted' | 'accepted' | 'rejected' | 'cancelled' | 'completed' | 'disputed';
+
+/** `GET /claims/{id}` (06 §6.2). `exactLocation`, `images` chỉ có khi claim `accepted` hoặc `completed`. */
+export type Claim = {
+  id: string;
+  status: ClaimStatus;
+  role: 'claimant' | 'finder' | null;
+  item: ItemSummary;
+  lostItemId: string | null;
+  question: string | null;
+  answer: string | null;
+  rejectReason: string | null;
+  cancelReason: string | null;
+  otherParty: UserPublic;
+  exactLocation: GeoPoint | null;
+  images: ItemImage[] | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** `GET /claims/{id}/messages`. */
+export type ChatMessage = { id: number; mine: boolean; body: string; createdAt: string };
+
 /** `GET /items/{id}/matches` (06 §6.2): tin đối ứng có thể khớp, điểm cao trước. */
 export type Match = {
   matchId: string;

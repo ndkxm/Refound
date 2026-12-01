@@ -42,6 +42,14 @@ public class NotificationRepository {
                 """, NotificationRepository::map, userId, beforeId, beforeId, limit);
     }
 
+    /** Đã có thông báo chưa đọc cùng loại, cùng đối tượng (gộp tin nhắn chat, P1-09). */
+    public boolean hasUnread(UUID userId, NotificationType type, UUID targetId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                select exists (select 1 from refound.notifications
+                               where user_id = ? and type = ? and payload->>'id' = ? and read_at is null)
+                """, Boolean.class, userId, type.db(), targetId.toString()));
+    }
+
     public int unreadCount(UUID userId) {
         Integer n = jdbc.queryForObject(
                 "select count(*) from refound.notifications where user_id = ? and read_at is null", Integer.class, userId);

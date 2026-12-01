@@ -23,6 +23,14 @@ class NotificationTypeTest {
     }
 
     @Test
+    void chatMessageFollowsChatSwitchAndOpensClaim() {
+        NotificationType t = NotificationType.CHAT_MESSAGE;
+        assertThat(t.pushEnabled(new NotificationPrefs(true, true, false, true))).isFalse();
+        assertThat(t.pushEnabled(new NotificationPrefs(false, false, true, false))).isTrue();
+        assertThat(t.screen()).isEqualTo("claim");
+    }
+
+    @Test
     void matchFoundFollowsMatchSwitchAndOpensItem() {
         NotificationType t = NotificationType.MATCH_FOUND;
         assertThat(t.pushEnabled(new NotificationPrefs(false, true, true, true))).isFalse();
