@@ -489,6 +489,16 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - `blockedEitherWay` đọc thẳng bảng `user_blocks` (shortcut, chuyển sang service khi làm R03).
 - **Chạy test trên máy dùng Docker Kiri** (engine báo phiên bản 0.2.0): đặt `TESTCONTAINERS_RYUK_DISABLED=true` và `TESTCONTAINERS_CHECKS_DISABLE=true` trước `./mvnw verify`. Docker Desktop thì không cần. Đặt biến trong PowerShell (`$env:...`) rồi chạy `.\mvnw.cmd verify`; đặt kiểu `VAR=true ./mvnw` trong Git Bash thì Testcontainers không nhận.
 
+### P1-12
+
+- Nhánh tách từ `feature/p1-02-doi-chieu`: gộp P1-02 trước.
+- `POST /items/{lostId}/found-reports {foundItemId}` → 201 `{matchId}`. Chấm cặp bằng `MatchScorer` không qua lọc cứng, ghi `match_candidates` với `source='finder_report'` bất kể điểm; không cần vector (Gemini hỏng vẫn chạy, kịch bản dự phòng 09). Cặp đã bị ẩn thì hiện lại.
+- Quyền: tin `foundItemId` của người khác → 403 (X8); tin mất của chính mình → 403; tin mất không thấy được hoặc hai người chặn nhau → 404; một trong hai tin không `open` → 409.
+- Thông báo `found_reported` (nhóm MATCH) cho chủ tin mất, chỉ lần đầu Finder báo cặp đó; báo lại trả cùng `matchId`.
+- Chấm lại tự động (P1-02) không hạ `finder_report` về `auto` và không xóa cặp này.
+- App: nút "Tôi nhặt được món này" ở chi tiết tin mất của người khác → `src/app/items/[id]/report.tsx` chọn tin nhặt được đang mở của mình (hoặc đăng tin mới). `ItemRow` thêm `onPress` tùy chọn.
+- Test: `MatchIT` thêm 3 ca (báo không cần điểm, báo một lần; X8; tin của mình và chặn nhau).
+
 ## Nhật ký
 
 | Ngày       | Ai           | Việc                                                                                                                                                                                                                              |

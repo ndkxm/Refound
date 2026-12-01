@@ -2,7 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { queryClient } from '@/lib/query-client';
 
-import { dismissMatch, listMatches } from '../api/matches-api';
+import { dismissMatch, listMatches, reportFound } from '../api/matches-api';
 
 const matchKey = (itemId: string) => ['matches', itemId] as const;
 
@@ -15,5 +15,12 @@ export function useDismissMatch(itemId: string) {
   return useMutation({
     mutationFn: dismissMatch,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: matchKey(itemId) }),
+  });
+}
+
+export function useReportFound(lostItemId: string) {
+  return useMutation({
+    mutationFn: (foundItemId: string) => reportFound(lostItemId, foundItemId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: matchKey(lostItemId) }),
   });
 }
