@@ -3,6 +3,8 @@ package com.refound.moderation.infrastructure;
 import static com.refound.common.Times.utc;
 
 import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -15,6 +17,18 @@ public class ReputationRepository {
 
     public ReputationRepository(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
+    }
+
+    public record Event(long id, int delta, String reason, UUID claimId, Instant createdAt) {}
+
+    /** Lịch sử của một người, mới trước. */
+    public List<Event> list(UUID userId, int limit) {
+        return jdbc.query("""
+                select id, delta, reason, claim_id, created_at from refound.reputation_events
+                where user_id = ? order by id desc limit ?
+                """, (rs, i) -> new Event(rs.getLong("id"), rs.getInt("delta"), rs.getString("reason"),
+                rs.getObject("claim_id", UUID.class), rs.getObject("created_at", OffsetDateTime.class).toInstant()),
+                userId, limit);
     }
 
     public void add(UUID userId, int delta, String reason, UUID claimId, Instant now) {

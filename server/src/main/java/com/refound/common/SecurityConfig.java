@@ -46,6 +46,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/health").permitAll()
                         .requestMatchers(AUTH_PATH + "**").permitAll()
                         .requestMatchers("/error").permitAll()
+                        .requestMatchers("/ws").permitAll() // xác thực ở frame CONNECT (WebSocketConfig)
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o

@@ -183,7 +183,7 @@ class MeAccessTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
         mvc.perform(get("/api/v1/admin/reports").header("Authorization", users.admin().bearer()))
-                .andExpect(status().isNotFound()); // qua được lớp quyền, chưa có endpoint
+                .andExpect(status().isOk()); // qua được lớp quyền (endpoint có từ P1-10)
     }
 
     /** Quyền lấy từ DB mỗi request: hạ admin xuống user có tác dụng ngay dù JWT ghi role=admin. */

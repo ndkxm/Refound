@@ -5,6 +5,7 @@ import static com.refound.common.Times.vn;
 import com.refound.auth.application.ProfileService;
 import com.refound.common.ApiException;
 import com.refound.common.ApiException.FieldError;
+import com.refound.common.WsEventPublisher;
 import com.refound.notification.domain.NotificationType;
 import com.refound.notification.infrastructure.NotificationRepository;
 import com.refound.notification.infrastructure.NotificationRepository.Row;
@@ -21,8 +22,9 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
- * Thông báo (FR-NOTI-01..03, ADR-08): ghi hộp thư trong transaction của sự kiện gây ra nó, push sau commit nếu loại
- * đó đang bật. Transaction rollback thì không có dòng nào và không push. Sự kiện WebSocket thêm ở P1-08.
+ * Thông báo (FR-NOTI-01..03, ADR-08): ghi hộp thư trong transaction của sự kiện gây ra nó; sau commit luôn gửi sự
+ * kiện WebSocket {@code notification.created} và push nếu loại đó đang bật. Transaction rollback thì không có dòng nào,
+ * không sự kiện, không push.
  */
 @Service
 public class NotificationService {
@@ -42,10 +44,12 @@ public class NotificationService {
     private final PushClient push;
     private final ProfileService profiles;
     private final ApplicationEventPublisher events;
+    private final WsEventPublisher ws;
     private final Clock clock;
 
     public NotificationService(NotificationRepository notifications, PushClient push, ProfileService profiles,
-            ApplicationEventPublisher events, Clock clock) {
+            ApplicationEventPublisher events, WsEventPublisher ws, Clock clock) {
+        this.ws = ws;
         this.notifications = notifications;
         this.push = push;
         this.profiles = profiles;
@@ -67,13 +71,21 @@ public class NotificationService {
         events.publishEvent(new Created(id, userId, type, targetId));
     }
 
+    /** Như {@link #notify} nhưng bỏ qua nếu người nhận còn một thông báo chưa đọc cùng loại cho cùng đối tượng. */
+    public void notifyOnce(UUID userId, NotificationType type, UUID targetId) {
+        if (!notifications.hasUnread(userId, type, targetId)) {
+            notify(userId, type, targetId);
+        }
+    }
+
     @TransactionalEventListener // AFTER_COMMIT
     public void push(Created n) {
+        ws.send(n.userId(), Map.of("type", "notification.created", "notificationId", n.id()));
         List<String> tokens = notifications.pushTokens(n.userId());
         if (tokens.isEmpty() || !n.type().pushEnabled(profiles.notificationPrefs(n.userId()))) {
             return;
         }
-        push.send(tokens, n.type().title(), n.type().body(), Map.of(
+        push.send(tokens, n.type().title(), n.type().body(), Map.of("type", n.type().db(),
                 "screen", n.type().screen(), "id", n.targetId().toString(), "notificationId", n.id()));
     }
 

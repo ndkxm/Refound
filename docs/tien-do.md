@@ -514,6 +514,71 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - App: nút "Tôi nhặt được món này" ở chi tiết tin mất của người khác → `src/app/items/[id]/report.tsx` chọn tin nhặt được đang mở của mình (hoặc đăng tin mới). `ItemRow` thêm `onPress` tùy chọn.
 - Test: `MatchIT` thêm 3 ca (báo không cần điểm, báo một lần; X8; tin của mình và chặn nhau).
 
+### P1-08
+
+- Nhánh tách từ `feature/p1-06-ban-giao` (tránh xung đột ở `ClaimService`): gộp P1-06 trước.
+- `common/WebSocketConfig`: STOMP ở `/ws` (không SockJS), simple broker `/queue`, heartbeat 20 s/20 s. Frame `CONNECT` phải có `Authorization: Bearer <JWT>` hợp lệ và tài khoản `active` (X20, như X19 ở REST); Principal là `userId`. Chỉ cho SUBSCRIBE `/user/queue/events`, SEND bị từ chối. `SecurityConfig` cho `/ws` đi qua (xác thực ở CONNECT).
+- `common/WsEventPublisher.send(userId, event)`. Sự kiện hiện có: `notification.created` (sau commit, trong `NotificationService.push`), `claim.updated` (mọi lần đổi trạng thái claim, gửi cả hai bên sau commit, kể cả C4b và claim bị từ chối khi bàn giao xong). `message.created` thêm ở P1-09.
+- `@IntegrationTest` chạy cổng thật ngẫu nhiên (`RANDOM_PORT`) để test nối STOMP thật; vẫn một context cho mọi test.
+- Test: `WebSocketAccessTest` 4 ca: X20 (không JWT, JWT sai, tài khoản bị khóa), X21 (C không nhận sự kiện claim A–B; A, B nhận `claim.updated`, B nhận `notification.created`), SEND bị đóng phiên.
+- App: `src/lib/ws-client.ts` (`useLiveEvents` gắn ở `_layout`), nhận sự kiện thì `invalidateQueries` theo `src/lib/ws-events.ts` (`notifications`, `claims`, `claims/<id>`). Nối lại sau 5 s, nối lại xong thì tải lại hộp thư và claim. Dùng `forceBinaryWSFrames` + `appendMissingNULLonIncoming` cho React Native.
+- Chưa thử qua Render (U6: Render có giữ WebSocket không).
+
+### P1-09
+
+- Nhánh tách từ `feature/p1-08-websocket`: gộp P1-06, P1-08 trước.
+- Module `chat/`: `GET /claims/{id}/messages?after&limit` (1–100, mặc định 50, cũ trước) trả `[{id, mine, body, createdAt}]`; `POST /claims/{id}/messages {body}` (1–1000 ký tự sau khi bỏ khoảng trắng) → 201.
+- Quyền đi qua `ClaimService.forParticipant`: người ngoài và admin → 404 (X14). Gửi khi claim không `accepted` → 409 (X15); câu INSERT kiểm lại `status='accepted'` lúc ghi. Đọc: claim chưa từng được chấp nhận trả `[]`, sau khi xong/hủy vẫn đọc được.
+- Gửi xong: sự kiện `message.created` cho hai bên sau commit; bên kia nhận thông báo `chat_message` (nhóm CHAT) **chỉ khi chưa có thông báo chat chưa đọc cho claim đó** (`NotificationService.notifyOnce`), để hộp thư không ngập.
+- App: `src/features/claims/` (`claims-api.ts`, `use-claims.ts` với `claimKeys`, `use-chat.ts`, `chat-thread.tsx`), màn `src/app/claims/[id]/chat.tsx`. Tin tải lại theo sự kiện WebSocket, dự phòng tải lại mỗi 15 s khi đang mở màn. Icon `send` thêm vào `Icon`.
+- Chưa có nút mở chat từ chi tiết claim: màn chi tiết claim làm ở P1-07.
+- Mỗi tin nhắn đặt lại `last_activity_at` của tin nhặt được (05 §5.1), để claim hủy sau thời gian dài chat thì tin không hết hạn ngay mà không được báo.
+- Test: `ChatIT` 3 ca, `ChatAccessTest` 2 ca (X14 người ngoài và admin; X15 trước khi chấp nhận và sau khi xong).
+
+### P1-07
+
+- Nhánh tách từ `feature/p1-09-chat`: gộp P1-06, P1-08, P1-09 trước.
+- Màn: `src/app/items/[id]/claim.tsx` ("Đây là đồ của tôi": câu hỏi kín + câu trả lời), `src/app/claims/index.tsx` (danh sách theo vai trò "Tôi gửi" / "Trên đồ tôi nhặt"), `src/app/claims/[id]/index.tsx` (chi tiết, câu hỏi và câu trả lời, vị trí chính xác khi đã chấp nhận, mọi nút của bảng 5.2), `src/app/claims/[id]/handover.tsx` (người nhặt hiện QR `refound:handover:{claimId}:{code}` bằng `react-native-qrcode-svg`, chủ quét bằng `CameraView` của `expo-camera`).
+- Lối vào: nút "Đây là đồ của tôi" ở chi tiết tin nhặt được của người khác (tin `open`); nút "Yêu cầu nhận đồ" ở tab "Của tôi".
+- Hành động cần lý do (từ chối, hủy, tranh chấp, tự xác nhận) nhập ngay trong màn vì `Alert.prompt` chỉ có trên iOS. Hủy có ô "Báo người kia vi phạm".
+- Hàm thuần có test: `claim-actions.ts` (vai trò + trạng thái → nút, bản sao chỉ để hiển thị của bảng 5.2), `parse-handover-qr.ts`.
+- Màn QR của người nhặt tải lại claim mỗi 3 s (ngoài sự kiện WebSocket) để chuyển sang "Đã trả đồ xong" khi chủ quét.
+- Claim không còn `accepted` (bị hủy, tranh chấp) thì màn QR báo "Không thể bàn giao" thay vì giữ mã cũ. Mã vừa bị server từ chối thì màn quét bỏ qua khi camera đọc lại đúng mã đó, tránh gọi server liên tục.
+- `ItemRow` thêm `onPress` tùy chọn (giống nhánh P1-12, cùng một thay đổi).
+- Chưa làm: gửi claim kèm `lostItemId` từ app (server đã nhận); khi có thì tin mất cũng chuyển `returned` lúc bàn giao.
+- Lưu ý typecheck: `.expo/types/router.d.ts` sinh ở máy (không commit). Route mới mà file cũ thì `tsc` báo lỗi đường dẫn; chạy `npx expo start` một lần để sinh lại.
+
+### P1-10
+
+- Nhánh tách từ `feature/p1-07-app-claim`: gộp các nhánh trước theo thứ tự P1-06 → P1-08 → P1-09 → P1-07 → P1-10.
+- `POST /items/{id}/reports {reason}` (1–500 ký tự) → 201; tác giả tự báo → 403; báo lại → 409 `ALREADY_REPORTED`. Đủ 3 người khác nhau có báo cáo `open` và tin đang `open` → `under_review` (I10); tin `claimed` vẫn ghi báo cáo, không ẩn.
+- Admin: `GET /admin/reports?status=open|valid|invalid` (200 dòng, kèm `authorId` hoặc `claimantId`/`finderId`), `POST /admin/items/{id}/restore` (I11, báo cáo → `invalid`), `/remove` (I12: `closed`, báo cáo → `valid`, tác giả −10, claim chờ → `rejected` qua `ItemWithdrawn(REMOVED)`), `POST /admin/claims/{id}/resolve {faultUserId?}` (C8: `cancelled`, bên vi phạm −10, báo cáo claim → `valid`/`invalid`; người không phải một bên → 400), `POST /admin/users/{id}/lock`, `/unlock` (không khóa admin).
+- `GET /reputation-events?userId=`: chỉ của mình (khác → 403, X22), admin xem được mọi người.
+- `ItemService.applyModeration` là chỗ duy nhất đổi tin cho I10–I12. `MeAccessTest` sửa kỳ vọng `/admin/reports` của admin từ 404 sang 200 vì endpoint đã có.
+- Chưa làm: chặn người dùng (R03: `POST/DELETE /users/{id}/block`, `GET /me/blocks`, C10), không nằm trong mô tả P1-10.
+- App: nút "Báo cáo tin vi phạm" ở chi tiết tin của người khác → `src/app/items/[id]/flag.tsx`; `src/app/admin/index.tsx` (hàng chờ, khôi phục/gỡ tin, xử lý tranh chấp, khóa tác giả), lối vào ở tab "Của tôi" khi `role = admin`. API, hook ở `src/features/moderation/`.
+- Test: `ModerationIT` 5 ca, `ModerationAccessTest` (X18 mọi đường admin, X22).
+
+### P1-14
+
+- Nhánh tách từ `feature/p1-10-kiem-duyet` (cùng sửa `ItemWithdrawn`, `ClaimService`): gộp sau P1-10.
+- `item/application/ItemExpiryJob` (mỗi giờ, phút 0) và `claim/application/ClaimExpiryJob` (mỗi giờ, phút 5), cả hai chạy thêm một lần khi server khởi động (`ApplicationReadyEvent`), vì Render cho server ngủ và GitHub Actions đánh thức mỗi ngày. Lỗi chỉ ghi log, lượt sau chạy lại.
+- I8: tin `open` có `last_activity_at` cũ hơn 30 ngày → `expired`, báo tác giả `item_expired`; phát `ItemWithdrawn(EXPIRED)` nên claim `submitted` của tin → `cancelled` (C4b, khác với đóng/xóa/gỡ là `rejected`), báo người gửi `claim_expired`.
+- I8a: còn ≤ 3 ngày (không hoạt động 27 ngày) và chưa báo → đặt `expiry_warned_at`, báo `item_expiring` một lần. Có hoạt động thì `touchActivity` xóa `expiry_warned_at`, nên lần im lặng sau được báo lại.
+- C9: claim `submitted`/`accepted` có `updated_at` cũ hơn 7 ngày và không có tin nhắn trong 7 ngày → `cancelled` ("Tự hủy sau 7 ngày không có hoạt động."); claim đã chấp nhận thì tin về `open` (I4), xóa mã QR. Báo hai bên `claim_expired`, gửi `claim.updated` qua WebSocket.
+- Tin về `open` vì claim nhả tin (I4) hoặc admin khôi phục (I11) được đặt lại `last_activity_at`: nếu không, tin claimed hay chờ duyệt quá 30 ngày sẽ hết hạn ngay lượt job sau mà không được báo trước. Tài liệu 05 không ghi điểm này.
+- Test `ExpiryIT` 4 ca: truyền thẳng "bây giờ" vào job và lùi mốc hoạt động bằng SQL, thay cho `Clock` giả (dựng `Clock` giả phải có context Spring riêng, tốn thêm một container).
+
+### P1-04
+
+- Nhánh tách từ `feature/p1-14-het-han` (cuối chuỗi P1-06 → P1-08 → P1-09 → P1-07 → P1-10 → P1-14): gộp sau cùng. Chạm thông báo đối chiếu mở `/items/{id}/matches` của P1-02, nên cần cả nhánh P1-02.
+- `src/features/notifications/hooks/use-push.ts`: sau khi đăng nhập (và đặt tên xong) xin quyền, tạo kênh Android `default`, lấy Expo push token bằng `projectId` trong `app.config.ts`, gửi `PUT /me/push-token`. Máy ảo bỏ qua. Không cho quyền thì vẫn còn hộp thư.
+- App đang mở: không hiện banner, chỉ tải lại hộp thư (`setNotificationHandler`, ADR-08). Chạm thông báo (kể cả lúc app đóng, `useLastNotificationResponse`): đánh dấu đã đọc và mở màn theo `notification-route.ts` (claim → `/claims/{id}`; `match_found`, `found_reported` → `/items/{id}/matches`; tin khác → `/items/{id}`; dữ liệu lạ → hộp thư).
+- Server thêm `type` vào `data` của push (cần để chọn màn).
+- Đăng xuất gọi `unregisterPush` trước khi xóa JWT (`DELETE /me/push-token`), để máy này thôi nhận push của tài khoản cũ.
+- Tab mới "Thông báo" (`src/app/(tabs)/inbox.tsx`) có số chưa đọc trên tab, "Đã đọc hết", cuộn tải thêm. Màn `src/app/settings/notifications.tsx` bật/tắt bốn nhóm (`PUT /me/notification-prefs`), lối vào ở tab "Của tôi".
+- Test: `notification-route.test.ts`. Chưa thử push thật (cần `google-services.json` và development build có FCM).
+
 ## Nhật ký
 
 | Ngày       | Ai           | Việc                                                                                                                                                                                                                              |
