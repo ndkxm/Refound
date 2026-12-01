@@ -85,7 +85,7 @@ public class NotificationService {
         if (tokens.isEmpty() || !n.type().pushEnabled(profiles.notificationPrefs(n.userId()))) {
             return;
         }
-        push.send(tokens, n.type().title(), n.type().body(), Map.of(
+        push.send(tokens, n.type().title(), n.type().body(), Map.of("type", n.type().db(),
                 "screen", n.type().screen(), "id", n.targetId().toString(), "notificationId", n.id()));
     }
 

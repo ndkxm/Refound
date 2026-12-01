@@ -135,3 +135,22 @@ export type ClaimSummary = {
   createdAt: string;
   updatedAt: string;
 };
+
+/** Một dòng hộp thư (`GET /notifications`); chữ cố định theo loại, không chứa nội dung tin (BR-04). */
+export type AppNotification = {
+  id: number;
+  type: string;
+  title: string;
+  body: string;
+  payload: { screen: 'claim' | 'item'; id: string };
+  readAt: string | null;
+  createdAt: string;
+};
+
+export type NotificationPage = {
+  items: AppNotification[];
+  nextCursor: string | null;
+  unreadCount: number;
+};
+
+export type NotificationPrefs = Me['notificationPrefs'];

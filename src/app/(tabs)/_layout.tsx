@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router';
 import type { ColorValue } from 'react-native';
 
 import { Icon, type IconName, useThemeColors } from '@/components/ui';
+import { useNotifications } from '@/features/notifications/hooks/use-notifications';
 
 function TabIcon({
   name,
@@ -27,9 +28,9 @@ const tabIcon = (name: IconName) =>
     return <TabIcon name={name} {...props} />;
   };
 
-// Hộp thông báo (P1-04) sẽ thêm tab ở đây khi làm tới.
 export default function TabsLayout() {
   const theme = useThemeColors();
+  const unread = useNotifications().data?.pages[0]?.unreadCount ?? 0;
   return (
     <Tabs
       screenOptions={{
@@ -45,6 +46,14 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="post"
         options={{ title: 'Đăng tin', tabBarIcon: tabIcon('plus-square') }}
+      />
+      <Tabs.Screen
+        name="inbox"
+        options={{
+          title: 'Thông báo',
+          tabBarIcon: tabIcon('inbox'),
+          tabBarBadge: unread > 0 ? (unread > 99 ? '99+' : unread) : undefined,
+        }}
       />
       <Tabs.Screen name="profile" options={{ title: 'Của tôi', tabBarIcon: tabIcon('user') }} />
     </Tabs>
