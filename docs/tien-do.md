@@ -515,6 +515,7 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - Hành động cần lý do (từ chối, hủy, tranh chấp, tự xác nhận) nhập ngay trong màn vì `Alert.prompt` chỉ có trên iOS. Hủy có ô "Báo người kia vi phạm".
 - Hàm thuần có test: `claim-actions.ts` (vai trò + trạng thái → nút, bản sao chỉ để hiển thị của bảng 5.2), `parse-handover-qr.ts`.
 - Màn QR của người nhặt tải lại claim mỗi 3 s (ngoài sự kiện WebSocket) để chuyển sang "Đã trả đồ xong" khi chủ quét.
+- Claim không còn `accepted` (bị hủy, tranh chấp) thì màn QR báo "Không thể bàn giao" thay vì giữ mã cũ. Mã vừa bị server từ chối thì màn quét bỏ qua khi camera đọc lại đúng mã đó, tránh gọi server liên tục.
 - `ItemRow` thêm `onPress` tùy chọn (giống nhánh P1-12, cùng một thay đổi).
 - Chưa làm: gửi claim kèm `lostItemId` từ app (server đã nhận); khi có thì tin mất cũng chuyển `returned` lúc bàn giao.
 - Lưu ý typecheck: `.expo/types/router.d.ts` sinh ở máy (không commit). Route mới mà file cũ thì `tsc` báo lỗi đường dẫn; chạy `npx expo start` một lần để sinh lại.
