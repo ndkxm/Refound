@@ -538,7 +538,8 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - I8: tin `open` có `last_activity_at` cũ hơn 30 ngày → `expired`, báo tác giả `item_expired`; phát `ItemWithdrawn(EXPIRED)` nên claim `submitted` của tin → `cancelled` (C4b, khác với đóng/xóa/gỡ là `rejected`), báo người gửi `claim_expired`.
 - I8a: còn ≤ 3 ngày (không hoạt động 27 ngày) và chưa báo → đặt `expiry_warned_at`, báo `item_expiring` một lần. Có hoạt động thì `touchActivity` xóa `expiry_warned_at`, nên lần im lặng sau được báo lại.
 - C9: claim `submitted`/`accepted` có `updated_at` cũ hơn 7 ngày và không có tin nhắn trong 7 ngày → `cancelled` ("Tự hủy sau 7 ngày không có hoạt động."); claim đã chấp nhận thì tin về `open` (I4), xóa mã QR. Báo hai bên `claim_expired`, gửi `claim.updated` qua WebSocket.
-- Test `ExpiryIT` 3 ca: truyền thẳng "bây giờ" vào job và lùi mốc hoạt động bằng SQL, thay cho `Clock` giả (dựng `Clock` giả phải có context Spring riêng, tốn thêm một container).
+- Tin về `open` vì claim nhả tin (I4) hoặc admin khôi phục (I11) được đặt lại `last_activity_at`: nếu không, tin claimed hay chờ duyệt quá 30 ngày sẽ hết hạn ngay lượt job sau mà không được báo trước. Tài liệu 05 không ghi điểm này.
+- Test `ExpiryIT` 4 ca: truyền thẳng "bây giờ" vào job và lùi mốc hoạt động bằng SQL, thay cho `Clock` giả (dựng `Clock` giả phải có context Spring riêng, tốn thêm một container).
 
 ## Nhật ký
 
