@@ -461,7 +461,8 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - Thông báo `match_found` (nhóm MATCH, mở màn tin) gửi cho chủ tin mất, một lần mỗi cặp (`notified_at`).
 - `GET /items/{id}/matches` trả `[{matchId, otherItem, score, reasons, source}]`, chỉ tác giả tin (khác → 404, X7), bỏ tin của người chặn/bị chặn (X25). `POST /matches/{id}/dismiss` cho tác giả một trong hai tin, ẩn với cả hai.
 - App: nút "Xem món có thể khớp" ở chi tiết tin của mình (khi tin `open`), màn `src/app/items/[id]/matches.tsx` dùng lại `SearchResult`, có nút "Không phải đồ này".
-- Test: `MatchIT` 6 ca (lưu và báo một lần, xóa cặp yếu đi, đi qua job embedding, hai bên cùng thấy và ẩn, X7, X25).
+- Chấm lại chỉ xóa ứng viên `auto` khi tin bên kia cũng vừa được chấm (đang `open`, có vector). Tin bên kia tạm `claimed`, chờ duyệt hay đang embed lại thì giữ dòng, để không mất `notified_at` rồi báo lần hai khi nó mở lại.
+- Test: `MatchIT` 7 ca (lưu và báo một lần, giữ cặp khi tin kia tạm đóng, xóa cặp yếu đi, đi qua job embedding, hai bên cùng thấy và ẩn, X7, X25).
 
 ### P1-03
 

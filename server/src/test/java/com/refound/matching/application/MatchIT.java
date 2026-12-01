@@ -74,6 +74,25 @@ class MatchIT {
     }
 
     @Test
+    void pairSurvivesWhileOtherItemIsTemporarilyClosedAndIsNotNotifiedTwice() {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        Pair p = pair(a, b);
+        embed(p.lost, FakeEmbeddingClient.axis(0));
+        embed(p.found, FakeEmbeddingClient.axis(0));
+        matcher.matchItem(p.found);
+
+        // tin nhặt đang được hẹn trả (claimed) đúng lúc tin mất được chấm lại
+        jdbc.update("update refound.items set status = 'claimed' where id = ?", p.found);
+        matcher.matchItem(p.lost);
+        assertThat(score(p)).isNotNull();
+
+        jdbc.update("update refound.items set status = 'open' where id = ?", p.found); // claim bị hủy
+        matcher.matchItem(p.found);
+        assertThat(notified(a)).isEqualTo(1);
+    }
+
+    @Test
     void weakPairIsNotStoredAndStalePairIsRemoved() {
         TestUser a = users.a();
         TestUser b = users.b();
