@@ -215,7 +215,9 @@ public class ItemService {
         }
         Item item = load(id);
         ItemStatus to = ItemStateMachine.next(item.status(), action, item.type());
-        if (!items.changeStatus(id, item.status(), to, null, false, clock.instant())) {
+        // tin về open sau thời gian dài claimed: đặt lại mốc 30 ngày, nếu không job hết hạn ẩn ngay mà không báo trước
+        boolean reopened = action == ItemAction.CLAIM_RELEASED;
+        if (!items.changeStatus(id, item.status(), to, null, reopened, clock.instant())) {
             throw changedMeanwhile();
         }
     }
@@ -234,7 +236,8 @@ public class ItemService {
         Item item = load(id);
         ItemStatus to = ItemStateMachine.next(item.status(), action, item.type());
         String reason = action == ItemAction.REMOVE ? "Quản trị viên gỡ tin vi phạm" : null;
-        if (!items.changeStatus(id, item.status(), to, reason, false, clock.instant())) {
+        boolean reopened = action == ItemAction.RESTORE; // như I4: chờ admin lâu thì không hết hạn ngay khi khôi phục
+        if (!items.changeStatus(id, item.status(), to, reason, reopened, clock.instant())) {
             return false;
         }
         if (action == ItemAction.REMOVE) {

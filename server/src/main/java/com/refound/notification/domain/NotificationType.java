@@ -17,6 +17,12 @@ public enum NotificationType {
             "Người gửi đã rút yêu cầu nhận món đồ bạn nhặt được."),
     MATCH_FOUND("match_found", Group.MATCH, "Có món giống đồ bạn mất", "Mở để xem món có thể khớp."),
     HANDOVER_DONE("handover_done", Group.CLAIM, "Đã bàn giao xong", "Món đồ đã được trả lại cho chủ."),
+    CLAIM_EXPIRED("claim_expired", Group.CLAIM, "Yêu cầu đã tự hủy",
+            "Yêu cầu nhận đồ đã tự hủy vì không có hoạt động trong 7 ngày hoặc tin đã hết hạn."),
+    ITEM_EXPIRING("item_expiring", Group.EXPIRY, "Tin sắp hết hạn",
+            "Tin của bạn sẽ tự ẩn sau 3 ngày nữa nếu không có hoạt động. Mở tin để cập nhật nếu vẫn cần."),
+    ITEM_EXPIRED("item_expired", Group.EXPIRY, "Tin đã hết hạn",
+            "Tin đã ẩn sau 30 ngày không có hoạt động. Mở tin để gia hạn nếu vẫn cần."),
     CHAT_MESSAGE("chat_message", Group.CHAT, "Tin nhắn mới", "Bạn có tin nhắn mới về món đồ đang hẹn trả.");
 
     /** Nhóm bật/tắt, khớp các ô của {@link NotificationPrefs}. */

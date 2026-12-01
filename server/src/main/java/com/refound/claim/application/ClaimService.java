@@ -37,6 +37,7 @@ import com.refound.notification.application.NotificationService;
 import com.refound.notification.domain.NotificationType;
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -196,6 +197,33 @@ public class ClaimService {
         return view(me, load(id));
     }
 
+    /** C9: claim không có hành động quá lâu thì tự hủy. */
+    public static final Duration CLAIM_TTL = Duration.ofDays(7);
+
+    /**
+     * C9: hủy claim {@code submitted}/{@code accepted} không có hành động (đổi trạng thái, tin nhắn) trong
+     * {@link #CLAIM_TTL}; claim đã chấp nhận thì tin về {@code open} (I4) và mã QR mất hiệu lực. Báo cả hai bên.
+     *
+     * @return số claim đã hủy
+     */
+    public int expireStale(Instant now) {
+        Integer n = tx.execute(s -> {
+            List<ClaimRepository.Expired> expired = claims.expireStale(now.minus(CLAIM_TTL), now);
+            for (ClaimRepository.Expired e : expired) {
+                Claim c = e.claim();
+                if (e.before() == ClaimStatus.ACCEPTED) {
+                    itemService.applyClaimEvent(c.foundItemId(), ItemAction.CLAIM_RELEASED);
+                    claims.clearHandoverCode(c.id());
+                }
+                announce(c, ClaimStatus.CANCELLED);
+                notifications.notify(c.claimantId(), NotificationType.CLAIM_EXPIRED, c.id());
+                notifications.notify(c.finderId(), NotificationType.CLAIM_EXPIRED, c.id());
+            }
+            return expired.size();
+        });
+        return n == null ? 0 : n;
+    }
+
     /**
      * C8: admin xử lý tranh chấp → {@code cancelled}; bên vi phạm (một trong hai bên, hoặc không ai) −10 uy tín, báo
      * cáo theo claim → {@code valid} nếu có bên vi phạm, ngược lại {@code invalid}. Quyền admin kiểm ở
@@ -281,10 +309,18 @@ public class ClaimService {
      */
     @EventListener
     public void onItemWithdrawn(ItemWithdrawn e) {
+        if (e.reason() == ItemWithdrawn.Reason.EXPIRED) { // C4b khi tin hết hạn (I8): cancelled
+            for (Claim c : claims.cancelSubmitted(e.itemId(), "Tin đã hết hạn.", clock.instant())) {
+                announce(c, ClaimStatus.CANCELLED);
+                notifications.notify(c.claimantId(), NotificationType.CLAIM_EXPIRED, c.id());
+            }
+            return;
+        }
         String reason = switch (e.reason()) {
             case CLOSED -> "Người đăng đã đóng tin này.";
             case DELETED -> "Người đăng đã xóa tin này.";
             case REMOVED -> "Tin đã bị quản trị viên gỡ.";
+            case EXPIRED -> throw new IllegalStateException();
         };
         for (Claim c : claims.rejectSubmitted(e.itemId(), reason, clock.instant())) {
             announce(c, ClaimStatus.REJECTED);
