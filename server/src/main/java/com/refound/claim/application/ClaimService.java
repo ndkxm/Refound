@@ -24,6 +24,7 @@ import com.refound.item.application.ItemDtos.ItemSummaryDto;
 import com.refound.item.application.ItemDtos.Page;
 import com.refound.item.application.ItemQueryService;
 import com.refound.item.application.ItemService;
+import com.refound.item.application.ItemWithdrawn;
 import com.refound.item.domain.Item;
 import com.refound.item.domain.ItemAction;
 import com.refound.item.domain.ItemType;
@@ -32,6 +33,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.context.event.EventListener;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -180,6 +182,18 @@ public class ClaimService {
             claims.insertReport(id, me.id(), reason);
         });
         return view(me, load(id));
+    }
+
+    /**
+     * C4b: tin bị đóng hoặc xóa → claim {@code submitted} bị từ chối. Chạy đồng bộ trong transaction của
+     * {@code ItemService}, lỗi ở đây thì tin cũng không đổi. Thông báo cho người gửi thêm ở P1-03.
+     */
+    @EventListener
+    public void onItemWithdrawn(ItemWithdrawn e) {
+        String reason = e.reason() == ItemWithdrawn.Reason.CLOSED
+                ? "Người đăng đã đóng tin này."
+                : "Người đăng đã xóa tin này.";
+        claims.rejectSubmitted(e.itemId(), reason, clock.instant());
     }
 
     public ClaimDto detail(Viewer me, UUID id) {

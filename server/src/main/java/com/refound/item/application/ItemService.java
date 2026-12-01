@@ -171,7 +171,7 @@ public class ItemService {
         return ownerView(id);
     }
 
-    /** I7: đóng tin kèm lý do ngắn. Claim {@code submitted} → {@code rejected} thêm ở P1-05. */
+    /** I7: đóng tin kèm lý do ngắn; claim {@code submitted} → {@code rejected} qua {@link ItemWithdrawn} (C4b). */
     public ItemOwnerDto close(Viewer me, UUID id, String reason) {
         int n = reason == null ? 0 : reason.codePointCount(0, reason.length());
         if (n < 1 || n > 200) {
@@ -190,14 +190,17 @@ public class ItemService {
         return transition(me, id, ItemAction.RENEW, null, true);
     }
 
-    /** I13: xóa mềm. Tin đang bàn giao ({@code claimed}) hoặc chờ admin → 409. */
+    /** I13: xóa mềm, claim {@code submitted} bị từ chối (C4b). Tin đang bàn giao ({@code claimed}) hoặc chờ admin → 409. */
     public void delete(Viewer me, UUID id) {
         Item item = load(id);
         ItemAccess.requireAuthor(item.facts(), me);
         ItemStateMachine.next(item.status(), ItemAction.DELETE, item.type());
-        if (!items.softDelete(id, item.status(), clock.instant())) {
-            throw changedMeanwhile();
-        }
+        tx.executeWithoutResult(s -> {
+            if (!items.softDelete(id, item.status(), clock.instant())) {
+                throw changedMeanwhile();
+            }
+            events.publishEvent(new ItemWithdrawn(id, ItemWithdrawn.Reason.DELETED));
+        });
     }
 
     /**
@@ -224,9 +227,14 @@ public class ItemService {
         Item item = load(id);
         ItemAccess.requireAuthor(item.facts(), me);
         ItemStatus to = ItemStateMachine.next(item.status(), action, item.type());
-        if (!items.changeStatus(id, item.status(), to, closedReason, touchActivity, clock.instant())) {
-            throw changedMeanwhile();
-        }
+        tx.executeWithoutResult(s -> {
+            if (!items.changeStatus(id, item.status(), to, closedReason, touchActivity, clock.instant())) {
+                throw changedMeanwhile();
+            }
+            if (action == ItemAction.CLOSE) {
+                events.publishEvent(new ItemWithdrawn(id, ItemWithdrawn.Reason.CLOSED));
+            }
+        });
         return ownerView(id);
     }
 

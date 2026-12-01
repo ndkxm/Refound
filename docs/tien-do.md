@@ -462,9 +462,10 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - C2: hai luồng cùng chấp nhận hai claim của một tin thì luồng sau vỡ unique index `claims_one_accepted_per_item_ux` → 409 `INVALID_STATE` (`ClaimFlowIT.concurrentAcceptsOnlyOneWins`).
 - `ClaimDto` có `role` (`claimant` / `finder`, null với admin), `item` (`ItemSummaryDto`), `question`, `answer` (null với admin), `otherParty` (`UserPublicDto`). `exactLocation` và `images` (cả ảnh nhạy cảm) chỉ có khi claim `accepted` hoặc `completed`.
 - `ClaimFlowIT` 10 ca: luồng chấp nhận, claim trùng, BR-05 (rút không đếm), lý do từ chối, hủy và tranh chấp đưa tin về `open` kèm báo cáo, chuyển sai trạng thái → 409, tin đã đóng → 404, danh sách theo vai trò, hai luồng cùng chấp nhận.
-- **Chưa làm:** test truy cập chéo X9–X12 (`ClaimAccessTest`), người làm tự viết theo AGENTS.md, nên chưa ✅. Chưa có thông báo cho bên kia (P1-03). Chưa có C4b: đóng, xóa hay hết hạn tin chưa tự hủy các claim `submitted`.
+- **Chưa làm:** test truy cập chéo X9–X12 (`ClaimAccessTest`), người làm tự viết theo AGENTS.md, nên chưa ✅. Chưa có thông báo cho bên kia (P1-03).
+- 01/12/2026 (AI) C4b phần đóng (I7) và xóa (I13): `ItemService` phát `ItemWithdrawn` trong transaction đổi tin, `ClaimService.onItemWithdrawn` (`@EventListener`, đồng bộ, cùng transaction) chuyển mọi claim `submitted` của tin sang `rejected` kèm lý do. Dùng sự kiện để module `item` không phụ thuộc `claim` (chiều ngược lại đã có). C1 thêm `for share` vào câu kiểm tin để claim gửi đúng lúc tin đang bị đóng không lọt qua. Test: `ClaimFlowIT.closingOrDeletingItemRejectsPendingClaims`. **Còn lại:** hết hạn (I8 → `AUTO_CANCEL`) làm ở P1-14, admin gỡ (I12) ở P1-10, chỉ cần thêm `Reason` mới. Xóa tài khoản (V16) vẫn giữ nguyên claim của người kia như thiết kế.
 - `blockedEitherWay` đọc thẳng bảng `user_blocks` (shortcut, chuyển sang service khi làm R03).
-- **Chạy test trên máy dùng Docker Kiri** (engine báo phiên bản 0.2.0): đặt `TESTCONTAINERS_RYUK_DISABLED=true` và `TESTCONTAINERS_CHECKS_DISABLE=true` trước `./mvnw verify`. Docker Desktop thì không cần.
+- **Chạy test trên máy dùng Docker Kiri** (engine báo phiên bản 0.2.0): đặt `TESTCONTAINERS_RYUK_DISABLED=true` và `TESTCONTAINERS_CHECKS_DISABLE=true` trước `./mvnw verify`. Docker Desktop thì không cần. Đặt biến trong PowerShell (`$env:...`) rồi chạy `.\mvnw.cmd verify`; đặt kiểu `VAR=true ./mvnw` trong Git Bash thì Testcontainers không nhận.
 
 ## Nhật ký
 
