@@ -453,6 +453,16 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - Bản đồ và danh sách dùng chung một bộ lọc. Danh sách rỗng vì lọc thì có nút "Bỏ lọc".
 - Thêm icon `sliders` (nét Lucide) vào `components/ui/icon.tsx`.
 
+### P1-02
+
+- `EmbeddingJob` lưu vector xong thì gọi `MatchService.matchItem` trên luồng của job. Lỗi đối chiếu chỉ ghi log, không làm hỏng embedding; cặp đó được chấm lại khi một trong hai tin embed lại (shortcut, ghi trong code).
+- Cặp đối ứng lấy bằng một SQL: cả hai `open`, đã `done`, khác tác giả, không chặn nhau, cách ≤ 3 km (theo `public_location`), nhặt không trước lúc mất quá 24 h; cosine là max trên mọi cặp vector của hai tin. Ngưỡng lưu và báo lấy từ `MatchWeights` (0,45 và 0,65).
+- **Khác thiết kế:** `components` lưu thêm giá trị thô `distanceM`, `radiusM`, `deltaHours` để dựng lại lý do khớp khi đọc. Ứng viên `auto` không còn qua ngưỡng sau khi chấm lại thì bị xóa; ứng viên đã `dismissed` giữ nguyên.
+- Thông báo `match_found` (nhóm MATCH, mở màn tin) gửi cho chủ tin mất, một lần mỗi cặp (`notified_at`).
+- `GET /items/{id}/matches` trả `[{matchId, otherItem, score, reasons, source}]`, chỉ tác giả tin (khác → 404, X7), bỏ tin của người chặn/bị chặn (X25). `POST /matches/{id}/dismiss` cho tác giả một trong hai tin, ẩn với cả hai.
+- App: nút "Xem món có thể khớp" ở chi tiết tin của mình (khi tin `open`), màn `src/app/items/[id]/matches.tsx` dùng lại `SearchResult`, có nút "Không phải đồ này".
+- Test: `MatchIT` 6 ca (lưu và báo một lần, xóa cặp yếu đi, đi qua job embedding, hai bên cùng thấy và ẩn, X7, X25).
+
 ### P1-03
 
 - Module `notification`: `NotificationService.notify(userId, type, targetId)` ghi một dòng `notifications` trong transaction của người gọi (gọi ngoài transaction thì ném lỗi ngay), rồi `@TransactionalEventListener` (sau commit) gửi Expo Push nếu nhóm của loại đó đang bật. Rollback thì không có dòng, không push (ADR-08).
