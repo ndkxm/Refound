@@ -88,6 +88,14 @@ export function ItemDetailView({ item }: { item: ItemDetail }) {
             />
           ) : null}
 
+          {owner && item.status === 'open' ? (
+            <Button
+              title="Xem món có thể khớp"
+              variant="secondary"
+              onPress={() => router.push(`/items/${item.id}/matches`)}
+            />
+          ) : null}
+
           {owner ? <OwnerActions item={item} /> : null}
 
           {!owner ? (

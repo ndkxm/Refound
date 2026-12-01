@@ -1,0 +1,161 @@
+package com.refound.matching.infrastructure;
+
+import static com.refound.common.Times.utc;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+/** Đối chiếu nền (04 §4.4): cặp tin đối ứng và bảng {@code match_candidates}. */
+@Repository
+public class MatchRepository {
+
+    private final JdbcTemplate jdbc;
+
+    public MatchRepository(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    /**
+     * Một cặp (tin mất, tin nhặt) với giá trị thô để chấm. {@code deltaHours} = nhặt − mất; {@code radiusM} của tin
+     * mất; {@code cosine} là max trên mọi cặp vector của hai tin (null nếu không cùng model).
+     */
+    public record Pair(
+            UUID lostId, UUID foundId, UUID lostAuthorId, Double cosine, double distanceM, Integer radiusM,
+            double deltaHours, String lostCategory, String lostGroup, String foundCategory, String foundGroup) {}
+
+    private static final String PAIR_SELECT = """
+            select l.id as lost_id, f.id as found_id, l.author_id as lost_author,
+              (select max(1 - (a.embedding <=> b.embedding)) from refound.item_embeddings a
+                 join refound.item_embeddings b on b.model = a.model
+               where a.item_id = l.id and b.item_id = f.id and a.model = ?) as cos,
+              st_distance(l.public_location, f.public_location) as dist_m, l.radius_m,
+              extract(epoch from f.happened_at - l.happened_at) / 3600 as dh,
+              l.category as l_cat, lc.group_code as l_group, f.category as f_cat, fc.group_code as f_group
+            from refound.items l join refound.items f on l.type = 'lost' and f.type = 'found'
+              join refound.categories lc on lc.code = l.category
+              join refound.categories fc on fc.code = f.category
+            """;
+
+    /**
+     * Mọi tin đối ứng của {@code itemId} đã có vector, qua lọc cứng 4.2 (cách ≤ 3 km, nhặt không trước lúc mất quá
+     * 24 h), cả hai đang {@code open}, khác tác giả, hai tác giả không chặn nhau (03 §3.5).
+     */
+    public List<Pair> pairsOf(UUID itemId, String model) {
+        return jdbc.query(PAIR_SELECT + """
+                where (l.id = ? or f.id = ?)
+                  and l.status = 'open' and f.status = 'open' and l.deleted_at is null and f.deleted_at is null
+                  and l.embedding_status = 'done' and f.embedding_status = 'done'
+                  and l.author_id <> f.author_id
+                  and st_dwithin(l.public_location, f.public_location, ?)
+                  and f.happened_at >= l.happened_at - interval '24 hours'
+                  and not exists (select 1 from refound.user_blocks b
+                                  where (b.blocker_id = l.author_id and b.blocked_id = f.author_id)
+                                     or (b.blocker_id = f.author_id and b.blocked_id = l.author_id))
+                """, MatchRepository::mapPair, model, itemId, itemId, SearchRepository.MAX_DISTANCE_M);
+    }
+
+    /**
+     * Ghi/cập nhật điểm; dòng đã {@code dismissed} giữ nguyên trạng thái.
+     *
+     * @param components JSON {@code {v, d, t, c, distanceM, radiusM, deltaHours}}
+     */
+    public void upsert(UUID lostId, UUID foundId, double score, String components) {
+        jdbc.update("""
+                insert into refound.match_candidates (lost_item_id, found_item_id, score, components)
+                values (?, ?, ?, cast(? as jsonb))
+                on conflict (lost_item_id, found_item_id) do update
+                  set score = excluded.score, components = excluded.components
+                """, lostId, foundId, score, components);
+    }
+
+    /**
+     * Ứng viên {@code auto} còn {@code active} của tin mà lượt chấm mới không còn qua ngưỡng. Chỉ xóa khi tin bên kia đã
+     * được chấm lượt này (đang {@code open}, có vector); tin bên kia tạm {@code claimed}, chờ duyệt hay đang embed lại
+     * thì giữ dòng (danh sách đã ẩn nó) để không mất {@code notified_at} và báo lại lần hai khi nó mở lại.
+     */
+    public void deleteStaleAuto(UUID itemId, List<UUID> keepPairsWith) {
+        jdbc.update("""
+                delete from refound.match_candidates m using refound.items o
+                where (m.lost_item_id = ? or m.found_item_id = ?) and m.source = 'auto' and m.status = 'active'
+                  and o.id = case when m.lost_item_id = ? then m.found_item_id else m.lost_item_id end
+                  and o.status = 'open' and o.deleted_at is null and o.embedding_status = 'done'
+                  and not (o.id = any(?))
+                """, ps -> {
+            ps.setObject(1, itemId);
+            ps.setObject(2, itemId);
+            ps.setObject(3, itemId);
+            ps.setArray(4, ps.getConnection().createArrayOf("uuid", keepPairsWith.toArray()));
+        });
+    }
+
+    /**
+     * Đặt {@code notified_at} nếu chưa báo và ứng viên còn {@code active}.
+     *
+     * @return true nếu lượt này là lượt báo (gọi đúng một lần cho mỗi cặp)
+     */
+    public boolean markNotified(UUID lostId, UUID foundId, Instant now) {
+        return jdbc.update("""
+                update refound.match_candidates set notified_at = ?
+                where lost_item_id = ? and found_item_id = ? and notified_at is null and status = 'active'
+                """, utc(now), lostId, foundId) == 1;
+    }
+
+    /** Một dòng của {@code GET /items/{id}/matches}. */
+    public record Row(UUID matchId, UUID otherItemId, double score, String components, String source) {}
+
+    /**
+     * Ứng viên {@code active} của tin, tin bên kia còn {@code open}, chưa xóa, tác giả hai bên không chặn nhau (X25).
+     * Điểm cao trước.
+     */
+    public List<Row> listFor(UUID itemId) {
+        return jdbc.query("""
+                select m.id, o.id as other_id, m.score, m.components::text as components, m.source
+                from refound.match_candidates m
+                  join refound.items me on me.id = ?
+                  join refound.items o
+                    on o.id = case when m.lost_item_id = me.id then m.found_item_id else m.lost_item_id end
+                where (m.lost_item_id = me.id or m.found_item_id = me.id) and m.status = 'active'
+                  and o.status = 'open' and o.deleted_at is null
+                  and not exists (select 1 from refound.user_blocks b
+                                  where (b.blocker_id = me.author_id and b.blocked_id = o.author_id)
+                                     or (b.blocker_id = o.author_id and b.blocked_id = me.author_id))
+                order by m.score desc, m.created_at desc
+                """, (rs, i) -> new Row(rs.getObject("id", UUID.class), rs.getObject("other_id", UUID.class),
+                rs.getDouble("score"), rs.getString("components"), rs.getString("source")), itemId);
+    }
+
+    /** Tác giả hai tin của ứng viên, để kiểm quyền {@code dismiss}. */
+    public record Authors(UUID lostAuthorId, UUID foundAuthorId) {}
+
+    public Optional<Authors> authors(UUID matchId) {
+        return jdbc.query("""
+                select l.author_id as la, f.author_id as fa from refound.match_candidates m
+                  join refound.items l on l.id = m.lost_item_id join refound.items f on f.id = m.found_item_id
+                where m.id = ?
+                """, (rs, i) -> new Authors(rs.getObject("la", UUID.class), rs.getObject("fa", UUID.class)), matchId)
+                .stream().findFirst();
+    }
+
+    public void dismiss(UUID matchId) {
+        jdbc.update("update refound.match_candidates set status = 'dismissed' where id = ?", matchId);
+    }
+
+    private static Pair mapPair(java.sql.ResultSet rs, int i) throws java.sql.SQLException {
+        return new Pair(
+                rs.getObject("lost_id", UUID.class),
+                rs.getObject("found_id", UUID.class),
+                rs.getObject("lost_author", UUID.class),
+                (Double) rs.getObject("cos"),
+                rs.getDouble("dist_m"),
+                (Integer) rs.getObject("radius_m"),
+                rs.getDouble("dh"),
+                rs.getString("l_cat"),
+                rs.getString("l_group"),
+                rs.getString("f_cat"),
+                rs.getString("f_group"));
+    }
+}

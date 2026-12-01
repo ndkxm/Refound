@@ -51,6 +51,7 @@ public class EmbeddingJob {
     private final EmbeddingClient embeddings;
     private final VisionClient vision;
     private final AiCircuit circuit;
+    private final MatchService matcher;
     private final TransactionTemplate tx;
     private final Clock clock;
     private final boolean enabled;
@@ -62,8 +63,9 @@ public class EmbeddingJob {
             }, new ThreadPoolExecutor.DiscardPolicy());
 
     public EmbeddingJob(EmbeddingRepository repo, StorageClient storage, EmbeddingClient embeddings,
-            VisionClient vision, AiCircuit circuit, TransactionTemplate tx, Clock clock,
+            VisionClient vision, AiCircuit circuit, MatchService matcher, TransactionTemplate tx, Clock clock,
             @Value("${refound.embedding.enabled:true}") boolean enabled) {
+        this.matcher = matcher;
         this.repo = repo;
         this.storage = storage;
         this.embeddings = embeddings;
@@ -145,6 +147,8 @@ public class EmbeddingJob {
             Boolean saved = tx.execute(s -> repo.saveDone(w, captionToSave, embeddings.model(), rows));
             if (!Boolean.TRUE.equals(saved)) {
                 log.info("Tin {} đổi trong lúc embed, bỏ kết quả cũ", w.itemId());
+            } else {
+                match(w);
             }
         } catch (EmbeddingException e) {
             if (e.rateLimited()) {
@@ -153,6 +157,18 @@ public class EmbeddingJob {
             fail(w, newCaption, e);
         } catch (RestClientException e) { // không đọc được ảnh từ Storage
             fail(w, newCaption, e);
+        }
+    }
+
+    /**
+     * Đối chiếu nền ngay sau khi có vector (4.4). Lỗi ở đây không làm hỏng embedding.
+     * shortcut: lỗi thì cặp này chỉ được chấm lại khi một trong hai tin embed lại; thêm hàng đợi nếu hay lỗi.
+     */
+    private void match(Work w) {
+        try {
+            matcher.matchItem(w.itemId());
+        } catch (RuntimeException e) {
+            log.error("Đối chiếu tin {} lỗi", w.itemId(), e);
         }
     }
 
