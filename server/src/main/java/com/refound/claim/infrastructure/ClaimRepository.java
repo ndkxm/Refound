@@ -129,12 +129,12 @@ public class ClaimRepository {
                 """, to.db(), utc(now), rejectReason, cancelReason, id, from.db()) == 1;
     }
 
-    /** C4b: mọi claim {@code submitted} của tin → {@code rejected} kèm lý do. */
-    public int rejectSubmitted(UUID foundItemId, String reason, Instant now) {
-        return jdbc.update("""
+    /** C4b: mọi claim {@code submitted} của tin → {@code rejected} kèm lý do; trả các claim vừa đổi để báo người gửi. */
+    public List<Claim> rejectSubmitted(UUID foundItemId, String reason, Instant now) {
+        return jdbc.query("""
                 update refound.claims set status = 'rejected', reject_reason = ?, updated_at = ?
                 where found_item_id = ? and status = 'submitted'
-                """, reason, utc(now), foundItemId);
+                returning\s""" + COLUMNS, ClaimRepository::map, reason, utc(now), foundItemId);
     }
 
     /** C2: dòng bàn giao rỗng, mã QR tạo sau (C5b, P1-06). */

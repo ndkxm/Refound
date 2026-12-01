@@ -2,6 +2,7 @@ package com.refound.auth.infrastructure;
 
 import static com.refound.common.Times.utc;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.refound.auth.domain.NotificationPrefs;
@@ -60,6 +61,15 @@ public class UserRepository {
 
     public void updateDisplayName(UUID id, String displayName) {
         jdbc.update("update refound.users set display_name = ? where id = ?", displayName, id);
+    }
+
+    public void updateNotificationPrefs(UUID id, NotificationPrefs prefs) {
+        try {
+            jdbc.update("update refound.users set notification_prefs = ?::jsonb where id = ?",
+                    json.writeValueAsString(prefs), id);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e); // record 4 boolean luôn ghi được thành JSON
+        }
     }
 
     public void updateAvatarPath(UUID id, String avatarPath) {

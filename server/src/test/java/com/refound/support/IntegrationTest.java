@@ -17,5 +17,5 @@ import org.springframework.context.annotation.Import;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({TestDatabase.class, TestUsers.class, TestItems.class, FakeStorage.class, FakeFirebase.class,
-        FakeEmbeddingClient.class, FakeVisionClient.class})
+        FakeEmbeddingClient.class, FakeVisionClient.class, FakePushClient.class})
 public @interface IntegrationTest {}

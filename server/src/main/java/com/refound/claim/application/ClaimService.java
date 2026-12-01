@@ -28,6 +28,8 @@ import com.refound.item.application.ItemWithdrawn;
 import com.refound.item.domain.Item;
 import com.refound.item.domain.ItemAction;
 import com.refound.item.domain.ItemType;
+import com.refound.notification.application.NotificationService;
+import com.refound.notification.domain.NotificationType;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -43,7 +45,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * Yêu cầu nhận đồ (05 §5.2): gửi (C1), chấp nhận (C2), từ chối (C3), rút (C4), hủy (C5), tranh chấp (C7), xem.
  * Bàn giao QR (C5b, C6, C6b) ở P1-06. Mỗi hành động: kiểm quyền ({@link ClaimAccess}) → kiểm chuyển
  * ({@link ClaimStateMachine}) → một transaction {@code UPDATE ... WHERE status = :old} kèm đổi trạng thái tin.
- * Thông báo cho bên kia thêm ở P1-03.
+ * Thông báo cho bên kia ghi trong cùng transaction (C1–C4b, ADR-08).
  */
 @Service
 public class ClaimService {
@@ -52,15 +54,17 @@ public class ClaimService {
     private final ItemQueryService itemQuery;
     private final ItemService itemService;
     private final ProfileService profiles;
+    private final NotificationService notifications;
     private final TransactionTemplate tx;
     private final Clock clock;
 
     public ClaimService(ClaimRepository claims, ItemQueryService itemQuery, ItemService itemService,
-            ProfileService profiles, TransactionTemplate tx, Clock clock) {
+            ProfileService profiles, NotificationService notifications, TransactionTemplate tx, Clock clock) {
         this.claims = claims;
         this.itemQuery = itemQuery;
         this.itemService = itemService;
         this.profiles = profiles;
+        this.notifications = notifications;
         this.tx = tx;
         this.clock = clock;
     }
@@ -109,6 +113,7 @@ public class ClaimService {
                     throw ApiException.invalidState("Tin này vừa ngừng nhận yêu cầu.");
                 }
                 itemService.touchActivity(itemId);
+                notifications.notify(claim.finderId(), NotificationType.CLAIM_SUBMITTED, claim.id());
             });
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "CLAIM_ALREADY_OPEN",
@@ -127,6 +132,7 @@ public class ClaimService {
                 change(c, to, null, null);
                 itemService.applyClaimEvent(c.foundItemId(), ItemAction.CLAIM_ACCEPTED);
                 claims.insertHandover(id);
+                notifications.notify(c.claimantId(), NotificationType.CLAIM_ACCEPTED, id);
             });
         } catch (DuplicateKeyException e) {
             // unique index "mỗi tin một claim accepted": luồng kia vừa chấp nhận claim khác
@@ -141,7 +147,10 @@ public class ClaimService {
         Claim c = load(id);
         ClaimAccess.requireFinder(c.parties(), me);
         ClaimStatus to = ClaimStateMachine.next(c.status(), ClaimAction.REJECT);
-        tx.executeWithoutResult(s -> change(c, to, reason, null));
+        tx.executeWithoutResult(s -> {
+            change(c, to, reason, null);
+            notifications.notify(c.claimantId(), NotificationType.CLAIM_REJECTED, id);
+        });
         return view(me, load(id));
     }
 
@@ -150,7 +159,10 @@ public class ClaimService {
         Claim c = load(id);
         ClaimAccess.requireClaimant(c.parties(), me);
         ClaimStatus to = ClaimStateMachine.next(c.status(), ClaimAction.WITHDRAW);
-        tx.executeWithoutResult(s -> change(c, to, null, null));
+        tx.executeWithoutResult(s -> {
+            change(c, to, null, null);
+            notifications.notify(c.finderId(), NotificationType.CLAIM_WITHDRAWN, id);
+        });
         return view(me, load(id));
     }
 
@@ -186,14 +198,16 @@ public class ClaimService {
 
     /**
      * C4b: tin bị đóng hoặc xóa → claim {@code submitted} bị từ chối. Chạy đồng bộ trong transaction của
-     * {@code ItemService}, lỗi ở đây thì tin cũng không đổi. Thông báo cho người gửi thêm ở P1-03.
+     * {@code ItemService}, lỗi ở đây thì tin cũng không đổi.
      */
     @EventListener
     public void onItemWithdrawn(ItemWithdrawn e) {
         String reason = e.reason() == ItemWithdrawn.Reason.CLOSED
                 ? "Người đăng đã đóng tin này."
                 : "Người đăng đã xóa tin này.";
-        claims.rejectSubmitted(e.itemId(), reason, clock.instant());
+        for (Claim c : claims.rejectSubmitted(e.itemId(), reason, clock.instant())) {
+            notifications.notify(c.claimantId(), NotificationType.CLAIM_REJECTED, c.id());
+        }
     }
 
     public ClaimDto detail(Viewer me, UUID id) {

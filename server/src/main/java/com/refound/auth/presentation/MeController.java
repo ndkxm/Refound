@@ -5,7 +5,9 @@ import com.refound.auth.application.MeDto;
 import com.refound.auth.application.ProfileService;
 import com.refound.common.CurrentUser;
 import jakarta.validation.Valid;
+import com.refound.auth.domain.NotificationPrefs;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.io.IOException;
 import org.springframework.http.HttpStatus;
@@ -52,6 +54,13 @@ public class MeController {
         return profiles.changeAvatar(CurrentUser.id(jwt), file.getBytes());
     }
 
+    /** FR-NOTI-03: gửi đủ bốn ô, thiếu ô nào là 400 (không ngầm tắt loại người dùng chưa chọn). */
+    @PutMapping("/notification-prefs")
+    public MeDto notificationPrefs(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PrefsRequest req) {
+        return profiles.changeNotificationPrefs(CurrentUser.id(jwt),
+                new NotificationPrefs(req.match(), req.claim(), req.chat(), req.expiry()));
+    }
+
     /** FR-AUTH-04: cần Firebase ID token vừa lấy lại để xác nhận chính chủ (06 §6.2). */
     @DeleteMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -65,6 +74,12 @@ public class MeController {
             displayName = displayName == null ? null : displayName.strip();
         }
     }
+
+    public record PrefsRequest(
+            @NotNull(message = "Thiếu ô match") Boolean match,
+            @NotNull(message = "Thiếu ô claim") Boolean claim,
+            @NotNull(message = "Thiếu ô chat") Boolean chat,
+            @NotNull(message = "Thiếu ô expiry") Boolean expiry) {}
 
     public record DeleteMeRequest(@NotBlank(message = "Thiếu xác nhận tài khoản Google") String idToken) {}
 }
