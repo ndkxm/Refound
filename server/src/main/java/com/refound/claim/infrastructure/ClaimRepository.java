@@ -140,6 +140,38 @@ public class ClaimRepository {
                 returning\s""" + COLUMNS, ClaimRepository::map, reason, utc(now), foundItemId);
     }
 
+    /** C4b khi tin hết hạn: mọi claim {@code submitted} của tin → {@code cancelled} kèm lý do. */
+    public List<Claim> cancelSubmitted(UUID foundItemId, String reason, Instant now) {
+        return jdbc.query("""
+                update refound.claims set status = 'cancelled', cancel_reason = ?, updated_at = ?
+                where found_item_id = ? and status = 'submitted'
+                returning\s""" + COLUMNS, ClaimRepository::map, reason, utc(now), foundItemId);
+    }
+
+    /** Claim vừa tự hủy (C9) kèm trạng thái trước đó. */
+    public record Expired(Claim claim, ClaimStatus before) {}
+
+    /**
+     * C9: claim {@code submitted}/{@code accepted} không có hành động từ trước {@code cutoff} (không đổi trạng thái,
+     * không có tin nhắn) → {@code cancelled}.
+     */
+    public List<Expired> expireStale(Instant cutoff, Instant now) {
+        return jdbc.query("""
+                with stale as (
+                  select id, status from refound.claims c
+                  where c.status in ('submitted', 'accepted') and c.updated_at < ?
+                    and not exists (select 1 from refound.chat_messages m
+                                    where m.claim_id = c.id and m.created_at >= ?)
+                  for update)
+                update refound.claims c set status = 'cancelled', updated_at = ?,
+                  cancel_reason = 'Tự hủy sau 7 ngày không có hoạt động.'
+                from stale where c.id = stale.id
+                returning c.id, c.found_item_id, c.lost_item_id, c.claimant_id, c.finder_id, c.status, c.answer,
+                  c.reject_reason, c.cancel_reason, c.created_at, c.updated_at, stale.status as before
+                """, (rs, i) -> new Expired(map(rs, i), ClaimStatus.fromDb(rs.getString("before"))),
+                utc(cutoff), utc(cutoff), utc(now));
+    }
+
     /** C2: dòng bàn giao rỗng, mã QR tạo sau (C5b, P1-06). */
     public void insertHandover(UUID claimId) {
         jdbc.update("insert into refound.handovers (claim_id) values (?) on conflict do nothing", claimId);

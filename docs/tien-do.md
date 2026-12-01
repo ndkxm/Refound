@@ -529,6 +529,15 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - App: nút "Báo cáo tin vi phạm" ở chi tiết tin của người khác → `src/app/items/[id]/flag.tsx`; `src/app/admin/index.tsx` (hàng chờ, khôi phục/gỡ tin, xử lý tranh chấp, khóa tác giả), lối vào ở tab "Của tôi" khi `role = admin`. API, hook ở `src/features/moderation/`.
 - Test: `ModerationIT` 5 ca, `ModerationAccessTest` (X18 mọi đường admin, X22).
 
+### P1-14
+
+- Nhánh tách từ `feature/p1-10-kiem-duyet` (cùng sửa `ItemWithdrawn`, `ClaimService`): gộp sau P1-10.
+- `item/application/ItemExpiryJob` (mỗi giờ, phút 0) và `claim/application/ClaimExpiryJob` (mỗi giờ, phút 5), cả hai chạy thêm một lần khi server khởi động (`ApplicationReadyEvent`), vì Render cho server ngủ và GitHub Actions đánh thức mỗi ngày. Lỗi chỉ ghi log, lượt sau chạy lại.
+- I8: tin `open` có `last_activity_at` cũ hơn 30 ngày → `expired`, báo tác giả `item_expired`; phát `ItemWithdrawn(EXPIRED)` nên claim `submitted` của tin → `cancelled` (C4b, khác với đóng/xóa/gỡ là `rejected`), báo người gửi `claim_expired`.
+- I8a: còn ≤ 3 ngày (không hoạt động 27 ngày) và chưa báo → đặt `expiry_warned_at`, báo `item_expiring` một lần. Có hoạt động thì `touchActivity` xóa `expiry_warned_at`, nên lần im lặng sau được báo lại.
+- C9: claim `submitted`/`accepted` có `updated_at` cũ hơn 7 ngày và không có tin nhắn trong 7 ngày → `cancelled` ("Tự hủy sau 7 ngày không có hoạt động."); claim đã chấp nhận thì tin về `open` (I4), xóa mã QR. Báo hai bên `claim_expired`, gửi `claim.updated` qua WebSocket.
+- Test `ExpiryIT` 3 ca: truyền thẳng "bây giờ" vào job và lùi mốc hoạt động bằng SQL, thay cho `Clock` giả (dựng `Clock` giả phải có context Spring riêng, tốn thêm một container).
+
 ## Nhật ký
 
 | Ngày       | Ai           | Việc                                                                                                                                                                                                                              |
