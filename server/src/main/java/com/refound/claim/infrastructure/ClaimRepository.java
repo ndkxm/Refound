@@ -189,6 +189,11 @@ public class ClaimRepository {
                 """, claimId, reporterId, reason);
     }
 
+    /** C8: báo cáo đang mở của claim → {@code valid} / {@code invalid}. */
+    public void closeReports(UUID claimId, String status) {
+        jdbc.update("update refound.reports set status = ? where claim_id = ? and status = 'open'", status, claimId);
+    }
+
     static Claim map(ResultSet rs, int row) throws SQLException {
         return new Claim(
                 rs.getObject("id", UUID.class),

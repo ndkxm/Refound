@@ -196,6 +196,30 @@ public class ClaimService {
         return view(me, load(id));
     }
 
+    /**
+     * C8: admin xử lý tranh chấp → {@code cancelled}; bên vi phạm (một trong hai bên, hoặc không ai) −10 uy tín, báo
+     * cáo theo claim → {@code valid} nếu có bên vi phạm, ngược lại {@code invalid}. Quyền admin kiểm ở
+     * {@code SecurityConfig} ({@code /admin/**}) và ở đây.
+     */
+    public ClaimDto resolveDispute(Viewer admin, UUID id, UUID faultUserId) {
+        if (!admin.admin()) {
+            throw ApiException.forbidden("Chỉ quản trị viên xử lý tranh chấp.");
+        }
+        Claim c = load(id);
+        if (faultUserId != null && !faultUserId.equals(c.claimantId()) && !faultUserId.equals(c.finderId())) {
+            throw ApiException.validation(List.of(new FieldError("faultUserId", "Bên vi phạm phải là một bên của yêu cầu")));
+        }
+        ClaimStatus to = ClaimStateMachine.next(c.status(), ClaimAction.RESOLVE);
+        tx.executeWithoutResult(s -> {
+            change(c, to, null, "Quản trị viên đã xử lý tranh chấp.");
+            if (faultUserId != null) {
+                reputation.disputeFault(faultUserId, id);
+            }
+            claims.closeReports(id, faultUserId != null ? "valid" : "invalid");
+        });
+        return view(admin, load(id));
+    }
+
     /** C7: báo "không phải chủ"; tin về {@code open}, tạo báo cáo cho admin, chat khóa ghi (P1-09). */
     public ClaimDto dispute(Viewer me, UUID id, String reason) {
         requireLength("reason", reason, 1, 500, "Lý do dài 1–500 ký tự");
@@ -257,9 +281,11 @@ public class ClaimService {
      */
     @EventListener
     public void onItemWithdrawn(ItemWithdrawn e) {
-        String reason = e.reason() == ItemWithdrawn.Reason.CLOSED
-                ? "Người đăng đã đóng tin này."
-                : "Người đăng đã xóa tin này.";
+        String reason = switch (e.reason()) {
+            case CLOSED -> "Người đăng đã đóng tin này.";
+            case DELETED -> "Người đăng đã xóa tin này.";
+            case REMOVED -> "Tin đã bị quản trị viên gỡ.";
+        };
         for (Claim c : claims.rejectSubmitted(e.itemId(), reason, clock.instant())) {
             announce(c, ClaimStatus.REJECTED);
             notifications.notify(c.claimantId(), NotificationType.CLAIM_REJECTED, c.id());
