@@ -21,6 +21,8 @@ export default function HandoverScreen() {
       {claim.data ? (
         claim.data.status === 'completed' ? (
           <Done />
+        ) : claim.data.status !== 'accepted' ? (
+          <Closed />
         ) : claim.data.role === 'finder' ? (
           <ShowCode claim={claim.data} onRefresh={() => void claim.refetch()} />
         ) : (
@@ -72,6 +74,8 @@ function Scan({ claim }: { claim: Claim }) {
   const command = useClaimCommand(claim.id);
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
+  // Camera đọc lại cùng mã liên tục: mã vừa bị server từ chối thì bỏ qua, chỉ gọi lại khi quét mã khác.
+  const rejected = useRef<string | null>(null);
 
   if (!permission) return <Screen edges={['bottom']} loading />;
   if (!permission.granted) {
@@ -88,7 +92,7 @@ function Scan({ claim }: { claim: Claim }) {
   }
 
   const onScan = ({ data }: { data: string }) => {
-    if (busy.current) return;
+    if (busy.current || data === rejected.current) return;
     const parsed = parseHandoverQr(data);
     if (!parsed || parsed.claimId !== claim.id) {
       setError('Đây không phải mã trả đồ của yêu cầu này.');
@@ -104,6 +108,7 @@ function Scan({ claim }: { claim: Claim }) {
         },
         onError: (e) => {
           setError(e.message);
+          rejected.current = data;
           busy.current = false;
         },
       },
@@ -127,6 +132,20 @@ function Scan({ claim }: { claim: Claim }) {
         {error ? <Text className="text-center text-label text-danger-300">{error}</Text> : null}
       </View>
     </View>
+  );
+}
+
+/** Claim bị hủy, tranh chấp hoặc chưa được chấp nhận: mã QR không còn dùng được. */
+function Closed() {
+  return (
+    <Screen
+      edges={['bottom']}
+      empty
+      emptyIcon="inbox"
+      emptyTitle="Không thể bàn giao"
+      emptyHint="Yêu cầu này không còn ở bước hẹn trả, mã QR không dùng được nữa."
+      emptyAction={<Button title="Quay lại" onPress={() => router.back()} />}
+    />
   );
 }
 
