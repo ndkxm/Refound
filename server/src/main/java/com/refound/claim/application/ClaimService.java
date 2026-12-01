@@ -1,0 +1,252 @@
+package com.refound.claim.application;
+
+import static com.refound.common.Times.vn;
+
+import com.refound.auth.application.ProfileService;
+import com.refound.auth.application.UserPublicDto;
+import com.refound.claim.application.ClaimDtos.ClaimDto;
+import com.refound.claim.application.ClaimDtos.ClaimSummaryDto;
+import com.refound.claim.application.ClaimDtos.QuestionDto;
+import com.refound.claim.domain.AttemptPolicy;
+import com.refound.claim.domain.Claim;
+import com.refound.claim.domain.ClaimAccess;
+import com.refound.claim.domain.ClaimAction;
+import com.refound.claim.domain.ClaimStateMachine;
+import com.refound.claim.domain.ClaimStatus;
+import com.refound.claim.infrastructure.ClaimRepository;
+import com.refound.claim.infrastructure.ClaimRepository.Role;
+import com.refound.common.ApiException;
+import com.refound.common.ApiException.FieldError;
+import com.refound.common.Cursor;
+import com.refound.common.Viewer;
+import com.refound.item.application.ItemDtos.ItemOwnerDto;
+import com.refound.item.application.ItemDtos.ItemSummaryDto;
+import com.refound.item.application.ItemDtos.Page;
+import com.refound.item.application.ItemQueryService;
+import com.refound.item.application.ItemService;
+import com.refound.item.domain.Item;
+import com.refound.item.domain.ItemAction;
+import com.refound.item.domain.ItemType;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * Yêu cầu nhận đồ (05 §5.2): gửi (C1), chấp nhận (C2), từ chối (C3), rút (C4), hủy (C5), tranh chấp (C7), xem.
+ * Bàn giao QR (C5b, C6, C6b) ở P1-06. Mỗi hành động: kiểm quyền ({@link ClaimAccess}) → kiểm chuyển
+ * ({@link ClaimStateMachine}) → một transaction {@code UPDATE ... WHERE status = :old} kèm đổi trạng thái tin.
+ * Thông báo cho bên kia thêm ở P1-03.
+ */
+@Service
+public class ClaimService {
+
+    private final ClaimRepository claims;
+    private final ItemQueryService itemQuery;
+    private final ItemService itemService;
+    private final ProfileService profiles;
+    private final TransactionTemplate tx;
+    private final Clock clock;
+
+    public ClaimService(ClaimRepository claims, ItemQueryService itemQuery, ItemService itemService,
+            ProfileService profiles, TransactionTemplate tx, Clock clock) {
+        this.claims = claims;
+        this.itemQuery = itemQuery;
+        this.itemService = itemService;
+        this.profiles = profiles;
+        this.tx = tx;
+        this.clock = clock;
+    }
+
+    /** FR-CLAIM-01: câu hỏi kín cho người sắp gửi claim. Tác giả đọc cả đáp án ở {@code /items/{id}/secret}. */
+    public QuestionDto question(Viewer me, UUID itemId) {
+        Item item = itemQuery.find(itemId).orElseThrow(ClaimService::itemNotFound);
+        ClaimAccess.requireCanSubmit(item.facts(), null, me);
+        if (claims.blockedEitherWay(me.id(), item.authorId())) {
+            throw itemNotFound(); // X26: như tin không tồn tại
+        }
+        return new QuestionDto(itemQuery.question(itemId).orElseThrow(ClaimService::itemNotFound));
+    }
+
+    /** C1. */
+    public ClaimDto submit(Viewer me, UUID itemId, String answer, UUID lostItemId) {
+        int n = answer == null ? 0 : answer.codePointCount(0, answer.length());
+        if (n < 1 || n > 200) {
+            throw ApiException.validation(List.of(new FieldError("answer", "Câu trả lời dài 1–200 ký tự")));
+        }
+        Item found = itemQuery.find(itemId).orElseThrow(ClaimService::itemNotFound);
+        UUID lostAuthor = null;
+        if (lostItemId != null) {
+            Item lost = itemQuery.find(lostItemId)
+                    .filter(i -> i.type() == ItemType.LOST && i.deletedAt() == null)
+                    .orElseThrow(() -> ApiException.validation(
+                            List.of(new FieldError("lostItemId", "Không tìm thấy tin mất này"))));
+            lostAuthor = lost.authorId();
+        }
+        ClaimAccess.requireCanSubmit(found.facts(), lostAuthor, me);
+        if (claims.blockedEitherWay(me.id(), found.authorId())) {
+            throw itemNotFound(); // X26
+        }
+        int reputation = profiles.me(me.id()).reputation();
+        if (!AttemptPolicy.canSubmit(reputation, claims.rejectedCount(itemId, me.id()))) {
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "ATTEMPT_LIMIT",
+                    "Bạn đã trả lời sai quá số lần cho phép với tin này.");
+        }
+
+        Instant now = clock.instant();
+        Claim claim = new Claim(UUID.randomUUID(), itemId, lostItemId, me.id(), found.authorId(),
+                ClaimStatus.SUBMITTED, answer, null, null, now, now);
+        try {
+            tx.executeWithoutResult(s -> {
+                if (!claims.insert(claim)) {
+                    throw ApiException.invalidState("Tin này vừa ngừng nhận yêu cầu.");
+                }
+                itemService.touchActivity(itemId);
+            });
+        } catch (DuplicateKeyException e) {
+            throw new ApiException(HttpStatus.CONFLICT, "CLAIM_ALREADY_OPEN",
+                    "Bạn đã có một yêu cầu đang chờ với tin này.");
+        }
+        return view(me, load(claim.id()));
+    }
+
+    /** C2: tin → {@code claimed} (I3), tạo dòng bàn giao. Hai luồng cùng chấp nhận thì chỉ một thành công. */
+    public ClaimDto accept(Viewer me, UUID id) {
+        Claim c = load(id);
+        ClaimAccess.requireFinder(c.parties(), me);
+        ClaimStatus to = ClaimStateMachine.next(c.status(), ClaimAction.ACCEPT);
+        try {
+            tx.executeWithoutResult(s -> {
+                change(c, to, null, null);
+                itemService.applyClaimEvent(c.foundItemId(), ItemAction.CLAIM_ACCEPTED);
+                claims.insertHandover(id);
+            });
+        } catch (DuplicateKeyException e) {
+            // unique index "mỗi tin một claim accepted": luồng kia vừa chấp nhận claim khác
+            throw ApiException.invalidState("Bạn đã chấp nhận một yêu cầu khác cho tin này.");
+        }
+        return view(me, load(id));
+    }
+
+    /** C3: lần bị từ chối được đếm cho BR-05. */
+    public ClaimDto reject(Viewer me, UUID id, String reason) {
+        requireLength("reason", reason, 5, 200, "Lý do dài 5–200 ký tự");
+        Claim c = load(id);
+        ClaimAccess.requireFinder(c.parties(), me);
+        ClaimStatus to = ClaimStateMachine.next(c.status(), ClaimAction.REJECT);
+        tx.executeWithoutResult(s -> change(c, to, reason, null));
+        return view(me, load(id));
+    }
+
+    /** C4: người gửi rút khi chưa được trả lời; không đếm cho BR-05. */
+    public ClaimDto withdraw(Viewer me, UUID id) {
+        Claim c = load(id);
+        ClaimAccess.requireClaimant(c.parties(), me);
+        ClaimStatus to = ClaimStateMachine.next(c.status(), ClaimAction.WITHDRAW);
+        tx.executeWithoutResult(s -> change(c, to, null, null));
+        return view(me, load(id));
+    }
+
+    /** C5: một bên hủy sau khi đã chấp nhận; tin về {@code open} (I4), mã QR mất hiệu lực. */
+    public ClaimDto cancel(Viewer me, UUID id, String reason, boolean reportViolation) {
+        requireLength("reason", reason, 1, 200, "Lý do dài 1–200 ký tự");
+        Claim c = load(id);
+        ClaimAccess.requireParticipant(c.parties(), me);
+        ClaimStatus to = ClaimStateMachine.next(c.status(), ClaimAction.CANCEL);
+        tx.executeWithoutResult(s -> {
+            change(c, to, null, reason);
+            release(c);
+            if (reportViolation) {
+                claims.insertReport(id, me.id(), reason);
+            }
+        });
+        return view(me, load(id));
+    }
+
+    /** C7: báo "không phải chủ"; tin về {@code open}, tạo báo cáo cho admin, chat khóa ghi (P1-09). */
+    public ClaimDto dispute(Viewer me, UUID id, String reason) {
+        requireLength("reason", reason, 1, 500, "Lý do dài 1–500 ký tự");
+        Claim c = load(id);
+        ClaimAccess.requireParticipant(c.parties(), me);
+        ClaimStatus to = ClaimStateMachine.next(c.status(), ClaimAction.DISPUTE);
+        tx.executeWithoutResult(s -> {
+            change(c, to, null, null);
+            release(c);
+            claims.insertReport(id, me.id(), reason);
+        });
+        return view(me, load(id));
+    }
+
+    public ClaimDto detail(Viewer me, UUID id) {
+        Claim c = load(id);
+        ClaimAccess.requireView(c.parties(), me);
+        return view(me, c);
+    }
+
+    public Page<ClaimSummaryDto> mine(Viewer me, Role role, ClaimStatus status, String cursor, int limit) {
+        List<Claim> rows = claims.listMine(me.id(), role, status, Cursor.decode(cursor), limit + 1);
+        List<Claim> page = rows.subList(0, Math.min(limit, rows.size()));
+        String next = rows.size() > limit ? new Cursor(page.getLast().updatedAt(), page.getLast().id()).encode() : null;
+        Map<UUID, ItemSummaryDto> items = itemQuery.summaries(page.stream().map(Claim::foundItemId).distinct().toList());
+        return new Page<>(page.stream()
+                .map(c -> new ClaimSummaryDto(c.id(), c.status().db(), role(c, me), items.get(c.foundItemId()),
+                        vn(c.createdAt()), vn(c.updatedAt())))
+                .toList(), next);
+    }
+
+    // --- trong transaction ---
+
+    private void change(Claim c, ClaimStatus to, String rejectReason, String cancelReason) {
+        if (!claims.changeStatus(c.id(), c.status(), to, rejectReason, cancelReason, clock.instant())) {
+            throw ApiException.invalidState("Yêu cầu vừa được thay đổi, vui lòng tải lại.");
+        }
+    }
+
+    /** I4 và hủy mã QR, dùng chung cho C5, C7. */
+    private void release(Claim c) {
+        itemService.applyClaimEvent(c.foundItemId(), ItemAction.CLAIM_RELEASED);
+        claims.clearHandoverCode(c.id());
+    }
+
+    // --- đọc ---
+
+    private ClaimDto view(Viewer me, Claim c) {
+        Item item = itemQuery.find(c.foundItemId()).orElseThrow(ClaimService::itemNotFound);
+        String role = role(c, me);
+        boolean party = role != null;
+        boolean handover = c.status() == ClaimStatus.ACCEPTED || c.status() == ClaimStatus.COMPLETED;
+        ItemOwnerDto full = party && handover ? itemQuery.fullView(item) : null;
+        UUID other = me.is(c.claimantId()) ? c.finderId() : c.claimantId();
+        UserPublicDto otherParty = profiles.publicProfile(other);
+        ItemSummaryDto summary = itemQuery.summaries(List.of(item.id())).get(item.id());
+        return new ClaimDto(c.id(), c.status().db(), role, summary, c.lostItemId(),
+                party ? itemQuery.question(item.id()).orElse(null) : null, party ? c.answer() : null,
+                c.rejectReason(), c.cancelReason(), otherParty,
+                full == null ? null : full.exactLocation(), full == null ? null : full.images(),
+                vn(c.createdAt()), vn(c.updatedAt()));
+    }
+
+    private static String role(Claim c, Viewer me) {
+        return me.is(c.claimantId()) ? "claimant" : me.is(c.finderId()) ? "finder" : null;
+    }
+
+    private Claim load(UUID id) {
+        return claims.findById(id).orElseThrow(() -> ApiException.notFound("Không tìm thấy yêu cầu nhận."));
+    }
+
+    private static void requireLength(String field, String value, int min, int max, String message) {
+        int n = value == null ? 0 : value.codePointCount(0, value.length());
+        if (n < min || n > max) {
+            throw ApiException.validation(List.of(new FieldError(field, message)));
+        }
+    }
+
+    private static ApiException itemNotFound() {
+        return ApiException.notFound("Không tìm thấy tin.");
+    }
+}
