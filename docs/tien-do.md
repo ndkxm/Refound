@@ -531,6 +531,17 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - Chưa làm: gửi claim kèm `lostItemId` từ app (server đã nhận); khi có thì tin mất cũng chuyển `returned` lúc bàn giao.
 - Lưu ý typecheck: `.expo/types/router.d.ts` sinh ở máy (không commit). Route mới mà file cũ thì `tsc` báo lỗi đường dẫn; chạy `npx expo start` một lần để sinh lại.
 
+### P1-10
+
+- Nhánh tách từ `feature/p1-07-app-claim`: gộp các nhánh trước theo thứ tự P1-06 → P1-08 → P1-09 → P1-07 → P1-10.
+- `POST /items/{id}/reports {reason}` (1–500 ký tự) → 201; tác giả tự báo → 403; báo lại → 409 `ALREADY_REPORTED`. Đủ 3 người khác nhau có báo cáo `open` và tin đang `open` → `under_review` (I10); tin `claimed` vẫn ghi báo cáo, không ẩn.
+- Admin: `GET /admin/reports?status=open|valid|invalid` (200 dòng, kèm `authorId` hoặc `claimantId`/`finderId`), `POST /admin/items/{id}/restore` (I11, báo cáo → `invalid`), `/remove` (I12: `closed`, báo cáo → `valid`, tác giả −10, claim chờ → `rejected` qua `ItemWithdrawn(REMOVED)`), `POST /admin/claims/{id}/resolve {faultUserId?}` (C8: `cancelled`, bên vi phạm −10, báo cáo claim → `valid`/`invalid`; người không phải một bên → 400), `POST /admin/users/{id}/lock`, `/unlock` (không khóa admin).
+- `GET /reputation-events?userId=`: chỉ của mình (khác → 403, X22), admin xem được mọi người.
+- `ItemService.applyModeration` là chỗ duy nhất đổi tin cho I10–I12. `MeAccessTest` sửa kỳ vọng `/admin/reports` của admin từ 404 sang 200 vì endpoint đã có.
+- Chưa làm: chặn người dùng (R03: `POST/DELETE /users/{id}/block`, `GET /me/blocks`, C10), không nằm trong mô tả P1-10.
+- App: nút "Báo cáo tin vi phạm" ở chi tiết tin của người khác → `src/app/items/[id]/flag.tsx`; `src/app/admin/index.tsx` (hàng chờ, khôi phục/gỡ tin, xử lý tranh chấp, khóa tác giả), lối vào ở tab "Của tôi" khi `role = admin`. API, hook ở `src/features/moderation/`.
+- Test: `ModerationIT` 5 ca, `ModerationAccessTest` (X18 mọi đường admin, X22).
+
 ## Nhật ký
 
 | Ngày       | Ai           | Việc                                                                                                                                                                                                                              |

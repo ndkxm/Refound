@@ -3,13 +3,14 @@ package com.refound.item.application;
 import java.util.UUID;
 
 /**
- * Tin thôi nhận claim vì tác giả đóng (I7) hoặc xóa (I13). Phát trong transaction đổi tin; module claim nghe đồng bộ,
- * cùng transaction, để từ chối các claim {@code submitted} (C4b). Hết hạn (I8) và admin gỡ (I12) thêm ở P1-14, P1-10.
+ * Tin thôi nhận claim vì tác giả đóng (I7), xóa (I13) hoặc admin gỡ (I12). Phát trong transaction đổi tin; module
+ * claim nghe đồng bộ, cùng transaction, để từ chối các claim {@code submitted} (C4b). Hết hạn (I8) thêm ở P1-14.
  */
 public record ItemWithdrawn(UUID itemId, Reason reason) {
 
     public enum Reason {
         CLOSED,
-        DELETED
+        DELETED,
+        REMOVED
     }
 }

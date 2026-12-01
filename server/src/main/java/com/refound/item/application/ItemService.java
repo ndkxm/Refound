@@ -220,6 +220,29 @@ public class ItemService {
         }
     }
 
+    /**
+     * I10–I12: đủ báo cáo → {@code under_review}; admin khôi phục → {@code open}; admin gỡ → {@code closed} và các claim
+     * chờ bị từ chối (C4b). Gọi từ module moderation trong transaction của nó (đã kiểm quyền admin).
+     *
+     * @return false nếu tin vừa đổi trạng thái giữa lúc đọc và lúc ghi
+     * @throws com.refound.common.InvalidTransitionException tin không ở trạng thái cho phép (409)
+     */
+    public boolean applyModeration(UUID id, ItemAction action) {
+        if (action != ItemAction.REPORT_THRESHOLD && action != ItemAction.RESTORE && action != ItemAction.REMOVE) {
+            throw new IllegalArgumentException("Không phải hành động kiểm duyệt: " + action);
+        }
+        Item item = load(id);
+        ItemStatus to = ItemStateMachine.next(item.status(), action, item.type());
+        String reason = action == ItemAction.REMOVE ? "Quản trị viên gỡ tin vi phạm" : null;
+        if (!items.changeStatus(id, item.status(), to, reason, false, clock.instant())) {
+            return false;
+        }
+        if (action == ItemAction.REMOVE) {
+            events.publishEvent(new ItemWithdrawn(id, ItemWithdrawn.Reason.REMOVED));
+        }
+        return true;
+    }
+
     /** Có claim mới là "hoạt động" của tin: đặt lại mốc 30 ngày (05 §5.1). */
     public void touchActivity(UUID id) {
         items.touchActivity(id, clock.instant());

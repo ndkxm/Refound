@@ -98,6 +98,14 @@ export function ItemDetailView({ item }: { item: ItemDetail }) {
 
           {owner ? <OwnerActions item={item} /> : null}
 
+          {!owner ? (
+            <Button
+              title="Báo cáo tin vi phạm"
+              variant="ghost-danger"
+              onPress={() => router.push(`/items/${item.id}/flag`)}
+            />
+          ) : null}
+
           {owner ? (
             <Text className="text-caption text-stone-500 dark:text-stone-400">
               Đăng lúc {formatDateTime(item.createdAt)}
