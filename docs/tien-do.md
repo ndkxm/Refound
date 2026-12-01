@@ -504,7 +504,8 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - Gửi xong: sự kiện `message.created` cho hai bên sau commit; bên kia nhận thông báo `chat_message` (nhóm CHAT) **chỉ khi chưa có thông báo chat chưa đọc cho claim đó** (`NotificationService.notifyOnce`), để hộp thư không ngập.
 - App: `src/features/claims/` (`claims-api.ts`, `use-claims.ts` với `claimKeys`, `use-chat.ts`, `chat-thread.tsx`), màn `src/app/claims/[id]/chat.tsx`. Tin tải lại theo sự kiện WebSocket, dự phòng tải lại mỗi 15 s khi đang mở màn. Icon `send` thêm vào `Icon`.
 - Chưa có nút mở chat từ chi tiết claim: màn chi tiết claim làm ở P1-07.
-- Test: `ChatIT` 2 ca, `ChatAccessTest` 2 ca (X14 người ngoài và admin; X15 trước khi chấp nhận và sau khi xong).
+- Mỗi tin nhắn đặt lại `last_activity_at` của tin nhặt được (05 §5.1), để claim hủy sau thời gian dài chat thì tin không hết hạn ngay mà không được báo.
+- Test: `ChatIT` 3 ca, `ChatAccessTest` 2 ca (X14 người ngoài và admin; X15 trước khi chấp nhận và sau khi xong).
 
 ## Nhật ký
 
