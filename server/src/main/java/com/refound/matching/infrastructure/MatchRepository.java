@@ -109,12 +109,18 @@ public class MatchRepository {
                   set score = excluded.score, components = excluded.components
                 """, lostId, foundId, score, components);    }
 
-    /** Ứng viên {@code auto} còn {@code active} của tin mà lượt chấm mới không còn qua ngưỡng. */
+    /**
+     * Ứng viên {@code auto} còn {@code active} của tin mà lượt chấm mới không còn qua ngưỡng. Chỉ xóa khi tin bên kia đã
+     * được chấm lượt này (đang {@code open}, có vector); tin bên kia tạm {@code claimed}, chờ duyệt hay đang embed lại
+     * thì giữ dòng (danh sách đã ẩn nó) để không mất {@code notified_at} và báo lại lần hai khi nó mở lại.
+     */
     public void deleteStaleAuto(UUID itemId, List<UUID> keepPairsWith) {
         jdbc.update("""
-                delete from refound.match_candidates
-                where (lost_item_id = ? or found_item_id = ?) and source = 'auto' and status = 'active'
-                  and not (case when lost_item_id = ? then found_item_id else lost_item_id end = any(?))
+                delete from refound.match_candidates m using refound.items o
+                where (m.lost_item_id = ? or m.found_item_id = ?) and m.source = 'auto' and m.status = 'active'
+                  and o.id = case when m.lost_item_id = ? then m.found_item_id else m.lost_item_id end
+                  and o.status = 'open' and o.deleted_at is null and o.embedding_status = 'done'
+                  and not (o.id = any(?))
                 """, ps -> {
             ps.setObject(1, itemId);
             ps.setObject(2, itemId);
