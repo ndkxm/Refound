@@ -11,14 +11,15 @@ import { ActivityIndicator, Pressable, Text, View, type NativeSyntheticEvent } f
 
 import { IconButton, useThemeColors } from '@/components/ui';
 import { DEFAULT_CENTER, DEFAULT_ZOOM, MAP_STYLE_URL, toLngLat } from '@/lib/map';
-import type { GeoPoint, ItemType } from '@/types/api';
+import type { GeoPoint } from '@/types/api';
 
 import { useMapItems } from '../hooks/use-items';
+import { hasExtraFilter, type ExploreFilter } from '../utils/explore-filter';
 import { ItemPin } from './item-pin';
 import { ItemRow } from './item-row';
 
 type Props = {
-  type: ItemType | undefined;
+  filter: ExploreFilter;
   me: GeoPoint | null;
   onLocate: () => Promise<GeoPoint | null>;
   /** Khoảng chừa phía trên cho thanh lọc nổi. */
@@ -26,14 +27,14 @@ type Props = {
 };
 
 /** Bản đồ tin đang mở trong khung đang xem. Chạm ghim để xem nhanh, chạm thẻ để mở chi tiết. */
-export function ExploreMap({ type, me, onLocate, topInset }: Props) {
+export function ExploreMap({ filter, me, onLocate, topInset }: Props) {
   const theme = useThemeColors();
   const camera = useRef<CameraRef>(null);
   const map = useRef<MapRef>(null);
   const centered = useRef(false);
   const [bbox, setBbox] = useState<[number, number, number, number] | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const { data, isFetching, isError, refetch } = useMapItems(type, bbox);
+  const { data, isFetching, isError, refetch } = useMapItems(filter, bbox);
   const items = data?.items ?? [];
   const selected = items.find((i) => i.id === selectedId) ?? null;
 
@@ -119,7 +120,9 @@ export function ExploreMap({ type, me, onLocate, topInset }: Props) {
         ) : data && items.length === 0 ? (
           <StatusPill>
             <Text className="text-label text-stone-700 dark:text-stone-300">
-              Chưa có tin nào trong khu vực này
+              {hasExtraFilter(filter)
+                ? 'Không có tin nào khớp bộ lọc trong khu vực này'
+                : 'Chưa có tin nào trong khu vực này'}
             </Text>
           </StatusPill>
         ) : null}
