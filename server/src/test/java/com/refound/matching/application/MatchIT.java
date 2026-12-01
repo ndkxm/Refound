@@ -1,0 +1,227 @@
+package com.refound.matching.application;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.refound.matching.infrastructure.EmbeddingRepository;
+import com.refound.support.FakeEmbeddingClient;
+import com.refound.support.IntegrationTest;
+import com.refound.support.TestItems;
+import com.refound.support.TestUsers;
+import com.refound.support.TestUsers.TestUser;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+/**
+ * Đối chiếu nền (04 §4.4) và màn "Món có thể khớp" (06). A mất đồ, B nhặt được, cùng chỗ cùng giờ cùng danh mục.
+ * Vector ghi thẳng vào DB để điểm không phụ thuộc Gemini giả, trừ ca đi qua job embedding.
+ */
+@IntegrationTest
+class MatchIT {
+
+    @Autowired
+    MatchService matcher;
+
+    @Autowired
+    EmbeddingJob job;
+
+    @Autowired
+    FakeEmbeddingClient gemini;
+
+    @Autowired
+    TestUsers users;
+
+    @Autowired
+    TestItems items;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    MockMvc mvc;
+
+    @BeforeEach
+    void isolate() {
+        jdbc.update("update refound.items set next_embed_at = 'infinity' where embedding_status = 'pending'");
+        gemini.reset();
+    }
+
+    @Test
+    void strongPairIsStoredAndLostAuthorNotifiedOnce() {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        Pair p = pair(a, b);
+        embed(p.lost, FakeEmbeddingClient.axis(0));
+        embed(p.found, FakeEmbeddingClient.axis(0));
+
+        matcher.matchItem(p.found);
+        matcher.matchItem(p.lost); // chấm lại không báo lần hai
+
+        assertThat(score(p)).isGreaterThanOrEqualTo(0.65);
+        assertThat(notified(a)).isEqualTo(1);
+        assertThat(notified(b)).isZero();
+    }
+
+    @Test
+    void pairSurvivesWhileOtherItemIsTemporarilyClosedAndIsNotNotifiedTwice() {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        Pair p = pair(a, b);
+        embed(p.lost, FakeEmbeddingClient.axis(0));
+        embed(p.found, FakeEmbeddingClient.axis(0));
+        matcher.matchItem(p.found);
+
+        // tin nhặt đang được hẹn trả (claimed) đúng lúc tin mất được chấm lại
+        jdbc.update("update refound.items set status = 'claimed' where id = ?", p.found);
+        matcher.matchItem(p.lost);
+        assertThat(score(p)).isNotNull();
+
+        jdbc.update("update refound.items set status = 'open' where id = ?", p.found); // claim bị hủy
+        matcher.matchItem(p.found);
+        assertThat(notified(a)).isEqualTo(1);
+    }
+
+    @Test
+    void weakPairIsNotStoredAndStalePairIsRemoved() {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        Pair p = pair(a, b);
+        embed(p.lost, FakeEmbeddingClient.axis(0));
+        embed(p.found, FakeEmbeddingClient.axis(0));
+        matcher.matchItem(p.found);
+        assertThat(score(p)).isNotNull();
+
+        // tin mất sửa mô tả, vector mới vuông góc, khác danh mục: điểm < 0,45
+        jdbc.update("delete from refound.item_embeddings where item_id = ?", p.lost);
+        jdbc.update("update refound.items set category = 'phone' where id = ?", p.lost);
+        embed(p.lost, FakeEmbeddingClient.axis(1));
+        matcher.matchItem(p.lost);
+        assertThat(score(p)).isNull();
+    }
+
+    @Test
+    void embeddingJobRunsMatchingAfterSavingVectors() {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        double[] spot = TestItems.randomSpot();
+        // cùng mô tả, không ảnh → cùng chữ gửi Gemini giả → cùng vector
+        UUID lost = items.lost(a).at(spot[0], spot[1]).insert();
+        UUID found = items.found(b).at(spot[0], spot[1]).images(0).insert();
+        jdbc.update("update refound.items set next_embed_at = now() where id in (?, ?)", lost, found);
+
+        job.runOnce();
+
+        assertThat(score(new Pair(lost, found))).isGreaterThanOrEqualTo(0.65);
+    }
+
+    @Test
+    void bothAuthorsSeeTheMatchAndEitherCanDismiss() throws Exception {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        Pair p = matched(a, b);
+
+        call(a, get("/api/v1/items/" + p.lost + "/matches")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].otherItem.id").value(p.found.toString()))
+                .andExpect(jsonPath("$[0].source").value("auto"))
+                .andExpect(jsonPath("$[0].reasons[0]").value("Ảnh/mô tả rất giống"));
+        String matchId = jdbc.queryForObject("select id::text from refound.match_candidates where lost_item_id = ?",
+                String.class, p.lost);
+        call(b, get("/api/v1/items/" + p.found + "/matches"))
+                .andExpect(jsonPath("$[0].otherItem.id").value(p.lost.toString()));
+
+        call(b, post("/api/v1/matches/" + matchId + "/dismiss")).andExpect(status().isNoContent());
+        call(a, get("/api/v1/items/" + p.lost + "/matches")).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    // --- X7, X25 ---
+
+    @Test
+    void x7StrangerCannotListOrDismiss() throws Exception {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        TestUser c = users.c();
+        Pair p = matched(a, b);
+        String matchId = jdbc.queryForObject("select id::text from refound.match_candidates where lost_item_id = ?",
+                String.class, p.lost);
+
+        call(c, get("/api/v1/items/" + p.lost + "/matches")).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+        call(b, get("/api/v1/items/" + p.lost + "/matches")).andExpect(status().isNotFound()); // tin của A
+        call(c, post("/api/v1/matches/" + matchId + "/dismiss")).andExpect(status().isNotFound());
+        assertThat(jdbc.queryForObject("select status from refound.match_candidates where id = ?::uuid", String.class,
+                matchId)).isEqualTo("active");
+    }
+
+    @Test
+    void x25BlockHidesMatchAndStopsNewOnes() throws Exception {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        Pair p = matched(a, b);
+        jdbc.update("insert into refound.user_blocks (blocker_id, blocked_id) values (?, ?)", a.id(), b.id());
+
+        call(a, get("/api/v1/items/" + p.lost + "/matches")).andExpect(jsonPath("$.length()").value(0));
+        call(b, get("/api/v1/items/" + p.found + "/matches")).andExpect(jsonPath("$.length()").value(0));
+
+        Pair q = pair(a, b);
+        embed(q.lost, FakeEmbeddingClient.axis(0));
+        embed(q.found, FakeEmbeddingClient.axis(0));
+        matcher.matchItem(q.found);
+        assertThat(score(q)).isNull();
+    }
+
+    // --- tiện ích ---
+
+    record Pair(UUID lost, UUID found) {}
+
+    /** Tin mất của {@code loser} và tin nhặt của {@code finder} cùng chỗ, nhặt 1 giờ sau khi mất, cùng danh mục. */
+    private Pair pair(TestUser loser, TestUser finder) {
+        double[] spot = TestItems.randomSpot();
+        Instant lostAt = Instant.now().minus(3, ChronoUnit.HOURS);
+        UUID lost = items.lost(loser).at(spot[0], spot[1]).happenedAt(lostAt).insert();
+        UUID found = items.found(finder).at(spot[0], spot[1]).happenedAt(lostAt.plus(1, ChronoUnit.HOURS)).insert();
+        jdbc.update("update refound.items set next_embed_at = 'infinity' where id in (?, ?)", lost, found);
+        return new Pair(lost, found);
+    }
+
+    private Pair matched(TestUser loser, TestUser finder) {
+        Pair p = pair(loser, finder);
+        embed(p.lost, FakeEmbeddingClient.axis(0));
+        embed(p.found, FakeEmbeddingClient.axis(0));
+        matcher.matchItem(p.found);
+        return p;
+    }
+
+    private void embed(UUID item, float[] vector) {
+        jdbc.update("""
+                insert into refound.item_embeddings (item_id, source, model, embedding)
+                values (?, 'text', ?, cast(? as vector))
+                """, item, FakeEmbeddingClient.MODEL, EmbeddingRepository.literal(vector));
+        jdbc.update("update refound.items set embedding_status = 'done' where id = ?", item);
+    }
+
+    private Double score(Pair p) {
+        return jdbc.query("select score from refound.match_candidates where lost_item_id = ? and found_item_id = ?",
+                (rs, i) -> rs.getDouble(1), p.lost, p.found).stream().findFirst().orElse(null);
+    }
+
+    private int notified(TestUser user) {
+        return jdbc.queryForObject("select count(*) from refound.notifications where user_id = ? and type = 'match_found'",
+                Integer.class, user.id());
+    }
+
+    private ResultActions call(TestUser user, MockHttpServletRequestBuilder req) throws Exception {
+        return mvc.perform(req.header("Authorization", user.bearer()));
+    }
+}
