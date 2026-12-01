@@ -2,7 +2,7 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from '@tans
 
 import { ApiError } from '@/lib/api-error';
 import { queryClient } from '@/lib/query-client';
-import type { Category, ItemDetail, ItemOwner, ItemType } from '@/types/api';
+import type { Category, ItemDetail, ItemOwner } from '@/types/api';
 
 import {
   closeItem,
@@ -18,25 +18,25 @@ import {
   renewItem,
   type UploadImage,
 } from '../api/items-api';
+import { filterKey, periodFrom, type ExploreFilter } from '../utils/explore-filter';
 
 export const itemKeys = {
   all: ['items'] as const,
-  map: (type: ItemType | undefined, bbox: string) => ['items', 'map', type ?? 'all', bbox] as const,
-  feed: (type: ItemType | undefined) => ['items', 'feed', type ?? 'all'] as const,
+  map: (f: ExploreFilter, bbox: string) => ['items', 'map', ...filterKey(f), bbox] as const,
+  feed: (f: ExploreFilter) => ['items', 'feed', ...filterKey(f)] as const,
   detail: (id: string) => ['items', 'detail', id] as const,
   secret: (id: string) => ['items', 'secret', id] as const,
   mine: ['items', 'mine'] as const,
 };
 
 /** Tin trong khung bản đồ đang xem; giữ ghim cũ trong lúc tải khung mới cho bản đồ khỏi nháy. */
-export function useMapItems(
-  type: ItemType | undefined,
-  bbox: [number, number, number, number] | null,
-) {
+export function useMapItems(filter: ExploreFilter, bbox: [number, number, number, number] | null) {
   const key = bbox ? bbox.map((n) => n.toFixed(3)).join(',') : '';
+  const { type, category, period } = filter;
   return useQuery({
-    queryKey: itemKeys.map(type, key),
-    queryFn: () => listItems({ type, bbox: bbox ?? undefined, limit: 50 }),
+    queryKey: itemKeys.map(filter, key),
+    queryFn: () =>
+      listItems({ type, category, from: periodFrom(period), bbox: bbox ?? undefined, limit: 50 }),
     enabled: !!bbox,
     placeholderData: keepPreviousData,
     staleTime: 30_000,
@@ -44,10 +44,12 @@ export function useMapItems(
 }
 
 /** Danh sách tin mới nhất, cuộn tới đâu tải tới đó. */
-export function useItemFeed(type: ItemType | undefined) {
+export function useItemFeed(filter: ExploreFilter) {
+  const { type, category, period } = filter;
   return useInfiniteQuery({
-    queryKey: itemKeys.feed(type),
-    queryFn: ({ pageParam }) => listItems({ type, cursor: pageParam, limit: 20 }),
+    queryKey: itemKeys.feed(filter),
+    queryFn: ({ pageParam }) =>
+      listItems({ type, category, from: periodFrom(period), cursor: pageParam, limit: 20 }),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor,
   });

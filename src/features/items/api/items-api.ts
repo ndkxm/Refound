@@ -11,6 +11,9 @@ import type {
 
 export type ItemListParams = {
   type?: ItemType;
+  category?: string;
+  /** ISO-8601 có múi giờ: chỉ lấy tin có `happenedAt` từ lúc này. */
+  from?: string;
   /** `[minLng, minLat, maxLng, maxLat]`, cùng thứ tự với `bounds` của MapLibre. */
   bbox?: [number, number, number, number];
   cursor?: string | null;
@@ -25,9 +28,9 @@ function query(params: Record<string, string | number | undefined | null>) {
 }
 
 /** Tin đang mở, mới nhất trước (06 §6.2, ghi chú P0-06). */
-export const listItems = ({ type, bbox, cursor, limit }: ItemListParams) =>
+export const listItems = ({ type, category, from, bbox, cursor, limit }: ItemListParams) =>
   api<Page<ItemSummary>>(
-    `/items${query({ type, bbox: bbox?.map((n) => n.toFixed(5)).join(','), cursor, limit })}`,
+    `/items${query({ type, category, from, bbox: bbox?.map((n) => n.toFixed(5)).join(','), cursor, limit })}`,
   );
 
 export const getItem = (id: string) => api<ItemDetail>(`/items/${id}`);

@@ -1,43 +1,57 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { IconButton, Segmented, useThemeColors } from '@/components/ui';
+import { Icon, IconButton, Segmented, useThemeColors } from '@/components/ui';
+import { ExploreFilters, useFilterSummary } from '@/features/items/components/explore-filters';
 import { ExploreMap } from '@/features/items/components/explore-map';
 import { ItemFeed } from '@/features/items/components/item-feed';
 import { useCurrentLocation } from '@/features/items/hooks/use-location';
+import {
+  hasExtraFilter,
+  NO_FILTER,
+  type ExploreFilter,
+} from '@/features/items/utils/explore-filter';
 import type { ItemType } from '@/types/api';
 
-type Filter = 'all' | ItemType;
+type TypeFilter = 'all' | ItemType;
 
-const filters: { value: Filter; label: string }[] = [
+const typeFilters: { value: TypeFilter; label: string }[] = [
   { value: 'all', label: 'Tất cả' },
   { value: 'found', label: 'Nhặt được' },
   { value: 'lost', label: 'Bị mất' },
 ];
 
-/** Tab "Khám phá": bản đồ hoặc danh sách tin đang mở, lọc theo loại. */
+/** Tab "Khám phá": bản đồ hoặc danh sách tin đang mở, lọc theo loại, danh mục, thời gian (FR-ITEM-03). */
 export default function Explore() {
   const insets = useSafeAreaInsets();
   const theme = useThemeColors();
-  const [filter, setFilter] = useState<Filter>('all');
+  const { height } = useWindowDimensions();
+  const [filter, setFilter] = useState<ExploreFilter>(NO_FILTER);
+  const [panelOpen, setPanelOpen] = useState(false);
   const [mode, setMode] = useState<'map' | 'list'>('map');
   const { point: me, locate } = useCurrentLocation();
-  const type = filter === 'all' ? undefined : filter;
-  // Chiều cao thanh lọc nổi (48) + lề, để nội dung bên dưới không bị che.
-  const topInset = insets.top + 64;
+  const filtered = hasExtraFilter(filter);
+  const summary = useFilterSummary(filter);
+  // Chiều cao thanh lọc nổi (48) + lề, thêm dòng tóm tắt (40 + 8) khi đang lọc, để nội dung không bị che.
+  const topInset = insets.top + 64 + (filtered ? 48 : 0);
 
   return (
     <View className="flex-1 bg-stone-50 dark:bg-stone-950">
       {mode === 'map' ? (
-        <ExploreMap type={type} me={me} onLocate={locate} topInset={topInset} />
+        <ExploreMap filter={filter} me={me} onLocate={locate} topInset={topInset} />
       ) : (
-        <ItemFeed type={type} me={me} topInset={topInset} />
+        <ItemFeed
+          filter={filter}
+          me={me}
+          topInset={topInset}
+          onClearFilter={() => setFilter({ ...NO_FILTER, type: filter.type })}
+        />
       )}
 
       <View
         pointerEvents="box-none"
-        className="absolute inset-x-0 top-0 flex-row items-center gap-2 px-4"
+        className="absolute inset-x-0 top-0 gap-2 px-4"
         // Ở dạng danh sách, thanh lọc có nền để chữ cuộn bên dưới không lẫn vào. Đặt bằng style vì thêm
         // lớp bg-* theo điều kiện sau lần render đầu khiến NativeWind dựng lại component.
         style={{
@@ -46,19 +60,50 @@ export default function Explore() {
           backgroundColor: mode === 'list' ? theme.background : 'transparent',
         }}
       >
-        <Segmented
-          label="Lọc loại tin"
-          options={filters}
-          value={filter}
-          onChange={setFilter}
-          className="flex-1 shadow-md shadow-stone-900/15"
-        />
-        <IconButton
-          icon={mode === 'map' ? 'list' : 'map'}
-          label={mode === 'map' ? 'Xem dạng danh sách' : 'Xem trên bản đồ'}
-          variant="floating"
-          onPress={() => setMode(mode === 'map' ? 'list' : 'map')}
-        />
+        <View pointerEvents="box-none" className="flex-row items-center gap-2">
+          <Segmented
+            label="Lọc loại tin"
+            options={typeFilters}
+            value={filter.type ?? 'all'}
+            onChange={(v) => setFilter({ ...filter, type: v === 'all' ? undefined : v })}
+            className="flex-1 shadow-md shadow-stone-900/15"
+          />
+          <IconButton
+            icon="sliders"
+            label={filtered ? `Bộ lọc, đang lọc: ${summary}` : 'Lọc theo loại đồ và thời gian'}
+            variant="floating"
+            color={filtered ? theme.found : undefined}
+            selected={panelOpen}
+            onPress={() => setPanelOpen(!panelOpen)}
+          />
+          <IconButton
+            icon={mode === 'map' ? 'list' : 'map'}
+            label={mode === 'map' ? 'Xem dạng danh sách' : 'Xem trên bản đồ'}
+            variant="floating"
+            onPress={() => setMode(mode === 'map' ? 'list' : 'map')}
+          />
+        </View>
+
+        {panelOpen ? (
+          <ExploreFilters
+            filter={filter}
+            onChange={setFilter}
+            onClose={() => setPanelOpen(false)}
+            maxHeight={height * 0.6}
+          />
+        ) : filtered ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Đang lọc: ${summary}. Chạm để đổi bộ lọc`}
+            onPress={() => setPanelOpen(true)}
+            className="h-10 flex-row items-center gap-2 self-start rounded-full bg-white px-4 shadow-md shadow-stone-900/15 dark:bg-stone-900"
+          >
+            <Icon name="sliders" size={16} color={theme.found} />
+            <Text className="text-label font-medium text-stone-800 dark:text-stone-200">
+              {summary}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );

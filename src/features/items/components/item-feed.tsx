@@ -2,17 +2,24 @@ import { router } from 'expo-router';
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 
 import { Button, EmptyState, ErrorState, LoadingState, useThemeColors } from '@/components/ui';
-import type { GeoPoint, ItemType } from '@/types/api';
+import type { GeoPoint } from '@/types/api';
 
 import { useItemFeed } from '../hooks/use-items';
+import { hasExtraFilter, type ExploreFilter } from '../utils/explore-filter';
 import { ItemRow } from './item-row';
 
-type Props = { type: ItemType | undefined; me: GeoPoint | null; topInset: number };
+type Props = {
+  filter: ExploreFilter;
+  me: GeoPoint | null;
+  topInset: number;
+  /** Bỏ lọc danh mục và thời gian (nút ở màn rỗng). */
+  onClearFilter: () => void;
+};
 
 /** Danh sách tin đang mở mới nhất, kéo xuống để tải lại, cuộn tới cuối để tải thêm. */
-export function ItemFeed({ type, me, topInset }: Props) {
+export function ItemFeed({ filter, me, topInset, onClearFilter }: Props) {
   const theme = useThemeColors();
-  const feed = useItemFeed(type);
+  const feed = useItemFeed(filter);
   const items = feed.data?.pages.flatMap((p) => p.items) ?? [];
 
   if (feed.isPending)
@@ -59,18 +66,27 @@ export function ItemFeed({ type, me, topInset }: Props) {
         ) : undefined
       }
       ListEmptyComponent={
-        <EmptyState
-          title="Chưa có tin nào"
-          hint={
-            type === 'lost'
-              ? 'Chưa ai báo mất đồ. Hy vọng sẽ luôn như vậy.'
-              : 'Nhặt được gì trong trường? Đăng lên để chủ nhân tìm thấy.'
-          }
-          icon="inbox"
-          action={
-            <Button title="Đăng tin" variant="secondary" onPress={() => router.push('/post')} />
-          }
-        />
+        hasExtraFilter(filter) ? (
+          <EmptyState
+            title="Không có tin nào khớp bộ lọc"
+            hint="Thử chọn loại đồ khác hoặc khoảng thời gian dài hơn."
+            icon="search"
+            action={<Button title="Bỏ lọc" variant="secondary" onPress={onClearFilter} />}
+          />
+        ) : (
+          <EmptyState
+            title="Chưa có tin nào"
+            hint={
+              filter.type === 'lost'
+                ? 'Chưa ai báo mất đồ. Hy vọng sẽ luôn như vậy.'
+                : 'Nhặt được gì trong trường? Đăng lên để chủ nhân tìm thấy.'
+            }
+            icon="inbox"
+            action={
+              <Button title="Đăng tin" variant="secondary" onPress={() => router.push('/post')} />
+            }
+          />
+        )
       }
     />
   );
