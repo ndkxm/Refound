@@ -268,7 +268,99 @@ class ClaimFlowIT {
         assertThat(itemStatus(item)).isEqualTo("claimed");
     }
 
+    /** C5b, C6: QR đúng → xong; tin found và tin lost gắn kèm → returned, claim chờ khác bị từ chối, Finder +10. */
+    @Test
+    void qrHandoverCompletesClaimAndRewardsFinder() throws Exception {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        TestUser c = users.c();
+        UUID item = items.found(a).insert();
+        UUID lost = items.lost(b).insert();
+        UUID other = submit(c, item, "Đoán");
+        UUID claim = claimId(call(b, post("/api/v1/items/" + item + "/claims").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(java.util.Map.of("answer", "Thẻ xe", "lostItemId", lost))))
+                .andExpect(status().isCreated()));
+        call(a, post("/api/v1/claims/" + claim + "/accept")).andExpect(status().isOk());
+        String code = code(a, claim);
+
+        scan(b, claim, code).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("completed"));
+        assertThat(itemStatus(item)).isEqualTo("returned");
+        assertThat(itemStatus(lost)).isEqualTo("returned");
+        assertThat(claimStatus(other)).isEqualTo("rejected");
+        assertThat(handover(claim, "method")).isEqualTo("qr");
+        assertThat(reputation(a)).isEqualTo(10);
+        assertThat(notifications(a, "handover_done")).isEqualTo(1);
+        assertThat(notifications(b, "handover_done")).isEqualTo(1);
+
+        scan(b, claim, code).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("INVALID_STATE"));
+        assertThat(reputation(a)).isEqualTo(10);
+    }
+
+    @Test
+    void wrongExpiredOrReplacedCodeIs409() throws Exception {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        UUID claim = submit(b, items.found(a).insert(), "Thẻ xe");
+        call(a, post("/api/v1/claims/" + claim + "/accept")).andExpect(status().isOk());
+
+        scan(b, claim, "khong-phai-ma").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("HANDOVER_CODE_INVALID"));
+        String old = code(a, claim);
+        String fresh = code(a, claim);
+        scan(b, claim, old).andExpect(jsonPath("$.code").value("HANDOVER_CODE_INVALID"));
+        jdbc.update("update refound.handovers set code_expires_at = now() - interval '1 second' where claim_id = ?",
+                claim);
+        scan(b, claim, fresh).andExpect(jsonPath("$.code").value("HANDOVER_CODE_INVALID"));
+        assertThat(claimStatus(claim)).isEqualTo("accepted");
+    }
+
+    /** C6b: lý do 10–200 ký tự, không cộng uy tín. */
+    @Test
+    void manualCompleteNeedsReasonAndGivesNoReputation() throws Exception {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        UUID item = items.found(a).insert();
+        UUID claim = submit(b, item, "Thẻ xe");
+        call(a, post("/api/v1/claims/" + claim + "/accept")).andExpect(status().isOk());
+
+        reason(a, claim, "manual-complete", "Đã trả").andExpect(status().isBadRequest());
+        reason(a, claim, "manual-complete", "Chủ quên điện thoại, đã đưa tận tay")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("completed"));
+        assertThat(itemStatus(item)).isEqualTo("returned");
+        assertThat(handover(claim, "method")).isEqualTo("manual");
+        assertThat(reputation(a)).isZero();
+    }
+
     // --- tiện ích ---
+
+    private String code(TestUser finder, UUID claim) throws Exception {
+        return json.readTree(call(finder, post("/api/v1/claims/" + claim + "/handover-code"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.expiresAt").exists())
+                .andReturn().getResponse().getContentAsString()).get("code").asText();
+    }
+
+    private ResultActions scan(TestUser user, UUID claim, String code) throws Exception {
+        return call(user, post("/api/v1/claims/" + claim + "/handover").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(java.util.Map.of("code", code))));
+    }
+
+    private UUID claimId(ResultActions created) throws Exception {
+        return UUID.fromString(json.readTree(created.andReturn().getResponse().getContentAsString()).get("id").asText());
+    }
+
+    private String handover(UUID claim, String column) {
+        return jdbc.queryForObject("select " + column + " from refound.handovers where claim_id = ?", String.class,
+                claim);
+    }
+
+    private int reputation(TestUser user) {
+        return jdbc.queryForObject("select reputation from refound.users where id = ?", Integer.class, user.id());
+    }
+
+    private int notifications(TestUser user, String type) {
+        return jdbc.queryForObject("select count(*) from refound.notifications where user_id = ? and type = ?",
+                Integer.class, user.id(), type);
+    }
 
     private UUID submit(TestUser user, UUID item, String answer) throws Exception {
         String body = call(user, post("/api/v1/items/" + item + "/claims").contentType(MediaType.APPLICATION_JSON)
