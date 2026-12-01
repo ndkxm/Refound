@@ -1,6 +1,7 @@
 package com.refound.claim.presentation;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -188,6 +189,31 @@ class ClaimFlowIT {
                 .andExpect(status().isNotFound());
     }
 
+    /** C4b (05 I7, I13): đóng hay xóa tin thì claim đang chờ bị từ chối kèm lý do; claim đã kết thúc giữ nguyên. */
+    @Test
+    void closingOrDeletingItemRejectsPendingClaims() throws Exception {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        TestUser c = users.c();
+        UUID closed = items.found(a).insert();
+        UUID pending = submit(b, closed, "Thẻ xe");
+        UUID withdrawn = submit(c, closed, "Thẻ xe buýt");
+        call(c, post("/api/v1/claims/" + withdrawn + "/withdraw")).andExpect(status().isOk());
+
+        call(a, post("/api/v1/items/" + closed + "/close").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"reason\":\"Đã gửi phòng bảo vệ\"}"))
+                .andExpect(status().isOk());
+        call(b, get("/api/v1/claims/" + pending))
+                .andExpect(jsonPath("$.status").value("rejected"))
+                .andExpect(jsonPath("$.rejectReason").value("Người đăng đã đóng tin này."));
+        assertThat(claimStatus(withdrawn)).isEqualTo("cancelled");
+
+        UUID deleted = items.found(a).insert();
+        UUID onDeleted = submit(b, deleted, "Thẻ xe");
+        call(a, delete("/api/v1/items/" + deleted)).andExpect(status().isNoContent());
+        assertThat(claimStatus(onDeleted)).isEqualTo("rejected");
+    }
+
     @Test
     void listShowsOwnClaimsByRole() throws Exception {
         TestUser a = users.a();
@@ -264,6 +290,10 @@ class ClaimFlowIT {
 
     private String itemStatus(UUID item) {
         return jdbc.queryForObject("select status from refound.items where id = ?", String.class, item);
+    }
+
+    private String claimStatus(UUID claim) {
+        return jdbc.queryForObject("select status from refound.claims where id = ?", String.class, claim);
     }
 
     private int reports(UUID claim) {

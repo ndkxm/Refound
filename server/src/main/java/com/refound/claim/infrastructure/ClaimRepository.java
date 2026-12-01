@@ -93,7 +93,9 @@ public class ClaimRepository {
 
     /**
      * C1: ghi claim {@code submitted} chỉ khi tin vẫn là {@code found}, {@code open}, chưa xóa ở thời điểm ghi
-     * (giữa lúc kiểm và lúc ghi tin có thể vừa đổi). Claim mở trùng thì unique index ném {@code DuplicateKeyException}.
+     * (giữa lúc kiểm và lúc ghi tin có thể vừa đổi). {@code for share}: tin đang bị đóng/xóa thì chờ transaction đó xong
+     * rồi kiểm lại, nếu không claim mới lọt qua sau khi C4b đã từ chối các claim cũ. Claim mở trùng thì unique index ném
+     * {@code DuplicateKeyException}.
      *
      * @return false nếu tin không còn nhận claim
      */
@@ -103,7 +105,8 @@ public class ClaimRepository {
                   created_at, updated_at)
                 select ?, ?, ?, ?, ?, 'submitted', ?, ?, ?
                 where exists (select 1 from refound.items
-                              where id = ? and type = 'found' and status = 'open' and deleted_at is null)
+                              where id = ? and type = 'found' and status = 'open' and deleted_at is null
+                              for share)
                 """,
                 c.id(), c.foundItemId(), c.lostItemId(), c.claimantId(), c.finderId(), c.answer(),
                 utc(c.createdAt()), utc(c.updatedAt()), c.foundItemId()) == 1;
@@ -124,6 +127,14 @@ public class ClaimRepository {
                   reject_reason = coalesce(?, reject_reason), cancel_reason = coalesce(?, cancel_reason)
                 where id = ? and status = ?
                 """, to.db(), utc(now), rejectReason, cancelReason, id, from.db()) == 1;
+    }
+
+    /** C4b: mọi claim {@code submitted} của tin → {@code rejected} kèm lý do. */
+    public int rejectSubmitted(UUID foundItemId, String reason, Instant now) {
+        return jdbc.update("""
+                update refound.claims set status = 'rejected', reject_reason = ?, updated_at = ?
+                where found_item_id = ? and status = 'submitted'
+                """, reason, utc(now), foundItemId);
     }
 
     /** C2: dòng bàn giao rỗng, mã QR tạo sau (C5b, P1-06). */
