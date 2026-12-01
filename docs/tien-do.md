@@ -453,6 +453,17 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - Bản đồ và danh sách dùng chung một bộ lọc. Danh sách rỗng vì lọc thì có nút "Bỏ lọc".
 - Thêm icon `sliders` (nét Lucide) vào `components/ui/icon.tsx`.
 
+### P1-02
+
+- `EmbeddingJob` lưu vector xong thì gọi `MatchService.matchItem` trên luồng của job. Lỗi đối chiếu chỉ ghi log, không làm hỏng embedding; cặp đó được chấm lại khi một trong hai tin embed lại (shortcut, ghi trong code).
+- Cặp đối ứng lấy bằng một SQL: cả hai `open`, đã `done`, khác tác giả, không chặn nhau, cách ≤ 3 km (theo `public_location`), nhặt không trước lúc mất quá 24 h; cosine là max trên mọi cặp vector của hai tin. Ngưỡng lưu và báo lấy từ `MatchWeights` (0,45 và 0,65).
+- **Khác thiết kế:** `components` lưu thêm giá trị thô `distanceM`, `radiusM`, `deltaHours` để dựng lại lý do khớp khi đọc. Ứng viên `auto` không còn qua ngưỡng sau khi chấm lại thì bị xóa; ứng viên đã `dismissed` giữ nguyên.
+- Thông báo `match_found` (nhóm MATCH, mở màn tin) gửi cho chủ tin mất, một lần mỗi cặp (`notified_at`).
+- `GET /items/{id}/matches` trả `[{matchId, otherItem, score, reasons, source}]`, chỉ tác giả tin (khác → 404, X7), bỏ tin của người chặn/bị chặn (X25). `POST /matches/{id}/dismiss` cho tác giả một trong hai tin, ẩn với cả hai.
+- App: nút "Xem món có thể khớp" ở chi tiết tin của mình (khi tin `open`), màn `src/app/items/[id]/matches.tsx` dùng lại `SearchResult`, có nút "Không phải đồ này".
+- Chấm lại chỉ xóa ứng viên `auto` khi tin bên kia cũng vừa được chấm (đang `open`, có vector). Tin bên kia tạm `claimed`, chờ duyệt hay đang embed lại thì giữ dòng, để không mất `notified_at` rồi báo lần hai khi nó mở lại.
+- Test: `MatchIT` 7 ca (lưu và báo một lần, giữ cặp khi tin kia tạm đóng, xóa cặp yếu đi, đi qua job embedding, hai bên cùng thấy và ẩn, X7, X25).
+
 ### P1-03
 
 - Module `notification`: `NotificationService.notify(userId, type, targetId)` ghi một dòng `notifications` trong transaction của người gọi (gọi ngoài transaction thì ném lỗi ngay), rồi `@TransactionalEventListener` (sau commit) gửi Expo Push nếu nhóm của loại đó đang bật. Rollback thì không có dòng, không push (ADR-08).
@@ -473,7 +484,7 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - C2: hai luồng cùng chấp nhận hai claim của một tin thì luồng sau vỡ unique index `claims_one_accepted_per_item_ux` → 409 `INVALID_STATE` (`ClaimFlowIT.concurrentAcceptsOnlyOneWins`).
 - `ClaimDto` có `role` (`claimant` / `finder`, null với admin), `item` (`ItemSummaryDto`), `question`, `answer` (null với admin), `otherParty` (`UserPublicDto`). `exactLocation` và `images` (cả ảnh nhạy cảm) chỉ có khi claim `accepted` hoặc `completed`.
 - `ClaimFlowIT` 10 ca: luồng chấp nhận, claim trùng, BR-05 (rút không đếm), lý do từ chối, hủy và tranh chấp đưa tin về `open` kèm báo cáo, chuyển sai trạng thái → 409, tin đã đóng → 404, danh sách theo vai trò, hai luồng cùng chấp nhận.
-- Test truy cập chéo `ClaimAccessTest` 8 ca: X9, X10, X11 (cả claim đã chấp nhận), X12, X26 (chặn hai chiều), admin chỉ xem siêu dữ liệu, Finder không rút thay. `handover-code`, `manual-complete` của X12 thêm ở P1-06. Chưa có thông báo cho bên kia (P1-03).
+- Test truy cập chéo `ClaimAccessTest` 8 ca: X9, X10, X11 (cả claim đã chấp nhận), X12, X26 (chặn hai chiều), admin chỉ xem siêu dữ liệu, Finder không rút thay. `handover-code`, `manual-complete` của X12 và X13 thêm ở P1-06. Thông báo cho bên kia có từ P1-03.
 - 01/12/2026 (AI) C4b phần đóng (I7) và xóa (I13): `ItemService` phát `ItemWithdrawn` trong transaction đổi tin, `ClaimService.onItemWithdrawn` (`@EventListener`, đồng bộ, cùng transaction) chuyển mọi claim `submitted` của tin sang `rejected` kèm lý do. Dùng sự kiện để module `item` không phụ thuộc `claim` (chiều ngược lại đã có). C1 thêm `for share` vào câu kiểm tin để claim gửi đúng lúc tin đang bị đóng không lọt qua. Test: `ClaimFlowIT.closingOrDeletingItemRejectsPendingClaims`. **Còn lại:** hết hạn (I8 → `AUTO_CANCEL`) làm ở P1-14, admin gỡ (I12) ở P1-10, chỉ cần thêm `Reason` mới. Xóa tài khoản (V16) vẫn giữ nguyên claim của người kia như thiết kế.
 - `blockedEitherWay` đọc thẳng bảng `user_blocks` (shortcut, chuyển sang service khi làm R03).
 - **Chạy test trên máy dùng Docker Kiri** (engine báo phiên bản 0.2.0): đặt `TESTCONTAINERS_RYUK_DISABLED=true` và `TESTCONTAINERS_CHECKS_DISABLE=true` trước `./mvnw verify`. Docker Desktop thì không cần. Đặt biến trong PowerShell (`$env:...`) rồi chạy `.\mvnw.cmd verify`; đặt kiểu `VAR=true ./mvnw` trong Git Bash thì Testcontainers không nhận.
@@ -486,6 +497,22 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
   - Job embedding không gửi ảnh nhạy cảm cho Groq/Gemini: `EmbeddingJobIT.sensitiveItemSendsNoImagesToAnyAi` (P0-10). Đổi sang danh mục nhạy cảm thì xóa `ai_caption` (P0-06).
   - Tin `lost` nhạy cảm không kèm ảnh: `ItemRules` (P0-05), sửa sang danh mục nhạy cảm khi có ảnh → 400.
 - Admin vẫn xem được ảnh nhạy cảm (đúng ma trận 03, để kiểm duyệt).
+### P1-06
+
+- Endpoint: `POST /claims/{id}/handover-code` (Finder, trả `{code, expiresAt}`), `POST /claims/{id}/handover {code}` (chủ quét), `POST /claims/{id}/manual-complete {reason}` (Finder, 10–200 ký tự).
+- Mã sai, hết hạn hoặc đã bị mã mới thay → 409 `HANDOVER_CODE_INVALID`; quét lại sau khi xong → 409 `INVALID_STATE` (máy trạng thái chặn). Xong thì mã bị xóa khỏi `handovers`.
+- C6, C6b trong một transaction: claim `completed`, tin found → `returned` (I5), tin lost gắn kèm → `returned` nếu còn `open`, các claim `submitted` khác của tin → `rejected` ("Món đồ đã được trả cho người khác.") kèm thông báo, hai bên nhận thông báo `handover_done`.
+- `moderation/ReputationService.handoverByQr`: +10 cho Finder, ghi `reputation_events` và cộng `users.reputation`. C6b không cộng.
+- Test: `ClaimFlowIT` thêm 3 ca (QR đủ tác dụng phụ, mã sai/cũ/hết hạn, tự xác nhận); `ClaimAccessTest` thêm X12 (claimant tạo mã, tự xác nhận → 403) và X13 (Finder tự quét → 403, người ngoài quét mã đúng → 404).
+### P1-12
+
+- Nhánh tách từ `feature/p1-02-doi-chieu`: gộp P1-02 trước.
+- `POST /items/{lostId}/found-reports {foundItemId}` → 201 `{matchId}`. Chấm cặp bằng `MatchScorer` không qua lọc cứng, ghi `match_candidates` với `source='finder_report'` bất kể điểm; không cần vector (Gemini hỏng vẫn chạy, kịch bản dự phòng 09). Cặp đã bị ẩn thì hiện lại.
+- Quyền: tin `foundItemId` của người khác → 403 (X8); tin mất của chính mình → 403; tin mất không thấy được hoặc hai người chặn nhau → 404; một trong hai tin không `open` → 409.
+- Thông báo `found_reported` (nhóm MATCH) cho chủ tin mất, chỉ lần đầu Finder báo cặp đó; báo lại trả cùng `matchId`.
+- Chấm lại tự động (P1-02) không hạ `finder_report` về `auto` và không xóa cặp này.
+- App: nút "Tôi nhặt được món này" ở chi tiết tin mất của người khác → `src/app/items/[id]/report.tsx` chọn tin nhặt được đang mở của mình (hoặc đăng tin mới). `ItemRow` thêm `onPress` tùy chọn.
+- Test: `MatchIT` thêm 3 ca (báo không cần điểm, báo một lần; X8; tin của mình và chặn nhau).
 
 ## Nhật ký
 

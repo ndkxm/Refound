@@ -14,7 +14,11 @@ public enum NotificationType {
             "Người nhặt được đã xác nhận bạn là chủ. Mở để hẹn nhận lại đồ."),
     CLAIM_REJECTED("claim_rejected", Group.CLAIM, "Yêu cầu không được chấp nhận", "Mở để xem lý do."),
     CLAIM_WITHDRAWN("claim_withdrawn", Group.CLAIM, "Yêu cầu đã được rút",
-            "Người gửi đã rút yêu cầu nhận món đồ bạn nhặt được.");
+            "Người gửi đã rút yêu cầu nhận món đồ bạn nhặt được."),
+    MATCH_FOUND("match_found", Group.MATCH, "Có món giống đồ bạn mất", "Mở để xem món có thể khớp."),
+    HANDOVER_DONE("handover_done", Group.CLAIM, "Đã bàn giao xong", "Món đồ đã được trả lại cho chủ.");
+    FOUND_REPORTED("found_reported", Group.MATCH, "Có người báo nhặt được đồ của bạn",
+            "Mở để xem món họ nhặt được và gửi yêu cầu nhận lại.");
 
     /** Nhóm bật/tắt, khớp các ô của {@link NotificationPrefs}. */
     public enum Group {

@@ -6,6 +6,7 @@ import com.refound.auth.application.ProfileService;
 import com.refound.auth.application.UserPublicDto;
 import com.refound.claim.application.ClaimDtos.ClaimDto;
 import com.refound.claim.application.ClaimDtos.ClaimSummaryDto;
+import com.refound.claim.application.ClaimDtos.HandoverCodeDto;
 import com.refound.claim.application.ClaimDtos.QuestionDto;
 import com.refound.claim.domain.AttemptPolicy;
 import com.refound.claim.domain.Claim;
@@ -13,6 +14,7 @@ import com.refound.claim.domain.ClaimAccess;
 import com.refound.claim.domain.ClaimAction;
 import com.refound.claim.domain.ClaimStateMachine;
 import com.refound.claim.domain.ClaimStatus;
+import com.refound.claim.domain.HandoverCode;
 import com.refound.claim.infrastructure.ClaimRepository;
 import com.refound.claim.infrastructure.ClaimRepository.Role;
 import com.refound.common.ApiException;
@@ -27,9 +29,12 @@ import com.refound.item.application.ItemService;
 import com.refound.item.application.ItemWithdrawn;
 import com.refound.item.domain.Item;
 import com.refound.item.domain.ItemAction;
+import com.refound.item.domain.ItemStatus;
 import com.refound.item.domain.ItemType;
+import com.refound.moderation.application.ReputationService;
 import com.refound.notification.application.NotificationService;
 import com.refound.notification.domain.NotificationType;
+import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -42,10 +47,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Yêu cầu nhận đồ (05 §5.2): gửi (C1), chấp nhận (C2), từ chối (C3), rút (C4), hủy (C5), tranh chấp (C7), xem.
- * Bàn giao QR (C5b, C6, C6b) ở P1-06. Mỗi hành động: kiểm quyền ({@link ClaimAccess}) → kiểm chuyển
+ * Yêu cầu nhận đồ (05 §5.2): gửi (C1), chấp nhận (C2), từ chối (C3), rút (C4), hủy (C5), mã QR (C5b), bàn giao
+ * (C6, C6b), tranh chấp (C7), xem. Mỗi hành động: kiểm quyền ({@link ClaimAccess}) → kiểm chuyển
  * ({@link ClaimStateMachine}) → một transaction {@code UPDATE ... WHERE status = :old} kèm đổi trạng thái tin.
- * Thông báo cho bên kia ghi trong cùng transaction (C1–C4b, ADR-08).
+ * Thông báo cho bên kia ghi trong cùng transaction (ADR-08).
  */
 @Service
 public class ClaimService {
@@ -55,16 +60,20 @@ public class ClaimService {
     private final ItemService itemService;
     private final ProfileService profiles;
     private final NotificationService notifications;
+    private final ReputationService reputation;
     private final TransactionTemplate tx;
     private final Clock clock;
+    private final SecureRandom random = new SecureRandom();
 
     public ClaimService(ClaimRepository claims, ItemQueryService itemQuery, ItemService itemService,
-            ProfileService profiles, NotificationService notifications, TransactionTemplate tx, Clock clock) {
+            ProfileService profiles, NotificationService notifications, ReputationService reputation,
+            TransactionTemplate tx, Clock clock) {
         this.claims = claims;
         this.itemQuery = itemQuery;
         this.itemService = itemService;
         this.profiles = profiles;
         this.notifications = notifications;
+        this.reputation = reputation;
         this.tx = tx;
         this.clock = clock;
     }
@@ -196,6 +205,47 @@ public class ClaimService {
         return view(me, load(id));
     }
 
+    /** C5b: mã mới thay mã cũ; mã gốc chỉ trả lần này, DB giữ sha256. */
+    public HandoverCodeDto handoverCode(Viewer me, UUID id) {
+        Claim c = load(id);
+        ClaimAccess.requireFinder(c.parties(), me);
+        ClaimStateMachine.next(c.status(), ClaimAction.GENERATE_CODE);
+        HandoverCode.Issued code = HandoverCode.issue(random, clock);
+        if (!claims.setHandoverCode(id, code.hash(), code.expiresAt())) {
+            throw ApiException.invalidState("Yêu cầu vừa được thay đổi, vui lòng tải lại.");
+        }
+        return new HandoverCodeDto(code.code(), vn(code.expiresAt()));
+    }
+
+    /** C6: chủ quét QR của Finder. Mã sai, hết hạn hoặc đã bị thay → 409; Finder được +10 uy tín. */
+    public ClaimDto handover(Viewer me, UUID id, String code) {
+        Claim c = load(id);
+        ClaimAccess.requireClaimant(c.parties(), me); // X13
+        ClaimStatus to = ClaimStateMachine.next(c.status(), ClaimAction.SCAN_QR);
+        boolean valid = claims.handoverCode(id)
+                .filter(s -> HandoverCode.verify(code, s.hash(), s.expiresAt(), clock))
+                .isPresent();
+        if (!valid) {
+            throw new ApiException(HttpStatus.CONFLICT, "HANDOVER_CODE_INVALID",
+                    "Mã không đúng hoặc đã hết hạn. Nhờ người nhặt được tạo mã mới.");
+        }
+        tx.executeWithoutResult(s -> {
+            complete(c, to, "qr", null);
+            reputation.handoverByQr(c.finderId(), id);
+        });
+        return view(me, load(id));
+    }
+
+    /** C6b: Finder tự xác nhận đã trả (chủ không quét được); không cộng uy tín để không tự cày điểm. */
+    public ClaimDto manualComplete(Viewer me, UUID id, String reason) {
+        requireLength("reason", reason, 10, 200, "Lý do dài 10–200 ký tự");
+        Claim c = load(id);
+        ClaimAccess.requireFinder(c.parties(), me);
+        ClaimStatus to = ClaimStateMachine.next(c.status(), ClaimAction.MANUAL_COMPLETE);
+        tx.executeWithoutResult(s -> complete(c, to, "manual", reason));
+        return view(me, load(id));
+    }
+
     /**
      * C4b: tin bị đóng hoặc xóa → claim {@code submitted} bị từ chối. Chạy đồng bộ trong transaction của
      * {@code ItemService}, lỗi ở đây thì tin cũng không đổi.
@@ -233,6 +283,27 @@ public class ClaimService {
         if (!claims.changeStatus(c.id(), c.status(), to, rejectReason, cancelReason, clock.instant())) {
             throw ApiException.invalidState("Yêu cầu vừa được thay đổi, vui lòng tải lại.");
         }
+    }
+
+    /**
+     * C6, C6b: claim xong, tin → {@code returned} (I5) cùng tin mất gắn kèm nếu còn mở, các claim chờ khác của tin bị
+     * từ chối, báo hai bên.
+     */
+    private void complete(Claim c, ClaimStatus to, String method, String note) {
+        change(c, to, null, null);
+        Instant now = clock.instant();
+        claims.completeHandover(c.id(), method, note, now);
+        itemService.applyClaimEvent(c.foundItemId(), ItemAction.HANDOVER_DONE);
+        if (c.lostItemId() != null) {
+            itemQuery.find(c.lostItemId())
+                    .filter(lost -> lost.status() == ItemStatus.OPEN && lost.deletedAt() == null)
+                    .ifPresent(lost -> itemService.applyClaimEvent(lost.id(), ItemAction.HANDOVER_DONE));
+        }
+        for (Claim other : claims.rejectSubmitted(c.foundItemId(), "Món đồ đã được trả cho người khác.", now)) {
+            notifications.notify(other.claimantId(), NotificationType.CLAIM_REJECTED, other.id());
+        }
+        notifications.notify(c.claimantId(), NotificationType.HANDOVER_DONE, c.id());
+        notifications.notify(c.finderId(), NotificationType.HANDOVER_DONE, c.id());
     }
 
     /** I4 và hủy mã QR, dùng chung cho C5, C7. */

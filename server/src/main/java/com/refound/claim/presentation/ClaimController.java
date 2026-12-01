@@ -2,6 +2,7 @@ package com.refound.claim.presentation;
 
 import com.refound.claim.application.ClaimDtos.ClaimDto;
 import com.refound.claim.application.ClaimDtos.ClaimSummaryDto;
+import com.refound.claim.application.ClaimDtos.HandoverCodeDto;
 import com.refound.claim.application.ClaimDtos.QuestionDto;
 import com.refound.claim.application.ClaimService;
 import com.refound.claim.domain.ClaimStatus;
@@ -23,7 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Yêu cầu nhận đồ (06 §6.2, FR-CLAIM-01, 02, 06). Quyền kiểm ở {@link ClaimService} bằng {@code ClaimAccess}. */
+/** Yêu cầu nhận đồ và bàn giao (06 §6.2, FR-CLAIM-01, 02, 04, 06). Quyền kiểm ở {@link ClaimService} bằng {@code ClaimAccess}. */
 @RestController
 public class ClaimController {
 
@@ -88,9 +89,27 @@ public class ClaimController {
         return service.dispute(CurrentUser.viewer(auth), id, ItemRules.clean(req.reason()));
     }
 
+    @PostMapping("/api/v1/claims/{id}/handover-code")
+    public HandoverCodeDto handoverCode(JwtAuthenticationToken auth, @PathVariable UUID id) {
+        return service.handoverCode(CurrentUser.viewer(auth), id);
+    }
+
+    @PostMapping("/api/v1/claims/{id}/handover")
+    public ClaimDto handover(JwtAuthenticationToken auth, @PathVariable UUID id, @RequestBody CodeRequest req) {
+        return service.handover(CurrentUser.viewer(auth), id, req.code());
+    }
+
+    @PostMapping("/api/v1/claims/{id}/manual-complete")
+    public ClaimDto manualComplete(JwtAuthenticationToken auth, @PathVariable UUID id,
+            @RequestBody ReasonRequest req) {
+        return service.manualComplete(CurrentUser.viewer(auth), id, ItemRules.clean(req.reason()));
+    }
+
     // --- đọc dữ liệu vào ---
 
     record SubmitRequest(String answer, UUID lostItemId) {}
+
+    record CodeRequest(String code) {}
 
     record ReasonRequest(String reason) {}
 

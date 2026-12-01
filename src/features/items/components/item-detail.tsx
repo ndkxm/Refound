@@ -1,7 +1,7 @@
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon, IconButton, type IconName, useThemeColors } from '@/components/ui';
+import { Button, Icon, IconButton, type IconName, useThemeColors } from '@/components/ui';
 import { formatDateTime, formatRelative } from '@/lib/format-time';
 import type { ItemDetail, ItemOwner } from '@/types/api';
 import { router } from 'expo-router';
@@ -80,6 +80,21 @@ export function ItemDetailView({ item }: { item: ItemDetail }) {
           <MiniMap point={point} type={item.type} radiusM={area} />
 
           {owner && item.type === 'found' ? <SecretCard id={item.id} /> : null}
+
+          {owner && item.status === 'open' ? (
+            <Button
+              title="Xem món có thể khớp"
+              variant="secondary"
+              onPress={() => router.push(`/items/${item.id}/matches`)}
+            />
+          ) : null}
+
+          {!owner && item.type === 'lost' && item.status === 'open' ? (
+            <Button
+              title="Tôi nhặt được món này"
+              onPress={() => router.push(`/items/${item.id}/report`)}
+            />
+          ) : null}
 
           {owner ? <OwnerActions item={item} /> : null}
 

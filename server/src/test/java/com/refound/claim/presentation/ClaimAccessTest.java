@@ -136,6 +136,36 @@ class ClaimAccessTest {
     }
 
     @Test
+    void x12ClaimantCannotMakeCodeOrCompleteForFinder() throws Exception {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        UUID claim = acceptedClaim(a, b);
+        forbidden(call(b, post(claimUrl(claim) + "/handover-code")));
+        forbidden(reason(b, claim, "manual-complete", "Tôi tự xác nhận đã nhận lại"));
+        assertThat(claimStatus(claim)).isEqualTo("accepted");
+        assertThat(jdbc.queryForObject("select code_hash is null from refound.handovers where claim_id = ?",
+                Boolean.class, claim)).isTrue();
+    }
+
+    // --- X13: quét QR ---
+
+    @Test
+    void x13FinderCannotScanOwnCodeAndOutsiderGets404() throws Exception {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        TestUser c = users.c();
+        UUID claim = acceptedClaim(a, b);
+        String code = json.readTree(call(a, post(claimUrl(claim) + "/handover-code")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).get("code").asText();
+
+        forbidden(scan(a, claim, code));
+        notFound(scan(c, claim, code));
+        assertThat(claimStatus(claim)).isEqualTo("accepted");
+
+        scan(b, claim, code).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("completed"));
+    }
+
+    @Test
     void finderCannotWithdrawForClaimant() throws Exception {
         TestUser a = users.a();
         TestUser b = users.b();
@@ -165,6 +195,17 @@ class ClaimAccessTest {
 
     private UUID newClaim(TestUser finder, TestUser claimant) throws Exception {
         return claimId(submit(claimant, items.found(finder).insert(), null));
+    }
+
+    private UUID acceptedClaim(TestUser finder, TestUser claimant) throws Exception {
+        UUID claim = newClaim(finder, claimant);
+        call(finder, post(claimUrl(claim) + "/accept")).andExpect(status().isOk());
+        return claim;
+    }
+
+    private ResultActions scan(TestUser user, UUID claim, String code) throws Exception {
+        return call(user, post(claimUrl(claim) + "/handover").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("code", code))));
     }
 
     private ResultActions submit(TestUser user, UUID item, UUID lostItemId) throws Exception {
