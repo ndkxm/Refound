@@ -68,6 +68,7 @@ export default function RootLayout() {
             <Stack.Screen name="items/[id]/index" />
             <Stack.Screen name="items/[id]/edit" options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen name="items/[id]/matches" />
+            <Stack.Screen name="items/[id]/report" />
             <Stack.Screen name="items/new" options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen name="items/location" />
             <Stack.Screen name="items/[id]/claim" options={{ animation: 'slide_from_bottom' }} />

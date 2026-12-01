@@ -17,6 +17,8 @@ public enum NotificationType {
             "Người gửi đã rút yêu cầu nhận món đồ bạn nhặt được."),
     MATCH_FOUND("match_found", Group.MATCH, "Có món giống đồ bạn mất", "Mở để xem món có thể khớp."),
     HANDOVER_DONE("handover_done", Group.CLAIM, "Đã bàn giao xong", "Món đồ đã được trả lại cho chủ."),
+    FOUND_REPORTED("found_reported", Group.MATCH, "Có người báo nhặt được đồ của bạn",
+            "Mở để xem món họ nhặt được và gửi yêu cầu nhận lại."),
     CLAIM_EXPIRED("claim_expired", Group.CLAIM, "Yêu cầu đã tự hủy",
             "Yêu cầu nhận đồ đã tự hủy vì không có hoạt động trong 7 ngày hoặc tin đã hết hạn."),
     ITEM_EXPIRING("item_expiring", Group.EXPIRY, "Tin sắp hết hạn",
