@@ -1,0 +1,77 @@
+package com.refound.notification.domain;
+
+import com.refound.auth.domain.NotificationPrefs;
+
+/**
+ * Loại thông báo (FR-NOTI-01): mã lưu ở cột {@code type}, nhóm bật/tắt trong {@code notification_prefs} (FR-NOTI-03),
+ * chữ hiện cho người dùng và màn app mở khi chạm. Chữ cố định, không chép nội dung tin hay tên người, để thông báo
+ * hiện trên màn khóa không lộ gì (BR-04). Loại đối chiếu, chat, hết hạn thêm ở P1-02/P1-12, P1-09, P1-14.
+ */
+public enum NotificationType {
+    CLAIM_SUBMITTED("claim_submitted", Group.CLAIM, "Có yêu cầu nhận đồ",
+            "Có người nói món đồ bạn nhặt được là của họ. Mở để xem câu trả lời."),
+    CLAIM_ACCEPTED("claim_accepted", Group.CLAIM, "Yêu cầu được chấp nhận",
+            "Người nhặt được đã xác nhận bạn là chủ. Mở để hẹn nhận lại đồ."),
+    CLAIM_REJECTED("claim_rejected", Group.CLAIM, "Yêu cầu không được chấp nhận", "Mở để xem lý do."),
+    CLAIM_WITHDRAWN("claim_withdrawn", Group.CLAIM, "Yêu cầu đã được rút",
+            "Người gửi đã rút yêu cầu nhận món đồ bạn nhặt được.");
+
+    /** Nhóm bật/tắt, khớp các ô của {@link NotificationPrefs}. */
+    public enum Group {
+        MATCH,
+        CLAIM,
+        CHAT,
+        EXPIRY
+    }
+
+    private final String db;
+    private final Group group;
+    private final String title;
+    private final String body;
+
+    NotificationType(String db, Group group, String title, String body) {
+        this.db = db;
+        this.group = group;
+        this.title = title;
+        this.body = body;
+    }
+
+    public String db() {
+        return db;
+    }
+
+    public String title() {
+        return title;
+    }
+
+    public String body() {
+        return body;
+    }
+
+    /** Màn app mở khi chạm thông báo ({@code payload.screen}). */
+    public String screen() {
+        return switch (group) {
+            case CLAIM, CHAT -> "claim";
+            case MATCH, EXPIRY -> "item";
+        };
+    }
+
+    /** Có gửi push không; hộp thư thì luôn ghi (FR-NOTI-02). */
+    public boolean pushEnabled(NotificationPrefs prefs) {
+        return switch (group) {
+            case MATCH -> prefs.match();
+            case CLAIM -> prefs.claim();
+            case CHAT -> prefs.chat();
+            case EXPIRY -> prefs.expiry();
+        };
+    }
+
+    public static NotificationType fromDb(String db) {
+        for (NotificationType t : values()) {
+            if (t.db.equals(db)) {
+                return t;
+            }
+        }
+        throw new IllegalArgumentException("Loại thông báo không hợp lệ: " + db);
+    }
+}

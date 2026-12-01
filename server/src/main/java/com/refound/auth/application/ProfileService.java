@@ -1,5 +1,6 @@
 package com.refound.auth.application;
 
+import com.refound.auth.domain.NotificationPrefs;
 import com.refound.auth.domain.User;
 import com.refound.auth.infrastructure.UserRepository;
 import com.refound.common.ApiException;
@@ -54,6 +55,17 @@ public class ProfileService {
         storage.upload(path, jpeg, "image/jpeg");
         users.updateAvatarPath(userId, path);
         return me(userId);
+    }
+
+    /** FR-NOTI-03: bật/tắt push từng loại; hộp thư vẫn ghi đủ. */
+    public MeDto changeNotificationPrefs(UUID userId, NotificationPrefs prefs) {
+        users.updateNotificationPrefs(userId, prefs);
+        return me(userId);
+    }
+
+    /** Cho module notification quyết định có push không; không ký URL ảnh như {@link #me}. */
+    public NotificationPrefs notificationPrefs(UUID userId) {
+        return load(userId).notificationPrefs();
     }
 
     public UserPublicDto publicProfile(UUID userId) {
