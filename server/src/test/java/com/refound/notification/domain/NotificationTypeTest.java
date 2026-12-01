@@ -14,10 +14,20 @@ class NotificationTypeTest {
         NotificationPrefs claimOff = new NotificationPrefs(true, false, true, true);
         NotificationPrefs onlyClaim = new NotificationPrefs(false, true, false, false);
         for (NotificationType t : NotificationType.values()) {
-            assertThat(t.pushEnabled(claimOff)).as(t.name()).isFalse();
-            assertThat(t.pushEnabled(onlyClaim)).as(t.name()).isTrue();
-            assertThat(t.screen()).isEqualTo("claim");
+            if (t.name().startsWith("CLAIM_")) {
+                assertThat(t.pushEnabled(claimOff)).as(t.name()).isFalse();
+                assertThat(t.pushEnabled(onlyClaim)).as(t.name()).isTrue();
+                assertThat(t.screen()).isEqualTo("claim");
+            }
         }
+    }
+
+    @Test
+    void matchFoundFollowsMatchSwitchAndOpensItem() {
+        NotificationType t = NotificationType.MATCH_FOUND;
+        assertThat(t.pushEnabled(new NotificationPrefs(false, true, true, true))).isFalse();
+        assertThat(t.pushEnabled(new NotificationPrefs(true, false, false, false))).isTrue();
+        assertThat(t.screen()).isEqualTo("item");
     }
 
     @Test

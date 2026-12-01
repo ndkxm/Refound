@@ -93,3 +93,12 @@ export type SearchResult = {
 
 /** `degraded`: Gemini lỗi, server chỉ lọc theo từ khóa, bỏ điểm ảnh/mô tả. */
 export type SearchResponse = { results: SearchResult[]; degraded: boolean };
+
+/** `GET /items/{id}/matches` (06 §6.2): tin đối ứng có thể khớp, điểm cao trước. */
+export type Match = {
+  matchId: string;
+  otherItem: ItemSummary;
+  score: number;
+  reasons: string[];
+  source: 'auto' | 'finder_report';
+};
