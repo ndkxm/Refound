@@ -496,6 +496,15 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - C6, C6b trong một transaction: claim `completed`, tin found → `returned` (I5), tin lost gắn kèm → `returned` nếu còn `open`, các claim `submitted` khác của tin → `rejected` ("Món đồ đã được trả cho người khác.") kèm thông báo, hai bên nhận thông báo `handover_done`.
 - `moderation/ReputationService.handoverByQr`: +10 cho Finder, ghi `reputation_events` và cộng `users.reputation`. C6b không cộng.
 - Test: `ClaimFlowIT` thêm 3 ca (QR đủ tác dụng phụ, mã sai/cũ/hết hạn, tự xác nhận); `ClaimAccessTest` thêm X12 (claimant tạo mã, tự xác nhận → 403) và X13 (Finder tự quét → 403, người ngoài quét mã đúng → 404).
+### P1-12
+
+- Nhánh tách từ `feature/p1-02-doi-chieu`: gộp P1-02 trước.
+- `POST /items/{lostId}/found-reports {foundItemId}` → 201 `{matchId}`. Chấm cặp bằng `MatchScorer` không qua lọc cứng, ghi `match_candidates` với `source='finder_report'` bất kể điểm; không cần vector (Gemini hỏng vẫn chạy, kịch bản dự phòng 09). Cặp đã bị ẩn thì hiện lại.
+- Quyền: tin `foundItemId` của người khác → 403 (X8); tin mất của chính mình → 403; tin mất không thấy được hoặc hai người chặn nhau → 404; một trong hai tin không `open` → 409.
+- Thông báo `found_reported` (nhóm MATCH) cho chủ tin mất, chỉ lần đầu Finder báo cặp đó; báo lại trả cùng `matchId`.
+- Chấm lại tự động (P1-02) không hạ `finder_report` về `auto` và không xóa cặp này.
+- App: nút "Tôi nhặt được món này" ở chi tiết tin mất của người khác → `src/app/items/[id]/report.tsx` chọn tin nhặt được đang mở của mình (hoặc đăng tin mới). `ItemRow` thêm `onPress` tùy chọn.
+- Test: `MatchIT` thêm 3 ca (báo không cần điểm, báo một lần; X8; tin của mình và chặn nhau).
 
 ## Nhật ký
 
