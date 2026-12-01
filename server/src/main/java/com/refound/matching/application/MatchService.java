@@ -3,12 +3,7 @@ package com.refound.matching.application;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.refound.common.ApiException;
-import com.refound.common.ApiException.FieldError;
 import com.refound.common.Viewer;
-import com.refound.item.domain.Item;
-import com.refound.item.domain.ItemAccess;
-import com.refound.item.domain.ItemStatus;
-import com.refound.item.domain.ItemType;
 import com.refound.item.application.ItemDtos.ItemSummaryDto;
 import com.refound.item.application.ItemQueryService;
 import com.refound.matching.domain.MatchReasons;
@@ -85,42 +80,6 @@ public class MatchService {
                 }
             }
             repo.deleteStaleAuto(itemId, kept);
-        });
-    }
-
-    /**
-     * FR-MATCH-06: Finder gắn tin {@code found} của mình vào tin {@code lost} của người khác. Ghi cặp bất kể điểm
-     * (không cần AI: chưa có vector thì điểm ảnh bằng 0), báo chủ tin mất lần đầu. Chủ vẫn phải gửi claim (BR-14).
-     */
-    public UUID report(Viewer me, UUID lostId, UUID foundId) {
-        Item lost = items.find(lostId).filter(i -> i.type() == ItemType.LOST)
-                .orElseThrow(() -> ApiException.notFound("Không tìm thấy tin."));
-        ItemAccess.requireView(lost.facts(), me);
-        if (repo.blockedEitherWay(me.id(), lost.authorId())) {
-            throw ApiException.notFound("Không tìm thấy tin."); // 03 §3.5
-        }
-        Item found = items.find(foundId).filter(i -> i.deletedAt() == null)
-                .orElseThrow(() -> ApiException.validation(
-                        List.of(new FieldError("foundItemId", "Không tìm thấy tin nhặt được này"))));
-        if (!me.is(found.authorId())) {
-            throw ApiException.forbidden("Chỉ gắn được tin nhặt được của chính bạn."); // X8
-        }
-        if (me.is(lost.authorId())) {
-            throw ApiException.forbidden("Đây là tin của chính bạn.");
-        }
-        if (found.type() != ItemType.FOUND || found.status() != ItemStatus.OPEN || lost.status() != ItemStatus.OPEN) {
-            throw ApiException.invalidState("Một trong hai tin không còn mở.");
-        }
-        Pair p = repo.pair(lostId, foundId, embeddings.model()).orElseThrow();
-        Input in = input(p);
-        Score score = MatchScorer.score(in, weights);
-        return tx.execute(s -> {
-            MatchRepository.Reported r = repo.upsertReport(lostId, foundId, round(score.total()),
-                    write(score.components(), in), clock.instant());
-            if (!"finder_report".equals(r.previousSource())) {
-                notifications.notify(lost.authorId(), NotificationType.FOUND_REPORTED, lostId);
-            }
-            return r.matchId();
         });
     }
 

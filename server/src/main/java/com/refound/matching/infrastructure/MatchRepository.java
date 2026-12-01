@@ -58,46 +58,8 @@ public class MatchRepository {
                 """, MatchRepository::mapPair, model, itemId, itemId, SearchRepository.MAX_DISTANCE_M);
     }
 
-    /** Một cặp cụ thể, không lọc cứng (báo khớp chủ động, FR-MATCH-06); service đã kiểm trạng thái hai tin. */
-    public Optional<Pair> pair(UUID lostId, UUID foundId, String model) {
-        return jdbc.query(PAIR_SELECT + " where l.id = ? and f.id = ?", MatchRepository::mapPair, model, lostId,
-                foundId).stream().findFirst();
-    }
-
     /**
-     * FR-MATCH-06: ghi cặp {@code finder_report} bất kể ngưỡng; cặp đã có (kể cả đã bị ẩn) thì chuyển sang
-     * {@code finder_report}, {@code active}.
-     *
-     * @return id ứng viên và nguồn trước đó (null nếu cặp mới), để chỉ báo chủ tin mất lần đầu Finder báo
-     */
-    public Reported upsertReport(UUID lostId, UUID foundId, double score, String components, Instant now) {
-        String before = jdbc.query("""
-                select source from refound.match_candidates where lost_item_id = ? and found_item_id = ? for update
-                """, (rs, i) -> rs.getString(1), lostId, foundId).stream().findFirst().orElse(null);
-        UUID id = jdbc.queryForObject("""
-                insert into refound.match_candidates (lost_item_id, found_item_id, score, components, source,
-                  notified_at)
-                values (?, ?, ?, cast(? as jsonb), 'finder_report', ?)
-                on conflict (lost_item_id, found_item_id) do update
-                  set score = excluded.score, components = excluded.components, source = 'finder_report',
-                      status = 'active', notified_at = coalesce(refound.match_candidates.notified_at, excluded.notified_at)
-                returning id
-                """, UUID.class, lostId, foundId, score, components, utc(now));
-        return new Reported(id, before);
-    }
-
-    public record Reported(UUID matchId, String previousSource) {}
-
-    /** Hai người có chặn nhau không, chiều nào cũng tính (03 §3.5). */
-    public boolean blockedEitherWay(UUID a, UUID b) {
-        return Boolean.TRUE.equals(jdbc.queryForObject("""
-                select exists (select 1 from refound.user_blocks
-                               where (blocker_id = ? and blocked_id = ?) or (blocker_id = ? and blocked_id = ?))
-                """, Boolean.class, a, b, b, a));
-    }
-
-    /**
-     * Ghi/cập nhật điểm; dòng đã {@code dismissed} giữ nguyên trạng thái, nguồn {@code finder_report} giữ nguyên.
+     * Ghi/cập nhật điểm; dòng đã {@code dismissed} giữ nguyên trạng thái.
      *
      * @param components JSON {@code {v, d, t, c, distanceM, radiusM, deltaHours}}
      */
@@ -107,7 +69,8 @@ public class MatchRepository {
                 values (?, ?, ?, cast(? as jsonb))
                 on conflict (lost_item_id, found_item_id) do update
                   set score = excluded.score, components = excluded.components
-                """, lostId, foundId, score, components);    }
+                """, lostId, foundId, score, components);
+    }
 
     /**
      * Ứng viên {@code auto} còn {@code active} của tin mà lượt chấm mới không còn qua ngưỡng. Chỉ xóa khi tin bên kia đã

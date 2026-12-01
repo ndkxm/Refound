@@ -27,13 +27,10 @@ type Props = {
   /** Vị trí người xem, để hiện "cách 350 m". */
   from?: GeoPoint | null;
   showStatus?: boolean;
-  /** Mặc định mở chi tiết tin; truyền vào khi dòng dùng để chọn tin. */
-  onPress?: () => void;
-  pressHint?: string;
 };
 
 /** Một dòng tin trong danh sách: ảnh, nhãn loại, danh mục, mô tả hai dòng, lúc nào, cách bao xa. */
-export function ItemRow({ item, from, showStatus, onPress, pressHint }: Props) {
+export function ItemRow({ item, from, showStatus }: Props) {
   const theme = useThemeColors();
   const categoryName = useCategoryName();
   const when = formatRelative(item.happenedAt);
@@ -44,8 +41,8 @@ export function ItemRow({ item, from, showStatus, onPress, pressHint }: Props) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${item.type === 'found' ? 'Nhặt được' : 'Bị mất'}: ${name}. ${item.description}. ${when}${distance ? `, cách ${distance}` : ''}`}
-      accessibilityHint={pressHint ?? 'Mở chi tiết tin'}
-      onPress={onPress ?? (() => router.push({ pathname: '/items/[id]', params: { id: item.id } }))}
+      accessibilityHint="Mở chi tiết tin"
+      onPress={() => router.push({ pathname: '/items/[id]', params: { id: item.id } })}
       className="flex-row gap-3.5 rounded-2xl border border-stone-200 bg-white p-3 active:bg-stone-100 dark:border-stone-800 dark:bg-stone-900 dark:active:bg-stone-800"
     >
       <ItemThumb url={item.thumbUrl} type={item.type} sensitive={item.sensitive} size={76} />

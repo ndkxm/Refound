@@ -181,66 +181,7 @@ class MatchIT {
         assertThat(score(q)).isNull();
     }
 
-    // --- FR-MATCH-06, X8 ---
-
-    /** Không cần vector (Gemini hỏng vẫn chạy, 09 kịch bản dự phòng); báo chủ tin mất một lần. */
-    @Test
-    void finderReportIsStoredRegardlessOfScoreAndNotifiesOnce() throws Exception {
-        TestUser a = users.a();
-        TestUser b = users.b();
-        UUID lost = items.lost(a).insert();
-        UUID found = items.found(b).category("phone").insert(); // chỗ khác, danh mục khác: điểm thấp
-
-        String first = report(b, lost, found).andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
-        String again = report(b, lost, found).andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
-
-        assertThat(again).isEqualTo(first);
-        assertThat(notifications(a, "found_reported")).isEqualTo(1);
-        call(a, get("/api/v1/items/" + lost + "/matches"))
-                .andExpect(jsonPath("$[0].otherItem.id").value(found.toString()))
-                .andExpect(jsonPath("$[0].source").value("finder_report"));
-    }
-
-    @Test
-    void x8CannotAttachSomeoneElsesFoundItem() throws Exception {
-        TestUser a = users.a();
-        TestUser b = users.b();
-        UUID lost = items.lost(a).insert();
-        UUID foundOfC = items.found(users.c()).insert();
-
-        report(b, lost, foundOfC).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("FORBIDDEN"));
-        assertThat(notifications(a, "found_reported")).isZero();
-        assertThat(jdbc.queryForObject("select count(*) from refound.match_candidates where lost_item_id = ?",
-                Integer.class, lost)).isZero();
-    }
-
-    @Test
-    void reportOnBlockedOrOwnLostItemIsRefused() throws Exception {
-        TestUser a = users.a();
-        TestUser b = users.b();
-        UUID lost = items.lost(a).insert();
-        UUID found = items.found(b).insert();
-        report(a, lost, items.found(a).insert()).andExpect(status().isForbidden());
-
-        jdbc.update("insert into refound.user_blocks (blocker_id, blocked_id) values (?, ?)", a.id(), b.id());
-        report(b, lost, found).andExpect(status().isNotFound());
-        assertThat(notifications(a, "found_reported")).isZero();
-    }
-
     // --- tiện ích ---
-
-    private ResultActions report(TestUser user, UUID lost, UUID found) throws Exception {
-        return call(user, post("/api/v1/items/" + lost + "/found-reports")
-                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
-                .content("{\"foundItemId\":\"" + found + "\"}"));
-    }
-
-    private int notifications(TestUser user, String type) {
-        return jdbc.queryForObject("select count(*) from refound.notifications where user_id = ? and type = ?",
-                Integer.class, user.id(), type);
-    }
 
     record Pair(UUID lost, UUID found) {}
 

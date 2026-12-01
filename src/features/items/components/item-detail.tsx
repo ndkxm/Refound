@@ -89,13 +89,6 @@ export function ItemDetailView({ item }: { item: ItemDetail }) {
             />
           ) : null}
 
-          {!owner && item.type === 'lost' && item.status === 'open' ? (
-            <Button
-              title="Tôi nhặt được món này"
-              onPress={() => router.push(`/items/${item.id}/report`)}
-            />
-          ) : null}
-
           {owner ? <OwnerActions item={item} /> : null}
 
           {owner ? (
