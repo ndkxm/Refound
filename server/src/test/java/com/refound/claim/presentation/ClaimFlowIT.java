@@ -57,6 +57,24 @@ class ClaimFlowIT {
     @Autowired
     ClaimService service;
 
+    /** FR-ITEM-07: ảnh thẻ chỉ hiện cho chủ sau khi người nhặt chấp nhận; trước đó và với tin, không có ảnh. */
+    @Test
+    void sensitiveImagesOnlyAfterAccept() throws Exception {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        UUID item = items.found(a).category("student_card").images(2).insert();
+
+        UUID claim = submit(b, item, "MSSV 2152");
+        call(b, get("/api/v1/claims/" + claim)).andExpect(jsonPath("$.images").doesNotExist())
+                .andExpect(jsonPath("$.item.thumbUrl").doesNotExist());
+
+        call(a, post("/api/v1/claims/" + claim + "/accept")).andExpect(status().isOk());
+        call(b, get("/api/v1/claims/" + claim)).andExpect(jsonPath("$.images.length()").value(2))
+                .andExpect(jsonPath("$.item.thumbUrl").doesNotExist()); // dòng tóm tắt vẫn theo luật công khai
+        call(b, get("/api/v1/items/" + item)).andExpect(jsonPath("$.images.length()").value(0));
+        call(users.c(), get("/api/v1/items/" + item)).andExpect(jsonPath("$.images.length()").value(0));
+    }
+
     @Test
     void submitThenAcceptMovesItemToClaimedAndRevealsExactLocation() throws Exception {
         TestUser a = users.a();

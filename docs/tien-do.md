@@ -478,6 +478,15 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - `blockedEitherWay` đọc thẳng bảng `user_blocks` (shortcut, chuyển sang service khi làm R03).
 - **Chạy test trên máy dùng Docker Kiri** (engine báo phiên bản 0.2.0): đặt `TESTCONTAINERS_RYUK_DISABLED=true` và `TESTCONTAINERS_CHECKS_DISABLE=true` trước `./mvnw verify`. Docker Desktop thì không cần. Đặt biến trong PowerShell (`$env:...`) rồi chạy `.\mvnw.cmd verify`; đặt kiểu `VAR=true ./mvnw` trong Git Bash thì Testcontainers không nhận.
 
+### P1-11
+
+- Phần lớn đã làm ở các việc trước, P1-11 rà lại và thêm test cho đường còn thiếu:
+  - Không ký URL ảnh nhạy cảm cho người không có quyền: `ItemViews` (chi tiết, danh sách, tìm kiếm, món có thể khớp, dòng tóm tắt trong claim) dùng `ItemAccess.imagesVisible`; test X5 (`ItemAccessTest`), `ItemListIT.sensitiveItemsHaveNoThumbInList`, `SearchIT.sensitiveResultHasNoThumb`.
+  - Claimant chỉ thấy ảnh nhạy cảm qua `ClaimDto.images` khi claim `accepted`/`completed` (03 §3.2); `GET /items/{id}` vẫn không có ảnh. Test mới `ClaimFlowIT.sensitiveImagesOnlyAfterAccept`.
+  - Job embedding không gửi ảnh nhạy cảm cho Groq/Gemini: `EmbeddingJobIT.sensitiveItemSendsNoImagesToAnyAi` (P0-10). Đổi sang danh mục nhạy cảm thì xóa `ai_caption` (P0-06).
+  - Tin `lost` nhạy cảm không kèm ảnh: `ItemRules` (P0-05), sửa sang danh mục nhạy cảm khi có ảnh → 400.
+- Admin vẫn xem được ảnh nhạy cảm (đúng ma trận 03, để kiểm duyệt).
+
 ## Nhật ký
 
 | Ngày       | Ai           | Việc                                                                                                                                                                                                                              |
