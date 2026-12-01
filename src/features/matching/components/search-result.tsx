@@ -8,8 +8,14 @@ import { scoreLabel, type ScoreTone } from '../utils/score-label';
 
 const bars: Record<ScoreTone, number> = { strong: 3, maybe: 2, weak: 1 };
 
-/** Một kết quả tìm kiếm: mức khớp (chữ + vạch), lý do khớp, rồi dòng tin như ở Khám phá. */
-export function SearchResult({ result, from }: { result: Result; from?: GeoPoint | null }) {
+/** Một kết quả tìm kiếm hoặc món có thể khớp: mức khớp (chữ + vạch), lý do khớp, rồi dòng tin như ở Khám phá. */
+export function SearchResult({
+  result,
+  from,
+}: {
+  result: Pick<Result, 'item' | 'score' | 'reasons'>;
+  from?: GeoPoint | null;
+}) {
   const label = scoreLabel(result.score);
   const filled = bars[label.tone];
   return (
