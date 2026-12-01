@@ -31,6 +31,14 @@ class NotificationTypeTest {
     }
 
     @Test
+    void matchFoundFollowsMatchSwitchAndOpensItem() {
+        NotificationType t = NotificationType.MATCH_FOUND;
+        assertThat(t.pushEnabled(new NotificationPrefs(false, true, true, true))).isFalse();
+        assertThat(t.pushEnabled(new NotificationPrefs(true, false, false, false))).isTrue();
+        assertThat(t.screen()).isEqualTo("item");
+    }
+
+    @Test
     void dbCodesRoundTripAndAreUnique() {
         for (NotificationType t : NotificationType.values()) {
             assertThat(NotificationType.fromDb(t.db())).isEqualTo(t);

@@ -154,3 +154,12 @@ export type NotificationPage = {
 };
 
 export type NotificationPrefs = Me['notificationPrefs'];
+
+/** `GET /items/{id}/matches` (06 §6.2): tin đối ứng có thể khớp, điểm cao trước. */
+export type Match = {
+  matchId: string;
+  otherItem: ItemSummary;
+  score: number;
+  reasons: string[];
+  source: 'auto' | 'finder_report';
+};
