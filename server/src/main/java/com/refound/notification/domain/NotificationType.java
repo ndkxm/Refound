@@ -15,7 +15,8 @@ public enum NotificationType {
     CLAIM_REJECTED("claim_rejected", Group.CLAIM, "Yêu cầu không được chấp nhận", "Mở để xem lý do."),
     CLAIM_WITHDRAWN("claim_withdrawn", Group.CLAIM, "Yêu cầu đã được rút",
             "Người gửi đã rút yêu cầu nhận món đồ bạn nhặt được."),
-    HANDOVER_DONE("handover_done", Group.CLAIM, "Đã bàn giao xong", "Món đồ đã được trả lại cho chủ.");
+    HANDOVER_DONE("handover_done", Group.CLAIM, "Đã bàn giao xong", "Món đồ đã được trả lại cho chủ."),
+    CHAT_MESSAGE("chat_message", Group.CHAT, "Tin nhắn mới", "Bạn có tin nhắn mới về món đồ đang hẹn trả.");
 
     /** Nhóm bật/tắt, khớp các ô của {@link NotificationPrefs}. */
     public enum Group {

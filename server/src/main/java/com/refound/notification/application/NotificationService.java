@@ -71,6 +71,13 @@ public class NotificationService {
         events.publishEvent(new Created(id, userId, type, targetId));
     }
 
+    /** Như {@link #notify} nhưng bỏ qua nếu người nhận còn một thông báo chưa đọc cùng loại cho cùng đối tượng. */
+    public void notifyOnce(UUID userId, NotificationType type, UUID targetId) {
+        if (!notifications.hasUnread(userId, type, targetId)) {
+            notify(userId, type, targetId);
+        }
+    }
+
     @TransactionalEventListener // AFTER_COMMIT
     public void push(Created n) {
         ws.send(n.userId(), Map.of("type", "notification.created", "notificationId", n.id()));

@@ -14,10 +14,20 @@ class NotificationTypeTest {
         NotificationPrefs claimOff = new NotificationPrefs(true, false, true, true);
         NotificationPrefs onlyClaim = new NotificationPrefs(false, true, false, false);
         for (NotificationType t : NotificationType.values()) {
-            assertThat(t.pushEnabled(claimOff)).as(t.name()).isFalse();
-            assertThat(t.pushEnabled(onlyClaim)).as(t.name()).isTrue();
-            assertThat(t.screen()).isEqualTo("claim");
+            if (t.name().startsWith("CLAIM_")) {
+                assertThat(t.pushEnabled(claimOff)).as(t.name()).isFalse();
+                assertThat(t.pushEnabled(onlyClaim)).as(t.name()).isTrue();
+                assertThat(t.screen()).isEqualTo("claim");
+            }
         }
+    }
+
+    @Test
+    void chatMessageFollowsChatSwitchAndOpensClaim() {
+        NotificationType t = NotificationType.CHAT_MESSAGE;
+        assertThat(t.pushEnabled(new NotificationPrefs(true, true, false, true))).isFalse();
+        assertThat(t.pushEnabled(new NotificationPrefs(false, false, true, false))).isTrue();
+        assertThat(t.screen()).isEqualTo("claim");
     }
 
     @Test

@@ -67,6 +67,7 @@ export default function RootLayout() {
             <Stack.Screen name="items/[id]/edit" options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen name="items/new" options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen name="items/location" />
+            <Stack.Screen name="claims/[id]/chat" />
           </Stack.Protected>
           <Stack.Protected guard={signedIn && needsProfile}>
             <Stack.Screen name="(auth)/profile-setup" />
