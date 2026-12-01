@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.refound.claim.application.ClaimService;
+import com.refound.moderation.application.ModerationService;
 import com.refound.support.IntegrationTest;
 import com.refound.support.TestItems;
 import com.refound.support.TestUsers;
@@ -33,6 +34,9 @@ class ExpiryIT {
 
     @Autowired
     ClaimService claims;
+
+    @Autowired
+    ModerationService moderation;
 
     @Autowired
     TestUsers users;
@@ -109,6 +113,29 @@ class ExpiryIT {
         assertThat(notifications(a, "claim_expired", claim)).isEqualTo(1);
         assertThat(notifications(b, "claim_expired", claim)).isEqualTo(1);
         assertThat(claimStatus(chatty)).isEqualTo("accepted"); // có tin nhắn 2 ngày trước
+    }
+
+    @Test
+    void itemBackToOpenAfterLongPauseDoesNotExpireAtOnce() throws Exception {
+        TestUser a = users.a();
+        UUID released = testItems.found(a).insert();
+        UUID claim = submit(users.b(), released);
+        call(a, "/api/v1/claims/" + claim + "/accept");
+        idleSince(released, 40);
+        mvc.perform(post("/api/v1/claims/" + claim + "/cancel").header("Authorization", a.bearer())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Không đến\"}"))
+                .andExpect(status().isOk());
+
+        UUID restored = testItems.found(a).insert();
+        jdbc.update("update refound.items set status = 'under_review' where id = ?", restored);
+        idleSince(restored, 40);
+        moderation.restore(restored);
+
+        items.expire(now);
+
+        // tin vừa mở lại được tính là có hoạt động: còn đủ 30 ngày và được báo trước khi hết hạn
+        assertThat(itemStatus(released)).isEqualTo("open");
+        assertThat(itemStatus(restored)).isEqualTo("open");
     }
 
     // --- tiện ích ---

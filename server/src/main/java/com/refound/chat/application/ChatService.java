@@ -11,6 +11,7 @@ import com.refound.common.ApiException;
 import com.refound.common.ApiException.FieldError;
 import com.refound.common.Viewer;
 import com.refound.common.WsEventPublisher;
+import com.refound.item.application.ItemService;
 import com.refound.notification.application.NotificationService;
 import com.refound.notification.domain.NotificationType;
 import java.time.Clock;
@@ -37,13 +38,15 @@ public class ChatService {
 
     private final ChatRepository messages;
     private final ClaimService claims;
+    private final ItemService items;
     private final NotificationService notifications;
     private final WsEventPublisher ws;
     private final TransactionTemplate tx;
     private final Clock clock;
 
-    public ChatService(ChatRepository messages, ClaimService claims, NotificationService notifications,
-            WsEventPublisher ws, TransactionTemplate tx, Clock clock) {
+    public ChatService(ChatRepository messages, ClaimService claims, ItemService items,
+            NotificationService notifications, WsEventPublisher ws, TransactionTemplate tx, Clock clock) {
+        this.items = items;
         this.messages = messages;
         this.claims = claims;
         this.notifications = notifications;
@@ -75,6 +78,7 @@ public class ChatService {
         Message m = tx.execute(s -> {
             Message saved = messages.insert(claimId, me.id(), body, clock.instant())
                     .orElseThrow(ChatService::chatClosed);
+            items.touchActivity(c.foundItemId()); // 05 §5.1: tin nhắn là hoạt động, claim hủy thì tin không hết hạn ngay
             notifications.notifyOnce(other, NotificationType.CHAT_MESSAGE, claimId);
             Map<String, Object> event = Map.of("type", "message.created", "claimId", claimId.toString(),
                     "messageId", saved.id());

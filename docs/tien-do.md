@@ -504,7 +504,8 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - Gửi xong: sự kiện `message.created` cho hai bên sau commit; bên kia nhận thông báo `chat_message` (nhóm CHAT) **chỉ khi chưa có thông báo chat chưa đọc cho claim đó** (`NotificationService.notifyOnce`), để hộp thư không ngập.
 - App: `src/features/claims/` (`claims-api.ts`, `use-claims.ts` với `claimKeys`, `use-chat.ts`, `chat-thread.tsx`), màn `src/app/claims/[id]/chat.tsx`. Tin tải lại theo sự kiện WebSocket, dự phòng tải lại mỗi 15 s khi đang mở màn. Icon `send` thêm vào `Icon`.
 - Chưa có nút mở chat từ chi tiết claim: màn chi tiết claim làm ở P1-07.
-- Test: `ChatIT` 2 ca, `ChatAccessTest` 2 ca (X14 người ngoài và admin; X15 trước khi chấp nhận và sau khi xong).
+- Mỗi tin nhắn đặt lại `last_activity_at` của tin nhặt được (05 §5.1), để claim hủy sau thời gian dài chat thì tin không hết hạn ngay mà không được báo.
+- Test: `ChatIT` 3 ca, `ChatAccessTest` 2 ca (X14 người ngoài và admin; X15 trước khi chấp nhận và sau khi xong).
 
 ### P1-07
 
@@ -514,6 +515,7 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - Hành động cần lý do (từ chối, hủy, tranh chấp, tự xác nhận) nhập ngay trong màn vì `Alert.prompt` chỉ có trên iOS. Hủy có ô "Báo người kia vi phạm".
 - Hàm thuần có test: `claim-actions.ts` (vai trò + trạng thái → nút, bản sao chỉ để hiển thị của bảng 5.2), `parse-handover-qr.ts`.
 - Màn QR của người nhặt tải lại claim mỗi 3 s (ngoài sự kiện WebSocket) để chuyển sang "Đã trả đồ xong" khi chủ quét.
+- Claim không còn `accepted` (bị hủy, tranh chấp) thì màn QR báo "Không thể bàn giao" thay vì giữ mã cũ. Mã vừa bị server từ chối thì màn quét bỏ qua khi camera đọc lại đúng mã đó, tránh gọi server liên tục.
 - `ItemRow` thêm `onPress` tùy chọn (giống nhánh P1-12, cùng một thay đổi).
 - Chưa làm: gửi claim kèm `lostItemId` từ app (server đã nhận); khi có thì tin mất cũng chuyển `returned` lúc bàn giao.
 - Lưu ý typecheck: `.expo/types/router.d.ts` sinh ở máy (không commit). Route mới mà file cũ thì `tsc` báo lỗi đường dẫn; chạy `npx expo start` một lần để sinh lại.
@@ -536,7 +538,8 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - I8: tin `open` có `last_activity_at` cũ hơn 30 ngày → `expired`, báo tác giả `item_expired`; phát `ItemWithdrawn(EXPIRED)` nên claim `submitted` của tin → `cancelled` (C4b, khác với đóng/xóa/gỡ là `rejected`), báo người gửi `claim_expired`.
 - I8a: còn ≤ 3 ngày (không hoạt động 27 ngày) và chưa báo → đặt `expiry_warned_at`, báo `item_expiring` một lần. Có hoạt động thì `touchActivity` xóa `expiry_warned_at`, nên lần im lặng sau được báo lại.
 - C9: claim `submitted`/`accepted` có `updated_at` cũ hơn 7 ngày và không có tin nhắn trong 7 ngày → `cancelled` ("Tự hủy sau 7 ngày không có hoạt động."); claim đã chấp nhận thì tin về `open` (I4), xóa mã QR. Báo hai bên `claim_expired`, gửi `claim.updated` qua WebSocket.
-- Test `ExpiryIT` 3 ca: truyền thẳng "bây giờ" vào job và lùi mốc hoạt động bằng SQL, thay cho `Clock` giả (dựng `Clock` giả phải có context Spring riêng, tốn thêm một container).
+- Tin về `open` vì claim nhả tin (I4) hoặc admin khôi phục (I11) được đặt lại `last_activity_at`: nếu không, tin claimed hay chờ duyệt quá 30 ngày sẽ hết hạn ngay lượt job sau mà không được báo trước. Tài liệu 05 không ghi điểm này.
+- Test `ExpiryIT` 4 ca: truyền thẳng "bây giờ" vào job và lùi mốc hoạt động bằng SQL, thay cho `Clock` giả (dựng `Clock` giả phải có context Spring riêng, tốn thêm một container).
 
 ### P1-04
 
