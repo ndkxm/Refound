@@ -68,7 +68,8 @@ class NotificationIT {
 
         assertThat(push.to(token)).singleElement().satisfies(p -> {
             assertThat(p.title()).isEqualTo("Yêu cầu được chấp nhận");
-            assertThat(p.data()).containsEntry("screen", "claim").containsEntry("id", claim.toString());
+            assertThat(p.data()).containsEntry("screen", "claim").containsEntry("id", claim.toString())
+                    .containsEntry("type", "claim_accepted");
         });
         call(a, get("/api/v1/notifications")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.unreadCount").value(1))

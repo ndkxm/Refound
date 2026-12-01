@@ -73,6 +73,11 @@ export default function Profile() {
         </View>
       </View>
       <Button title="Yêu cầu nhận đồ" variant="secondary" onPress={() => router.push('/claims')} />
+      <Button
+        title="Cài đặt thông báo"
+        variant="secondary"
+        onPress={() => router.push('/settings/notifications')}
+      />
       {user?.role === 'admin' ? (
         <Button title="Quản trị" variant="secondary" onPress={() => router.push('/admin')} />
       ) : null}

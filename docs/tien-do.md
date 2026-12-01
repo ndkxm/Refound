@@ -552,6 +552,16 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - Tin về `open` vì claim nhả tin (I4) hoặc admin khôi phục (I11) được đặt lại `last_activity_at`: nếu không, tin claimed hay chờ duyệt quá 30 ngày sẽ hết hạn ngay lượt job sau mà không được báo trước. Tài liệu 05 không ghi điểm này.
 - Test `ExpiryIT` 4 ca: truyền thẳng "bây giờ" vào job và lùi mốc hoạt động bằng SQL, thay cho `Clock` giả (dựng `Clock` giả phải có context Spring riêng, tốn thêm một container).
 
+### P1-04
+
+- Nhánh tách từ `feature/p1-14-het-han` (cuối chuỗi P1-06 → P1-08 → P1-09 → P1-07 → P1-10 → P1-14): gộp sau cùng. Chạm thông báo đối chiếu mở `/items/{id}/matches` của P1-02, nên cần cả nhánh P1-02.
+- `src/features/notifications/hooks/use-push.ts`: sau khi đăng nhập (và đặt tên xong) xin quyền, tạo kênh Android `default`, lấy Expo push token bằng `projectId` trong `app.config.ts`, gửi `PUT /me/push-token`. Máy ảo bỏ qua. Không cho quyền thì vẫn còn hộp thư.
+- App đang mở: không hiện banner, chỉ tải lại hộp thư (`setNotificationHandler`, ADR-08). Chạm thông báo (kể cả lúc app đóng, `useLastNotificationResponse`): đánh dấu đã đọc và mở màn theo `notification-route.ts` (claim → `/claims/{id}`; `match_found`, `found_reported` → `/items/{id}/matches`; tin khác → `/items/{id}`; dữ liệu lạ → hộp thư).
+- Server thêm `type` vào `data` của push (cần để chọn màn).
+- Đăng xuất gọi `unregisterPush` trước khi xóa JWT (`DELETE /me/push-token`), để máy này thôi nhận push của tài khoản cũ.
+- Tab mới "Thông báo" (`src/app/(tabs)/inbox.tsx`) có số chưa đọc trên tab, "Đã đọc hết", cuộn tải thêm. Màn `src/app/settings/notifications.tsx` bật/tắt bốn nhóm (`PUT /me/notification-prefs`), lối vào ở tab "Của tôi".
+- Test: `notification-route.test.ts`. Chưa thử push thật (cần `google-services.json` và development build có FCM).
+
 ## Nhật ký
 
 | Ngày       | Ai           | Việc                                                                                                                                                                                                                              |
