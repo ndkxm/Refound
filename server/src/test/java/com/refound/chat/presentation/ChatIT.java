@@ -81,6 +81,24 @@ class ChatIT {
         send(a, claim, "x".repeat(1000)).andExpect(status().isCreated());
     }
 
+    @Test
+    void messageCountsAsItemActivity() throws Exception {
+        TestUser a = users.a();
+        String claim = acceptedClaim(a, users.b());
+        jdbc.update("""
+                update refound.items set last_activity_at = now() - interval '20 days', expiry_warned_at = now()
+                where id = (select found_item_id from refound.claims where id = ?::uuid)
+                """, claim);
+
+        send(a, claim, "Mai mình mang tới").andExpect(status().isCreated());
+
+        Boolean fresh = jdbc.queryForObject("""
+                select i.last_activity_at > now() - interval '1 minute' and i.expiry_warned_at is null
+                from refound.items i join refound.claims c on c.found_item_id = i.id where c.id = ?::uuid
+                """, Boolean.class, claim);
+        assertThat(fresh).isTrue(); // 05 §5.1: tin nhắn trong claim là hoạt động của tin
+    }
+
     // --- tiện ích ---
 
     private String acceptedClaim(TestUser finder, TestUser owner) throws Exception {
