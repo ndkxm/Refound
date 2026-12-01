@@ -45,4 +45,7 @@ public final class ClaimDtos {
             OffsetDateTime updatedAt) {}
 
     public record QuestionDto(String question) {}
+
+    /** C5b: app vẽ QR từ chuỗi {@code refound:handover:{claimId}:{code}} (06). */
+    public record HandoverCodeDto(String code, OffsetDateTime expiresAt) {}
 }

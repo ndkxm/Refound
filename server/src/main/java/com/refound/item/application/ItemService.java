@@ -204,11 +204,13 @@ public class ItemService {
     }
 
     /**
-     * I3, I4: tin đổi trạng thái theo claim (C2 chấp nhận → {@code claimed}; C5, C7 → về {@code open}). Gọi từ
-     * {@code ClaimService} trong transaction của nó, nên tin đổi thất bại thì claim cũng không đổi.
+     * I3, I4, I5: tin đổi trạng thái theo claim (C2 chấp nhận → {@code claimed}; C5, C7 → về {@code open}; C6, C6b →
+     * {@code returned}). Gọi từ {@code ClaimService} trong transaction của nó, nên tin đổi thất bại thì claim cũng
+     * không đổi.
      */
     public void applyClaimEvent(UUID id, ItemAction action) {
-        if (action != ItemAction.CLAIM_ACCEPTED && action != ItemAction.CLAIM_RELEASED) {
+        if (action != ItemAction.CLAIM_ACCEPTED && action != ItemAction.CLAIM_RELEASED
+                && action != ItemAction.HANDOVER_DONE) {
             throw new IllegalArgumentException("Không phải sự kiện claim: " + action);
         }
         Item item = load(id);

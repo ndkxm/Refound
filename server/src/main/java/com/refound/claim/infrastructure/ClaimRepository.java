@@ -129,7 +129,10 @@ public class ClaimRepository {
                 """, to.db(), utc(now), rejectReason, cancelReason, id, from.db()) == 1;
     }
 
-    /** C4b: mọi claim {@code submitted} của tin → {@code rejected} kèm lý do; trả các claim vừa đổi để báo người gửi. */
+    /**
+     * C4b, C6: mọi claim {@code submitted} của tin → {@code rejected} kèm lý do; trả các claim vừa đổi để báo người
+     * gửi.
+     */
     public List<Claim> rejectSubmitted(UUID foundItemId, String reason, Instant now) {
         return jdbc.query("""
                 update refound.claims set status = 'rejected', reject_reason = ?, updated_at = ?
@@ -140,6 +143,36 @@ public class ClaimRepository {
     /** C2: dòng bàn giao rỗng, mã QR tạo sau (C5b, P1-06). */
     public void insertHandover(UUID claimId) {
         jdbc.update("insert into refound.handovers (claim_id) values (?) on conflict do nothing", claimId);
+    }
+
+    /** Mã QR đang lưu của claim: sha256 và hạn. */
+    public record StoredCode(String hash, Instant expiresAt) {}
+
+    /** C5b: ghi đè mã cũ, chỉ khi claim vẫn {@code accepted}. @return false nếu claim vừa đổi trạng thái */
+    public boolean setHandoverCode(UUID claimId, String hash, Instant expiresAt) {
+        return jdbc.update("""
+                update refound.handovers h set code_hash = ?, code_expires_at = ?
+                from refound.claims c
+                where h.claim_id = ? and c.id = h.claim_id and c.status = 'accepted'
+                """, hash, utc(expiresAt), claimId) == 1;
+    }
+
+    public Optional<StoredCode> handoverCode(UUID claimId) {
+        return jdbc.query("""
+                select code_hash, code_expires_at from refound.handovers
+                where claim_id = ? and code_hash is not null
+                """, (rs, i) -> new StoredCode(rs.getString("code_hash"),
+                        rs.getObject("code_expires_at", OffsetDateTime.class).toInstant()), claimId)
+                .stream().findFirst();
+    }
+
+    /** C6, C6b: ghi cách bàn giao, xóa mã để không quét lại được. */
+    public void completeHandover(UUID claimId, String method, String note, Instant now) {
+        jdbc.update("""
+                update refound.handovers set method = ?, note = ?, completed_at = ?, code_hash = null,
+                  code_expires_at = null
+                where claim_id = ?
+                """, method, note, utc(now), claimId);
     }
 
     /** C5, C7: mã QR đang có mất hiệu lực. */

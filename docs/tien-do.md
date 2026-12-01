@@ -484,11 +484,18 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - C2: hai luồng cùng chấp nhận hai claim của một tin thì luồng sau vỡ unique index `claims_one_accepted_per_item_ux` → 409 `INVALID_STATE` (`ClaimFlowIT.concurrentAcceptsOnlyOneWins`).
 - `ClaimDto` có `role` (`claimant` / `finder`, null với admin), `item` (`ItemSummaryDto`), `question`, `answer` (null với admin), `otherParty` (`UserPublicDto`). `exactLocation` và `images` (cả ảnh nhạy cảm) chỉ có khi claim `accepted` hoặc `completed`.
 - `ClaimFlowIT` 10 ca: luồng chấp nhận, claim trùng, BR-05 (rút không đếm), lý do từ chối, hủy và tranh chấp đưa tin về `open` kèm báo cáo, chuyển sai trạng thái → 409, tin đã đóng → 404, danh sách theo vai trò, hai luồng cùng chấp nhận.
-- Test truy cập chéo `ClaimAccessTest` 8 ca: X9, X10, X11 (cả claim đã chấp nhận), X12, X26 (chặn hai chiều), admin chỉ xem siêu dữ liệu, Finder không rút thay. `handover-code`, `manual-complete` của X12 thêm ở P1-06. Chưa có thông báo cho bên kia (P1-03).
+- Test truy cập chéo `ClaimAccessTest` 8 ca: X9, X10, X11 (cả claim đã chấp nhận), X12, X26 (chặn hai chiều), admin chỉ xem siêu dữ liệu, Finder không rút thay. `handover-code`, `manual-complete` của X12 và X13 thêm ở P1-06. Thông báo cho bên kia có từ P1-03.
 - 01/12/2026 (AI) C4b phần đóng (I7) và xóa (I13): `ItemService` phát `ItemWithdrawn` trong transaction đổi tin, `ClaimService.onItemWithdrawn` (`@EventListener`, đồng bộ, cùng transaction) chuyển mọi claim `submitted` của tin sang `rejected` kèm lý do. Dùng sự kiện để module `item` không phụ thuộc `claim` (chiều ngược lại đã có). C1 thêm `for share` vào câu kiểm tin để claim gửi đúng lúc tin đang bị đóng không lọt qua. Test: `ClaimFlowIT.closingOrDeletingItemRejectsPendingClaims`. **Còn lại:** hết hạn (I8 → `AUTO_CANCEL`) làm ở P1-14, admin gỡ (I12) ở P1-10, chỉ cần thêm `Reason` mới. Xóa tài khoản (V16) vẫn giữ nguyên claim của người kia như thiết kế.
 - `blockedEitherWay` đọc thẳng bảng `user_blocks` (shortcut, chuyển sang service khi làm R03).
 - **Chạy test trên máy dùng Docker Kiri** (engine báo phiên bản 0.2.0): đặt `TESTCONTAINERS_RYUK_DISABLED=true` và `TESTCONTAINERS_CHECKS_DISABLE=true` trước `./mvnw verify`. Docker Desktop thì không cần. Đặt biến trong PowerShell (`$env:...`) rồi chạy `.\mvnw.cmd verify`; đặt kiểu `VAR=true ./mvnw` trong Git Bash thì Testcontainers không nhận.
 
+### P1-06
+
+- Endpoint: `POST /claims/{id}/handover-code` (Finder, trả `{code, expiresAt}`), `POST /claims/{id}/handover {code}` (chủ quét), `POST /claims/{id}/manual-complete {reason}` (Finder, 10–200 ký tự).
+- Mã sai, hết hạn hoặc đã bị mã mới thay → 409 `HANDOVER_CODE_INVALID`; quét lại sau khi xong → 409 `INVALID_STATE` (máy trạng thái chặn). Xong thì mã bị xóa khỏi `handovers`.
+- C6, C6b trong một transaction: claim `completed`, tin found → `returned` (I5), tin lost gắn kèm → `returned` nếu còn `open`, các claim `submitted` khác của tin → `rejected` ("Món đồ đã được trả cho người khác.") kèm thông báo, hai bên nhận thông báo `handover_done`.
+- `moderation/ReputationService.handoverByQr`: +10 cho Finder, ghi `reputation_events` và cộng `users.reputation`. C6b không cộng.
+- Test: `ClaimFlowIT` thêm 3 ca (QR đủ tác dụng phụ, mã sai/cũ/hết hạn, tự xác nhận); `ClaimAccessTest` thêm X12 (claimant tạo mã, tự xác nhận → 403) và X13 (Finder tự quét → 403, người ngoài quét mã đúng → 404).
 ### P1-12
 
 - Nhánh tách từ `feature/p1-02-doi-chieu`: gộp P1-02 trước.
