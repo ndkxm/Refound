@@ -10,6 +10,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Banner, useThemeColors } from '@/components/ui';
 import { CACHE_MAX_AGE, queryClient, queryPersister, shouldPersist } from '@/lib/query-client';
 import { useServerWarmup } from '@/lib/server-warmup';
+import { useLiveEvents } from '@/lib/ws-client';
 import { useAuthStore } from '@/stores/auth-store';
 
 // Giữ splash tới khi đọc xong token, tránh nháy màn đăng nhập với người đã đăng nhập.
@@ -19,6 +20,8 @@ export default function RootLayout() {
   const status = useAuthStore((s) => s.status);
   const needsProfile = useAuthStore((s) => s.needsProfile);
   const { waking } = useServerWarmup();
+  const token = useAuthStore((s) => (s.status === 'signedIn' ? s.token : null));
+  useLiveEvents(token);
   const theme = useThemeColors();
 
   useEffect(() => {

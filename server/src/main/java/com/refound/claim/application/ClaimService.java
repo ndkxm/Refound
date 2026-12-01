@@ -21,6 +21,7 @@ import com.refound.common.ApiException;
 import com.refound.common.ApiException.FieldError;
 import com.refound.common.Cursor;
 import com.refound.common.Viewer;
+import com.refound.common.WsEventPublisher;
 import com.refound.item.application.ItemDtos.ItemOwnerDto;
 import com.refound.item.application.ItemDtos.ItemSummaryDto;
 import com.refound.item.application.ItemDtos.Page;
@@ -44,6 +45,8 @@ import org.springframework.context.event.EventListener;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -61,13 +64,15 @@ public class ClaimService {
     private final ProfileService profiles;
     private final NotificationService notifications;
     private final ReputationService reputation;
+    private final WsEventPublisher ws;
     private final TransactionTemplate tx;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
     public ClaimService(ClaimRepository claims, ItemQueryService itemQuery, ItemService itemService,
             ProfileService profiles, NotificationService notifications, ReputationService reputation,
-            TransactionTemplate tx, Clock clock) {
+            WsEventPublisher ws, TransactionTemplate tx, Clock clock) {
+        this.ws = ws;
         this.claims = claims;
         this.itemQuery = itemQuery;
         this.itemService = itemService;
@@ -256,6 +261,7 @@ public class ClaimService {
                 ? "Người đăng đã đóng tin này."
                 : "Người đăng đã xóa tin này.";
         for (Claim c : claims.rejectSubmitted(e.itemId(), reason, clock.instant())) {
+            announce(c, ClaimStatus.REJECTED);
             notifications.notify(c.claimantId(), NotificationType.CLAIM_REJECTED, c.id());
         }
     }
@@ -283,6 +289,19 @@ public class ClaimService {
         if (!claims.changeStatus(c.id(), c.status(), to, rejectReason, cancelReason, clock.instant())) {
             throw ApiException.invalidState("Yêu cầu vừa được thay đổi, vui lòng tải lại.");
         }
+        announce(c, to);
+    }
+
+    /** Sự kiện {@code claim.updated} cho cả hai bên sau commit (06 §6.3); rollback thì không gửi. */
+    private void announce(Claim c, ClaimStatus to) {
+        Map<String, String> event = Map.of("type", "claim.updated", "claimId", c.id().toString(), "status", to.db());
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                ws.send(c.claimantId(), event);
+                ws.send(c.finderId(), event);
+            }
+        });
     }
 
     /**
@@ -300,6 +319,7 @@ public class ClaimService {
                     .ifPresent(lost -> itemService.applyClaimEvent(lost.id(), ItemAction.HANDOVER_DONE));
         }
         for (Claim other : claims.rejectSubmitted(c.foundItemId(), "Món đồ đã được trả cho người khác.", now)) {
+            announce(other, ClaimStatus.REJECTED);
             notifications.notify(other.claimantId(), NotificationType.CLAIM_REJECTED, other.id());
         }
         notifications.notify(c.claimantId(), NotificationType.HANDOVER_DONE, c.id());
