@@ -69,14 +69,12 @@ public class NotificationService {
 
     @TransactionalEventListener // AFTER_COMMIT
     public void push(Created n) {
-        if (!n.type().pushEnabled(profiles.notificationPrefs(n.userId()))) {
+        List<String> tokens = notifications.pushTokens(n.userId());
+        if (tokens.isEmpty() || !n.type().pushEnabled(profiles.notificationPrefs(n.userId()))) {
             return;
         }
-        List<String> tokens = notifications.pushTokens(n.userId());
-        if (!tokens.isEmpty()) {
-            push.send(tokens, n.type().title(), n.type().body(), Map.of(
-                    "screen", n.type().screen(), "id", n.targetId().toString(), "notificationId", n.id()));
-        }
+        push.send(tokens, n.type().title(), n.type().body(), Map.of(
+                "screen", n.type().screen(), "id", n.targetId().toString(), "notificationId", n.id()));
     }
 
     public NotificationPage list(UUID me, String cursor, int limit) {

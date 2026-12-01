@@ -72,6 +72,12 @@ class NotificationAccessTest {
         assertThat(owner(token)).isEqualTo(a.id());
     }
 
+    @Test
+    void noTokenIs401() throws Exception {
+        mvc.perform(get("/api/v1/notifications")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/notifications/read-all")).andExpect(status().isUnauthorized());
+    }
+
     private long notify(TestUser user) {
         tx.executeWithoutResult(s -> notifications.notify(user.id(), NotificationType.CLAIM_SUBMITTED, UUID.randomUUID()));
         return jdbc.queryForObject("select max(id) from refound.notifications where user_id = ?", Long.class, user.id());

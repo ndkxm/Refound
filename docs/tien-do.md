@@ -460,7 +460,8 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - Claim đã gọi `notify`: C1 → Finder, C2, C3, C4b → Owner, C4 → Finder (đúng cột "Tác dụng phụ" của 05 §5.2). C5, C7, C10 chưa báo (05 không ghi; C10 làm ở R03).
 - API: `GET /notifications?cursor&limit` → `{items: [{id, type, title, body, payload: {screen, id}, readAt, createdAt}], nextCursor, unreadCount}` (con trỏ là id thông báo), `POST /notifications/{id}/read`, `POST /notifications/read-all` (204), `PUT`/`DELETE /me/push-token` `{token}` (204; chỉ nhận `ExponentPushToken[...]` hoặc `ExpoPushToken[...]`; token chuyển chủ khi máy đổi tài khoản; xóa chỉ gỡ token của chính mình), `PUT /me/notification-prefs` `{match, claim, chat, expiry}` (đủ bốn ô, thiếu → 400) → `MeDto`.
 - Push data cho app (P1-04): `{screen: "claim" | "item", id, notificationId}`.
-- **Shortcut:** push gửi đồng bộ trong luồng request sau commit (timeout 3 s nối, 5 s đọc), không đọc receipt, không thử lại. Sự kiện WebSocket `notification.created` thêm ở P1-08.
+- `ExpoPushClient` gọi HTTP trên luồng riêng (2 luồng, hàng chờ 200, đầy thì bỏ push): listener sau commit của Spring chạy khi kết nối DB chưa trả về pool, chờ Expo ngay đó sẽ giữ một trong 3 kết nối.
+- **Shortcut:** không đọc receipt, không thử lại, không tự xóa token hỏng (`DeviceNotRegistered`). Sự kiện WebSocket `notification.created` thêm ở P1-08.
 - Test: `NotificationAccessTest` (X16: đọc, đánh dấu, gỡ token của người khác), `NotificationIT` 8 ca (commit rồi mới push, rollback, gọi ngoài transaction, tắt loại thì vẫn có hộp thư, prefs thiếu ô, luồng claim, phân trang và đọc hết, token), `NotificationTypeTest`.
 
 ### P1-05
