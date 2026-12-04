@@ -38,14 +38,13 @@ export function Segmented<T extends string>({
             // Hai nhánh cùng loại lớp (chỉ đổi màu nền): thêm/bớt lớp như shadow-* giữa hai lần render
             // khiến NativeWind phải dựng lại component và văng lỗi khi in cảnh báo.
             className={cn(
-              'h-10 flex-1 items-center justify-center rounded-full px-3',
+              'min-h-[40px] flex-1 items-center justify-center rounded-full px-2',
               selected ? 'bg-white dark:bg-stone-950' : 'bg-stone-200 dark:bg-stone-800',
             )}
           >
             <Text
-              numberOfLines={1}
               className={cn(
-                'text-label font-semibold',
+                'text-center text-label font-semibold',
                 selected
                   ? 'text-stone-900 dark:text-stone-50'
                   : 'text-stone-600 dark:text-stone-400',

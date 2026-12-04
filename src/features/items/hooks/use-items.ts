@@ -102,7 +102,7 @@ export function useCreateItem() {
   });
 }
 
-/** Tin vừa đổi: thay bản chi tiết trong cache, tải lại danh sách (bản đồ, Khám phá, "Của tôi"). */
+/** Tin vừa đổi: thay bản chi tiết trong cache, tải lại danh sách (bản đồ, Khám phá, "Hồ sơ"). */
 function itemChanged(item: ItemOwner) {
   queryClient.setQueryData<ItemDetail>(itemKeys.detail(item.id), item);
   void queryClient.invalidateQueries({ queryKey: itemKeys.all });

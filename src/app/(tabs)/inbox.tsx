@@ -1,17 +1,16 @@
 import { type Href, router } from 'expo-router';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Screen, useThemeColors } from '@/components/ui';
+import { NotificationRow } from '@/features/notifications/components/notification-row';
 import {
   useMarkAllRead,
   useMarkRead,
   useNotifications,
 } from '@/features/notifications/hooks/use-notifications';
 import { notificationRoute } from '@/features/notifications/utils/notification-route';
-import { formatRelative } from '@/lib/format-time';
 import type { AppNotification } from '@/types/api';
-import { cn } from '@/utils/cn';
 
 /** Hộp thông báo (FR-NOTI-02): còn đủ dù người dùng tắt push. Chạm một dòng thì đánh dấu đã đọc và mở đúng màn. */
 export default function InboxScreen() {
@@ -31,13 +30,20 @@ export default function InboxScreen() {
 
   return (
     <View className="flex-1 bg-stone-50 dark:bg-stone-950" style={{ paddingTop: insets.top }}>
-      <View className="flex-row items-center justify-between px-4 pb-2 pt-4">
-        <Text
-          accessibilityRole="header"
-          className="text-title font-bold text-stone-900 dark:text-stone-50"
-        >
-          Thông báo
-        </Text>
+      <View className="flex-row items-center justify-between gap-2 px-4 pb-3 pt-6">
+        <View className="flex-1 gap-1">
+          <Text
+            accessibilityRole="header"
+            className="text-display font-bold tracking-tight text-stone-900 dark:text-stone-50"
+          >
+            Thông báo
+          </Text>
+          {rows.length > 0 ? (
+            <Text className="text-body text-stone-600 dark:text-stone-400">
+              {unread > 0 ? `${unread} thông báo chưa đọc` : 'Bạn đã đọc hết'}
+            </Text>
+          ) : null}
+        </View>
         {unread > 0 ? (
           <Button
             title="Đã đọc hết"
@@ -60,11 +66,8 @@ export default function InboxScreen() {
         <FlatList
           data={rows}
           keyExtractor={(n) => String(n.id)}
-          contentContainerClassName="pb-6"
-          renderItem={({ item }) => <Row n={item} onPress={() => open(item)} />}
-          ItemSeparatorComponent={() => (
-            <View className="mx-4 h-px bg-stone-200 dark:bg-stone-800" />
-          )}
+          contentContainerClassName="gap-2 px-4 pb-6"
+          renderItem={({ item }) => <NotificationRow n={item} onPress={() => open(item)} />}
           refreshControl={
             <RefreshControl
               refreshing={inbox.isRefetching && !inbox.isFetchingNextPage}
@@ -82,38 +85,5 @@ export default function InboxScreen() {
         />
       </Screen>
     </View>
-  );
-}
-
-function Row({ n, onPress }: { n: AppNotification; onPress: () => void }) {
-  const unread = !n.readAt;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${unread ? 'Chưa đọc. ' : ''}${n.title}. ${n.body}`}
-      onPress={onPress}
-      className="flex-row gap-3 px-4 py-3.5 active:bg-stone-100 dark:active:bg-stone-900"
-    >
-      <View
-        className={cn(
-          'mt-2 h-2.5 w-2.5 rounded-full',
-          unread ? 'bg-brand-700 dark:bg-brand-300' : 'bg-transparent',
-        )}
-      />
-      <View className="flex-1 gap-0.5">
-        <Text
-          className={cn(
-            'text-body text-stone-900 dark:text-stone-100',
-            unread ? 'font-semibold' : 'font-normal',
-          )}
-        >
-          {n.title}
-        </Text>
-        <Text className="text-label text-stone-600 dark:text-stone-400">{n.body}</Text>
-        <Text className="text-caption text-stone-500 dark:text-stone-400">
-          {formatRelative(n.createdAt)}
-        </Text>
-      </View>
-    </Pressable>
   );
 }
