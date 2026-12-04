@@ -65,7 +65,7 @@ Một người dùng có thể vừa là Owner vừa là Finder, ở các tin kh
 - Train model riêng.
 - Thanh toán, tiền thưởng cho người nhặt.
 - Liên kết hệ thống quản lý sinh viên của trường (không có dữ liệu, không có quyền).
-- Bản iOS, bản web.
+- Bản web. (Bản iOS đưa vào phạm vi ngày 04/12/2026, D15; Android vẫn là nền tảng chính.)
 - Điểm giữ đồ trung gian (bảo vệ, văn phòng khoa) và vai trò quản lý điểm giữ: người nhặt tự giữ đồ.
 - Đăng ký bằng email + mật khẩu; giới hạn đăng ký theo email trường. (Đăng nhập chỉ qua Google, xem FR-AUTH-01.) Đăng nhập bằng số điện thoại + OTP qua SMS (bỏ ngày 22/11/2026, D10).
 - Nhãn NFC (FR-TAG-02) và nhắc quên đồ bằng geofence (FR-GEO-01): **cắt ngày 22/11/2026** vì cần thư viện native mới ở tuần cuối và vị trí nền không ổn định giữa các hãng.

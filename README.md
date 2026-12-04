@@ -40,7 +40,7 @@ What makes it more than a bulletin board:
 2. **Owner verification.** The finder sets a secret question and answer. The claimant answers it, and the finder decides whether to accept. There is no shortcut around this step.
 3. **Privacy.** Contact happens through anonymous chat. Sensitive categories (ID cards, documents) never show public photos. Locations are rounded before being shown to others.
 
-Out of scope: training custom models, payments or rewards, iOS and web builds, email/password or phone sign-in, multiple institutions.
+Out of scope: training custom models, payments or rewards, web builds, email/password or phone sign-in, multiple institutions.
 
 ## Architecture
 

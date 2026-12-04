@@ -57,6 +57,7 @@ Trên Render không dùng file này, đặt biến ở mục Environment bên d�
 - [ ] Project Settings → app Android: thêm **SHA-1 và SHA-256** của khóa ký debug (`cd android && ./gradlew signingReport` sau khi chạy `npx expo run:android`). Khi build APK phát hành thì thêm SHA của khóa release (việc H03). Thiếu SHA thì đăng nhập Google lỗi (`DEVELOPER_ERROR`).
 - [ ] Demo cần hai tài khoản Google khác nhau cho hai máy; chuẩn bị trước.
 - [ ] Tải `google-services.json` **sau khi** thêm SHA, đặt ở gốc repo khi build máy cá nhân; trên EAS dùng biến môi trường dạng file `GOOGLE_SERVICES_JSON`. Không commit file này.
+- [ ] iOS: thêm app iOS `com.refound.app`, tải `GoogleService-Info.plist`, dán nội dung vào secret `GOOGLE_SERVICE_INFO_PLIST` của GitHub Actions (build trên máy Mac thì đặt file ở gốc repo). Không commit file này. Đặt thêm biến `GOOGLE_WEB_CLIENT_ID` (giá trị của `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`).
 - [ ] Upload FCM service account key vào Expo (`npx eas-cli@latest credentials`).
 
 ## Expo / EAS

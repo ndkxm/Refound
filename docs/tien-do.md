@@ -61,6 +61,7 @@ _Cập nhật: 30/11/2026_
 | D12 | Bỏ S08 (không thử nghiệm model trước); bộ mẫu và số top-5 làm ở P0-13                                                                                                               | ✅ Chốt (Kiên)                            | 23/11/2026 | ADR-02                                |
 | D13 | Chấp nhận mọi giả định U còn lại mà không kiểm trước; sai thì theo phương án dự phòng                                                                                               | ✅ Chốt (Kiên)                            | 23/11/2026 | `docs/kien-truc/12-dieu-chua-chac.md` |
 | D14 | Phát hành lên CH Play: không cắt P1-15; thêm chặn người dùng (R03) + màn đồng ý điều khoản (R04) ngoài đề cương; làm nhóm việc R01–R07                                              | ✅ Chốt (Kiên)                            | 23/11/2026 | Mục "Phát hành CH Play" ở dưới        |
+| D15 | Đưa bản iOS vào phạm vi (góp ý của thầy về đa nền tảng); Android vẫn là nền tảng chính                                                                                              | ✅ Chốt (Kiên), cần báo nhóm              | 04/12/2026 | Ghi chú H07                           |
 
 ## Việc
 
@@ -137,14 +138,15 @@ _Cập nhật: 30/11/2026_
 
 ### Hoàn thiện (tuần 3)
 
-| Mã  | Việc                                                                                        | Cần trước | File chính                    | Kết quả cần có                                       | Thiết kế         | TT  | Người · nhánh / PR |
-| --- | ------------------------------------------------------------------------------------------- | --------- | ----------------------------- | ---------------------------------------------------- | ---------------- | --- | ------------------ |
-| H01 | Hiệu chỉnh `c0`, `c1`, trọng số trên bộ mẫu                                                 | P0-13     | `MatchWeights`                | Số top-5 cuối ≥ 70% (G1) hoặc ghi rõ vì sao chưa đạt | 04 §4.6          | ⬜  |                    |
-| H02 | Rà quyền theo ma trận 3.2 (người **không** viết endpoint đọc lại từng endpoint)             | P1 xong   | toàn server                   | Danh sách endpoint đã rà + lỗi tìm được              | 03               | ⬜  |                    |
-| H03 | APK phát hành: khóa ký, SHA của khóa release vào Firebase, `EXPO_PUBLIC_API_URL` trỏ Render | P0-03     | `app.config.ts`, `eas.json`   | APK cài trên 2 máy, đăng nhập Google được            | ADR-05           | ⬜  |                    |
-| H04 | Phương án dự phòng demo: màn đổi URL server ẩn, chạy server trên laptop cùng Wi-Fi          | P0-03     | `src/app/settings/server.tsx` | Chuyển sang server laptop trong dưới 1 phút          | 07 §7.5          | ⬜  |                    |
-| H05 | Tập kịch bản demo 2 lần; `pg_dump --schema=refound` trước buổi demo                         | H03, H04  |                               | Hai lần liền không lỗi, mỗi lần 5–7 phút             | 09 §9.3, 07 §7.6 | ⬜  |                    |
-| H06 | Báo cáo đồ án + khai báo dùng AI                                                            | —         |                               | Theo quy định môn                                    | AGENTS.md        | ⬜  |                    |
+| Mã  | Việc                                                                                        | Cần trước | File chính                                   | Kết quả cần có                                         | Thiết kế         | TT  | Người · nhánh / PR         |
+| --- | ------------------------------------------------------------------------------------------- | --------- | -------------------------------------------- | ------------------------------------------------------ | ---------------- | --- | -------------------------- |
+| H01 | Hiệu chỉnh `c0`, `c1`, trọng số trên bộ mẫu                                                 | P0-13     | `MatchWeights`                               | Số top-5 cuối ≥ 70% (G1) hoặc ghi rõ vì sao chưa đạt   | 04 §4.6          | ⬜  |                            |
+| H02 | Rà quyền theo ma trận 3.2 (người **không** viết endpoint đọc lại từng endpoint)             | P1 xong   | toàn server                                  | Danh sách endpoint đã rà + lỗi tìm được                | 03               | ⬜  |                            |
+| H03 | APK phát hành: khóa ký, SHA của khóa release vào Firebase, `EXPO_PUBLIC_API_URL` trỏ Render | P0-03     | `app.config.ts`, `eas.json`                  | APK cài trên 2 máy, đăng nhập Google được              | ADR-05           | ⬜  |                            |
+| H04 | Phương án dự phòng demo: màn đổi URL server ẩn, chạy server trên laptop cùng Wi-Fi          | P0-03     | `src/app/settings/server.tsx`                | Chuyển sang server laptop trong dưới 1 phút            | 07 §7.5          | ⬜  |                            |
+| H05 | Tập kịch bản demo 2 lần; `pg_dump --schema=refound` trước buổi demo                         | H03, H04  |                                              | Hai lần liền không lỗi, mỗi lần 5–7 phút               | 09 §9.3, 07 §7.6 | ⬜  |                            |
+| H06 | Báo cáo đồ án + khai báo dùng AI                                                            | —         |                                              | Theo quy định môn                                      | AGENTS.md        | ⬜  |                            |
+| H07 | Bản iOS                                                                                     | —         | `app.config.ts`, `.github/workflows/ios.yml` | Build được; đăng nhập và luồng trả đồ chạy trên iPhone | Ghi chú H07      | 🔵  | Kiên · `feature/ios-build` |
 
 ### Phát hành CH Play (D14)
 
@@ -497,6 +499,7 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
   - Job embedding không gửi ảnh nhạy cảm cho Groq/Gemini: `EmbeddingJobIT.sensitiveItemSendsNoImagesToAnyAi` (P0-10). Đổi sang danh mục nhạy cảm thì xóa `ai_caption` (P0-06).
   - Tin `lost` nhạy cảm không kèm ảnh: `ItemRules` (P0-05), sửa sang danh mục nhạy cảm khi có ảnh → 400.
 - Admin vẫn xem được ảnh nhạy cảm (đúng ma trận 03, để kiểm duyệt).
+
 ### P1-06
 
 - Endpoint: `POST /claims/{id}/handover-code` (Finder, trả `{code, expiresAt}`), `POST /claims/{id}/handover {code}` (chủ quét), `POST /claims/{id}/manual-complete {reason}` (Finder, 10–200 ký tự).
@@ -504,6 +507,7 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - C6, C6b trong một transaction: claim `completed`, tin found → `returned` (I5), tin lost gắn kèm → `returned` nếu còn `open`, các claim `submitted` khác của tin → `rejected` ("Món đồ đã được trả cho người khác.") kèm thông báo, hai bên nhận thông báo `handover_done`.
 - `moderation/ReputationService.handoverByQr`: +10 cho Finder, ghi `reputation_events` và cộng `users.reputation`. C6b không cộng.
 - Test: `ClaimFlowIT` thêm 3 ca (QR đủ tác dụng phụ, mã sai/cũ/hết hạn, tự xác nhận); `ClaimAccessTest` thêm X12 (claimant tạo mã, tự xác nhận → 403) và X13 (Finder tự quét → 403, người ngoài quét mã đúng → 404).
+
 ### P1-12
 
 - Nhánh tách từ `feature/p1-02-doi-chieu`: gộp P1-02 trước.
@@ -579,6 +583,13 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - Tab mới "Thông báo" (`src/app/(tabs)/inbox.tsx`) có số chưa đọc trên tab, "Đã đọc hết", cuộn tải thêm. Màn `src/app/settings/notifications.tsx` bật/tắt bốn nhóm (`PUT /me/notification-prefs`), lối vào ở tab "Của tôi".
 - Test: `notification-route.test.ts`. Chưa thử push thật (cần `google-services.json` và development build có FCM).
 
+### H07
+
+- Workflow `iOS` build bản phát hành trên máy Mac của GitHub, mở app trên iPhone ảo và chụp màn hình (mục Artifacts của lần chạy). Tự chạy khi đổi `app.config.ts`, `package-lock.json` hoặc chính workflow; sau khi gộp vào `main` thì chạy tay được ở tab Actions.
+- `@react-native-firebase` 27 lấy Firebase iOS qua SPM nên bắt buộc `useFrameworks: 'dynamic'`.
+- `web.output` đổi từ `server` sang `single`: bản `server` làm hỏng bước đóng gói JavaScript của bản phát hành, **cả Android** (H03).
+- 04/12/2026: màn đăng nhập hiện đúng trên iPhone 17e và 17 Pro Max (máy ảo), sáng và tối. **Chưa thử** đăng nhập Google và các màn bên trong (còn thiếu `GoogleService-Info.plist`), push, quét QR.
+
 ## Nhật ký
 
 | Ngày       | Ai           | Việc                                                                                                                                                                                                                              |
@@ -619,3 +630,4 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 | 01/12/2026 | AI (Claude)  | P0-14: app sửa, đóng, xóa, báo đã tìm thấy, gia hạn tin của mình (`feature/p0-14-quan-ly-tin`), chờ thử trên máy thật                                                                                                             |
 | 01/12/2026 | AI (Claude)  | P0-15: lọc danh mục và thời gian ở "Khám phá" (`feature/p0-15-loc-kham-pha`, tách từ P0-14), chờ thử trên máy thật                                                                                                                |
 | 01/12/2026 | AI (Claude)  | P1-05: server claim (`feature/p1-05-claim`): gửi, chấp nhận, từ chối, rút, hủy, tranh chấp, xem; còn test X9–X12 do người làm viết                                                                                                |
+| 04/12/2026 | AI (Claude)  | H07: cấu hình iOS, build thử trên iPhone ảo, sửa lỗi đóng gói bản phát hành                                                                                                                                                       |
