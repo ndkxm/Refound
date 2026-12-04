@@ -1,8 +1,6 @@
 import { ActivityIndicator, Text, View } from 'react-native';
 import { useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 
-import { cn } from '@/utils/cn';
-
 import { Button } from './button';
 import { Icon, type IconName } from './icon';
 import { useThemeColors } from './theme';
@@ -22,7 +20,6 @@ type Props = {
   emptyAction?: React.ReactNode;
   /** Màn trong tab hoặc có header riêng thì bỏ cạnh tương ứng. */
   edges?: Edge[];
-  className?: string;
 };
 
 export function Screen({
@@ -36,7 +33,6 @@ export function Screen({
   emptyIcon = 'inbox',
   emptyAction,
   edges = ['top', 'bottom', 'left', 'right'],
-  className,
 }: Props) {
   const insets = useSafeAreaInsets();
 
@@ -50,7 +46,7 @@ export function Screen({
   const pad = (edge: Edge, value: number) => (edges.includes(edge) ? value : 0);
   return (
     <View
-      className={cn('flex-1 bg-stone-50 dark:bg-stone-950', className)}
+      className="flex-1 bg-stone-50 dark:bg-stone-950"
       style={{
         paddingTop: pad('top', insets.top),
         paddingBottom: pad('bottom', insets.bottom),
