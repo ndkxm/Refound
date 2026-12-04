@@ -1,0 +1,94 @@
+name: iOS
+
+# Build bản iOS và chụp màn hình trên iPhone ảo (nhóm không có máy Mac).
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - app.config.ts
+      - package-lock.json
+      - .github/workflows/ios.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 75
+    env:
+      EXPO_PUBLIC_API_URL: ${{ vars.SERVER_URL || 'http://localhost:8080' }}
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - name: Chọn Xcode mới nhất (Expo SDK 58 cần 26.4 trở lên)
+        run: |
+          ls -d /Applications/Xcode_*.app
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          xcodebuild -version
+      - run: npm ci
+      - name: GoogleService-Info.plist
+        env:
+          PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+        run: |
+          if [ -n "$PLIST" ]; then
+            printf '%s' "$PLIST" > GoogleService-Info.plist
+          else
+            echo "::warning::Chưa có secret GOOGLE_SERVICE_INFO_PLIST: dùng file giả, build được nhưng không đăng nhập được"
+            p() { /usr/libexec/PlistBuddy -c "Add :$1 string $2" GoogleService-Info.plist; }
+            p GOOGLE_APP_ID 1:123456789012:ios:0123456789abcdef
+            p API_KEY "A$(printf '0%.0s' {1..38})"
+            p GCM_SENDER_ID 123456789012
+            p PROJECT_ID refound-placeholder
+            p BUNDLE_ID com.refound.app
+            p CLIENT_ID 123456789012-placeholder.apps.googleusercontent.com
+            p REVERSED_CLIENT_ID com.googleusercontent.apps.123456789012-placeholder
+          fi
+          plutil -lint GoogleService-Info.plist
+      - run: npx expo prebuild --platform ios
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/Refound.xcworkspace -scheme Refound -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build ARCHS=arm64 | tee xcodebuild.log | grep -E 'error:|warning: unable|BUILD|^\*\*' 
+      - name: Chụp màn hình (máy nhỏ và lớn, sáng và tối)
+        run: |
+          mkdir -p shots
+          app=$(ls -d build/Build/Products/Release-iphonesimulator/*.app)
+          xcrun simctl list devices available
+          iphones=$(xcrun simctl list devices available | grep -E '^ +iPhone')
+          small=$(echo "$iphones" | grep -E 'iPhone (SE|[0-9]+e)' | tail -1)
+          large=$(echo "$iphones" | grep 'Pro Max' | tail -1)
+          for line in "$small" "$large"; do
+            [ -n "$line" ] || continue
+            id=$(echo "$line" | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}')
+            name=$(echo "$line" | sed -E 's/^ +//; s/ \(.*//; s/ /-/g')
+            xcrun simctl bootstatus "$id" -b
+            xcrun simctl install "$id" "$app"
+            for mode in light dark; do
+              xcrun simctl ui "$id" appearance $mode
+              xcrun simctl launch --terminate-running-process "$id" com.refound.app
+              sleep 20
+              xcrun simctl io "$id" screenshot "shots/$name-$mode.png"
+            done
+            # App văng lúc mở thì tiến trình không còn: báo lỗi thay vì chụp màn hình chính của máy.
+            xcrun simctl spawn "$id" launchctl list | grep com.refound.app
+            xcrun simctl shutdown "$id"
+          done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios
+          path: |
+            shots
+            xcodebuild.log
+            ~/Library/Logs/DiagnosticReports/*.ips

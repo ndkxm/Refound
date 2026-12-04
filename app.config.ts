@@ -12,6 +12,11 @@ const googleServicesFile =
   process.env.GOOGLE_SERVICES_JSON ??
   (existsSync('./google-services.json') ? './google-services.json' : undefined);
 
+// Bản iOS của file trên, cũng không commit. Plugin Firebase báo lỗi khi prebuild iOS nếu thiếu file này.
+const googleServiceInfoPlist =
+  process.env.GOOGLE_SERVICE_INFO_PLIST ??
+  (existsSync('./GoogleService-Info.plist') ? './GoogleService-Info.plist' : undefined);
+
 const config: ExpoConfig = {
   name: 'Refound',
   slug: 'refound',
@@ -23,6 +28,7 @@ const config: ExpoConfig = {
   ios: {
     icon: './assets/expo.icon',
     bundleIdentifier: 'com.refound.app',
+    googleServicesFile: googleServiceInfoPlist,
   },
   android: {
     package: 'com.refound.app',
@@ -55,13 +61,15 @@ const config: ExpoConfig = {
         // firebase-auth 25 (BOM 35, kéo theo @react-native-firebase 27) biên dịch bằng Kotlin 2.4;
         // Kotlin mặc định của SDK 58 là 2.2 không đọc được. 2.3.x đọc được metadata 2.4.
         android: { kotlinVersion: '2.3.21' },
+        // @react-native-firebase 27 lấy Firebase iOS qua SPM, chỉ chạy với framework động.
+        ios: { useFrameworks: 'dynamic' },
       },
     ],
     '@maplibre/maplibre-react-native',
     'expo-secure-store',
     '@react-native-firebase/app',
     '@react-native-firebase/auth',
-    '@react-native-google-signin/google-signin',
+    ['@react-native-google-signin/google-signin', { iosDependencyManager: 'spm' }],
     [
       'expo-location',
       {
