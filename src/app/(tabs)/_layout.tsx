@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import type { ColorValue } from 'react-native';
+import { Text, type ColorValue } from 'react-native';
 
 import { Icon, type IconName, useThemeColors } from '@/components/ui';
 import { useNotifications } from '@/features/notifications/hooks/use-notifications';
@@ -28,6 +28,15 @@ const tabIcon = (name: IconName) =>
     return <TabIcon name={name} {...props} />;
   };
 
+/** Nhãn mặc định cắt "..." khi máy dùng cỡ chữ lớn; ở đây chữ chỉ phóng tới 1,2 lần nên luôn hiện đủ. */
+function TabLabel({ color, children }: { color: ColorValue; children: string }) {
+  return (
+    <Text maxFontSizeMultiplier={1.2} style={{ color, fontSize: 11, fontWeight: '600' }}>
+      {children}
+    </Text>
+  );
+}
+
 export default function TabsLayout() {
   const theme = useThemeColors();
   const unread = useNotifications().data?.pages[0]?.unreadCount ?? 0;
@@ -38,7 +47,8 @@ export default function TabsLayout() {
         tabBarActiveTintColor: theme.found,
         tabBarInactiveTintColor: theme.muted,
         tabBarStyle: { backgroundColor: theme.surface, borderTopColor: theme.border },
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
+        tabBarLabel: TabLabel,
+        tabBarItemStyle: { paddingHorizontal: 0 },
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Khám phá', tabBarIcon: tabIcon('map') }} />
@@ -55,7 +65,7 @@ export default function TabsLayout() {
           tabBarBadge: unread > 0 ? (unread > 99 ? '99+' : unread) : undefined,
         }}
       />
-      <Tabs.Screen name="profile" options={{ title: 'Của tôi', tabBarIcon: tabIcon('user') }} />
+      <Tabs.Screen name="profile" options={{ title: 'Hồ sơ', tabBarIcon: tabIcon('user') }} />
     </Tabs>
   );
 }

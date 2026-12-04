@@ -33,8 +33,8 @@ export default function Explore() {
   const { point: me, locate } = useCurrentLocation();
   const filtered = hasExtraFilter(filter);
   const summary = useFilterSummary(filter);
-  // Chiều cao thanh lọc nổi (48) + lề, thêm dòng tóm tắt (40 + 8) khi đang lọc, để nội dung không bị che.
-  const topInset = insets.top + 64 + (filtered ? 48 : 0);
+  // Hai hàng nổi cao 48 (lọc loại tin, hàng nút) + lề, để nội dung không bị che.
+  const topInset = insets.top + 120;
 
   return (
     <View className="flex-1 bg-stone-50 dark:bg-stone-950">
@@ -60,14 +60,27 @@ export default function Explore() {
           backgroundColor: mode === 'list' ? theme.background : 'transparent',
         }}
       >
-        <View pointerEvents="box-none" className="flex-row items-center gap-2">
-          <Segmented
-            label="Lọc loại tin"
-            options={typeFilters}
-            value={filter.type ?? 'all'}
-            onChange={(v) => setFilter({ ...filter, type: v === 'all' ? undefined : v })}
-            className="flex-1 shadow-md shadow-stone-900/15"
-          />
+        <Segmented
+          label="Lọc loại tin"
+          options={typeFilters}
+          value={filter.type ?? 'all'}
+          onChange={(v) => setFilter({ ...filter, type: v === 'all' ? undefined : v })}
+          className="shadow-md shadow-stone-900/15"
+        />
+        <View pointerEvents="box-none" className="flex-row items-center justify-end gap-2">
+          {filtered && !panelOpen ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Đang lọc: ${summary}. Chạm để đổi bộ lọc`}
+              onPress={() => setPanelOpen(true)}
+              className="mr-auto min-h-[40px] shrink flex-row items-center gap-2 rounded-full bg-white px-4 py-1 shadow-md shadow-stone-900/15 dark:bg-stone-900"
+            >
+              <Icon name="sliders" size={16} color={theme.found} />
+              <Text className="shrink text-label font-medium text-stone-800 dark:text-stone-200">
+                {summary}
+              </Text>
+            </Pressable>
+          ) : null}
           <IconButton
             icon="sliders"
             label={filtered ? `Bộ lọc, đang lọc: ${summary}` : 'Lọc theo loại đồ và thời gian'}
@@ -91,18 +104,6 @@ export default function Explore() {
             onClose={() => setPanelOpen(false)}
             maxHeight={height * 0.6}
           />
-        ) : filtered ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Đang lọc: ${summary}. Chạm để đổi bộ lọc`}
-            onPress={() => setPanelOpen(true)}
-            className="h-10 flex-row items-center gap-2 self-start rounded-full bg-white px-4 shadow-md shadow-stone-900/15 dark:bg-stone-900"
-          >
-            <Icon name="sliders" size={16} color={theme.found} />
-            <Text className="text-label font-medium text-stone-800 dark:text-stone-200">
-              {summary}
-            </Text>
-          </Pressable>
         ) : null}
       </View>
     </View>
