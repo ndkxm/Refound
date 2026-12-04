@@ -1,31 +1,25 @@
 import { router } from 'expo-router';
-import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  Pressable,
-  RefreshControl,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, FlatList, RefreshControl, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   Button,
+  Card,
   EmptyState,
   ErrorState,
   Icon,
+  type IconName,
   LoadingState,
   SectionLabel,
   useThemeColors,
 } from '@/components/ui';
-import { Avatar } from '@/features/auth/components/avatar';
+import { ProfileCard } from '@/features/auth/components/profile-card';
 import { signOut, useDeleteAccount } from '@/features/auth/hooks/use-auth';
 import { ItemRow } from '@/features/items/components/item-row';
 import { useMyItems } from '@/features/items/hooks/use-items';
 import { useAuthStore } from '@/stores/auth-store';
 
-/** Tab "Của tôi": hồ sơ ngắn, mọi tin mình đã đăng (mọi trạng thái), đăng xuất, xóa tài khoản. */
+/** Tab "Hồ sơ": thẻ hồ sơ, lối tắt, mọi tin mình đã đăng (mọi trạng thái), đăng xuất, xóa tài khoản. */
 export default function Profile() {
   const insets = useSafeAreaInsets();
   const theme = useThemeColors();
@@ -57,30 +51,18 @@ export default function Profile() {
 
   const header = (
     <View className="gap-6 pb-2">
-      <View className="flex-row items-center gap-4">
-        <Avatar name={user?.displayName} url={user?.avatarUrl} size="lg" />
-        <View className="flex-1 gap-0.5">
-          <Text
-            accessibilityRole="header"
-            numberOfLines={1}
-            className="text-title font-bold text-stone-900 dark:text-stone-50"
-          >
-            {user?.displayName}
-          </Text>
-          <Text className="text-label text-stone-500 dark:text-stone-400">
-            Điểm uy tín {user?.reputation ?? 0}
-          </Text>
-        </View>
+      <ProfileCard user={user} />
+      <View className="flex-row gap-3">
+        <Shortcut icon="package" title="Yêu cầu nhận đồ" onPress={() => router.push('/claims')} />
+        <Shortcut
+          icon="sliders"
+          title="Cài đặt thông báo"
+          onPress={() => router.push('/settings/notifications')}
+        />
+        {user?.role === 'admin' ? (
+          <Shortcut icon="lock" title="Quản trị" onPress={() => router.push('/admin')} />
+        ) : null}
       </View>
-      <Button title="Yêu cầu nhận đồ" variant="secondary" onPress={() => router.push('/claims')} />
-      <Button
-        title="Cài đặt thông báo"
-        variant="secondary"
-        onPress={() => router.push('/settings/notifications')}
-      />
-      {user?.role === 'admin' ? (
-        <Button title="Quản trị" variant="secondary" onPress={() => router.push('/admin')} />
-      ) : null}
       <SectionLabel>Tin của tôi</SectionLabel>
     </View>
   );
@@ -134,29 +116,41 @@ export default function Profile() {
         ListFooterComponent={
           <View className="gap-4 pt-6">
             {mine.isFetchingNextPage ? <ActivityIndicator color={theme.spinner} /> : null}
-            <View className="h-px bg-stone-200 dark:bg-stone-800" />
+            <SectionLabel>Tài khoản</SectionLabel>
             <Button
               title="Đăng xuất"
-              variant="ghost-danger"
-              icon={<Icon name="log-out" size={20} color={theme.danger} />}
-              onPress={() => void signOut()}
-              className="self-start"
-            />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: deletion.isPending }}
+              variant="secondary"
+              icon={<Icon name="log-out" size={20} />}
               disabled={deletion.isPending}
-              onPress={confirmDelete}
-              hitSlop={8}
-              className="min-h-touch justify-center self-start px-1 active:opacity-60"
-            >
-              <Text className="text-label text-stone-500 underline dark:text-stone-400">
-                {deletion.isPending ? 'Đang xóa tài khoản…' : 'Xóa tài khoản'}
+              onPress={() => void signOut()}
+            />
+            <View className="gap-1">
+              <Button
+                title={deletion.isPending ? 'Đang xóa tài khoản…' : 'Xóa tài khoản'}
+                variant="ghost-danger"
+                icon={<Icon name="trash" size={20} color={theme.danger} />}
+                loading={deletion.isPending}
+                onPress={confirmDelete}
+              />
+              <Text className="text-center text-caption text-stone-500 dark:text-stone-400">
+                Gỡ mọi tin bạn đã đăng và không hoàn tác được.
               </Text>
-            </Pressable>
+            </View>
           </View>
         }
       />
     </View>
+  );
+}
+
+function Shortcut(props: { icon: IconName; title: string; onPress: () => void }) {
+  const theme = useThemeColors();
+  return (
+    <Card onPress={props.onPress} accessibilityLabel={props.title} className="flex-1 gap-3">
+      <Icon name={props.icon} color={theme.found} />
+      <Text className="text-label font-semibold text-stone-900 dark:text-stone-100">
+        {props.title}
+      </Text>
+    </Card>
   );
 }
