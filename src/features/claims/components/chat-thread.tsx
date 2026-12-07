@@ -9,6 +9,7 @@ import type { ChatMessage, ClaimStatus } from '@/types/api';
 import { cn } from '@/utils/cn';
 
 import { useMessages, useSendMessage } from '../hooks/use-chat';
+import { isPending } from '../utils/chat-cache';
 
 const MAX_BODY = 1000;
 
@@ -26,10 +27,13 @@ export function ChatThread({ claimId, status }: { claimId: string; status: Claim
   const body = draft.trim();
 
   const submit = () => {
-    if (!body || send.isPending) return;
+    if (!body) return;
+    setDraft(''); // ô trống ngay nên chạm hai lần không gửi trùng
     send.mutate(body, {
-      onSuccess: () => setDraft(''),
-      onError: (e) => Alert.alert('Chưa gửi được', e.message),
+      onError: (e) => {
+        setDraft((d) => d || body); // trả lại nội dung để gửi lại, trừ khi đã gõ tin mới
+        Alert.alert('Chưa gửi được', e.message);
+      },
     });
   };
 
@@ -76,7 +80,7 @@ export function ChatThread({ claimId, status }: { claimId: string; status: Claim
           <IconButton
             icon="send"
             label="Gửi tin nhắn"
-            color={body && !send.isPending ? theme.found : theme.muted}
+            color={body ? theme.found : theme.muted}
             onPress={submit}
           />
         </View>
@@ -111,7 +115,7 @@ function Bubble({ message }: { message: ChatMessage }) {
         </Text>
       </View>
       <Text className="text-caption text-stone-500 dark:text-stone-400">
-        {formatRelative(message.createdAt)}
+        {isPending(message) ? 'Đang gửi…' : formatRelative(message.createdAt)}
       </Text>
     </View>
   );
