@@ -90,6 +90,62 @@ class MatchScorerTest {
                 .isCloseTo(1, within(1e-9));
     }
 
+    // --- shouldNotify (04 §4.4), đáp án tính tay ---
+
+    /** Ví dụ 1: s_v 0,733, cả ba ngữ cảnh đạt → báo. */
+    @Test
+    void notifyExample1() {
+        assertThat(notify(0.48, 350.0, 200, 6.0, EARPHONES, EARPHONES)).isTrue();
+    }
+
+    /** Cùng danh mục, cùng chỗ, nhặt 1 giờ sau nhưng cos 0,35: s_v 0,444, S = 0,720 ≥ 0,65 → chỉ lưu, không báo. */
+    @Test
+    void sameCategoryPlaceTimeButDifferentContentIsNotNotified() {
+        Score s = MatchScorer.score(new Input(0.35, 0.0, 200, 1.0, WALLET, WALLET), W);
+        assertThat(s.total()).isCloseTo(0.7202, within(5e-4));
+        assertThat(MatchScorer.shouldNotify(s, W)).isFalse();
+    }
+
+    /** Chọn nhầm danh mục (khác nhóm) nhưng cùng chỗ, cùng giờ, cos 0,48: S = 0,715, 2/3 ngữ cảnh → vẫn báo. */
+    @Test
+    void wrongCategoryButSamePlaceAndTimeIsNotified() {
+        Score s = MatchScorer.score(new Input(0.48, 0.0, 200, 1.0, EARPHONES, WALLET), W);
+        assertThat(s.total()).isCloseTo(0.7146, within(5e-4));
+        assertThat(MatchScorer.shouldNotify(s, W)).isTrue();
+    }
+
+    /** Rất giống, cùng danh mục nhưng cách vùng mất 1,8 km và nhặt sau 96 giờ: S = 0,690, chỉ 1/3 ngữ cảnh → không báo. */
+    @Test
+    void farAndLateIsNotNotifiedEvenIfIdentical() {
+        Score s = MatchScorer.score(new Input(0.60, 2000.0, 200, 96.0, WALLET, WALLET), W);
+        assertThat(s.total()).isCloseTo(0.6900, within(5e-4));
+        assertThat(MatchScorer.shouldNotify(s, W)).isFalse();
+    }
+
+    /**
+     * Qua cuối tuần mới có người nhặt (60 giờ, s_t 0,435) và nhớ sai chỗ (ngoài vùng 600 m), cùng danh mục, cos 0,55:
+     * S = 0,687, thời gian + danh mục đồng ý → báo.
+     */
+    @Test
+    void foundDaysLaterStillCountsAsTimeAgreement() {
+        Score s = MatchScorer.score(new Input(0.55, 800.0, 200, 60.0, WALLET, WALLET), W);
+        assertThat(s.components().t()).isCloseTo(0.4346, within(1e-4));
+        assertThat(s.total()).isCloseTo(0.6867, within(5e-4));
+        assertThat(MatchScorer.shouldNotify(s, W)).isTrue();
+        assertThat(notify(0.60, 2000.0, 200, 72.0, WALLET, WALLET)).isTrue(); // đúng 72 giờ vẫn tính
+    }
+
+    @Test
+    void notifyBoundaries() {
+        assertThat(notify(0.30, 1500.0, 300, -10.0, EARPHONES, WALLET)).isFalse(); // ví dụ 2, S < 0,65
+        assertThat(notify(0.38, 0.0, 200, 0.0, WALLET, WALLET)).isTrue(); // s_v 0,511, S = 0,756
+        assertThat(notify(0.37, 0.0, 200, 0.0, WALLET, WALLET)).isFalse(); // s_v 0,489
+    }
+
+    private static boolean notify(double cos, double d, int r, double dh, Category lost, Category found) {
+        return MatchScorer.shouldNotify(MatchScorer.score(new Input(cos, d, r, dh, lost, found), W), W);
+    }
+
     @Test
     void invalidWeightsFailFast() {
         assertThatThrownBy(() -> new MatchWeights(0.5, 0.2, 0.15, 0.2, 0.15, 0.6, 300, 72, 0.45, 0.65))

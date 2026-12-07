@@ -24,11 +24,11 @@ public class MatchRepository {
      * mất; {@code cosine} là max trên mọi cặp vector của hai tin (null nếu không cùng model).
      */
     public record Pair(
-            UUID lostId, UUID foundId, UUID lostAuthorId, Double cosine, double distanceM, Integer radiusM,
+            UUID lostId, UUID foundId, UUID lostAuthorId, UUID foundAuthorId, Double cosine, double distanceM, Integer radiusM,
             double deltaHours, String lostCategory, String lostGroup, String foundCategory, String foundGroup) {}
 
     private static final String PAIR_SELECT = """
-            select l.id as lost_id, f.id as found_id, l.author_id as lost_author,
+            select l.id as lost_id, f.id as found_id, l.author_id as lost_author, f.author_id as found_author,
               (select max(1 - (a.embedding <=> b.embedding)) from refound.item_embeddings a
                  join refound.item_embeddings b on b.model = a.model
                where a.item_id = l.id and b.item_id = f.id and a.model = ?) as cos,
@@ -186,6 +186,7 @@ public class MatchRepository {
                 rs.getObject("lost_id", UUID.class),
                 rs.getObject("found_id", UUID.class),
                 rs.getObject("lost_author", UUID.class),
+                rs.getObject("found_author", UUID.class),
                 (Double) rs.getObject("cos"),
                 rs.getDouble("dist_m"),
                 (Integer) rs.getObject("radius_m"),

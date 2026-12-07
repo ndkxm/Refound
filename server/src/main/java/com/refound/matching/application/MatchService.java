@@ -33,8 +33,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Đối chiếu nền (04 §4.4, FR-MATCH-03): sau khi một tin có vector, chấm mọi tin đối ứng bằng {@link MatchScorer}, lưu
- * cặp có điểm ≥ ngưỡng lưu (0,45) vào {@code match_candidates}, báo chủ tin mất khi điểm ≥ ngưỡng báo (0,65) (một lần mỗi
- * cặp). Chủ tin nhặt thấy ứng viên trong màn "Món có thể khớp" của tin mình.
+ * cặp có điểm ≥ ngưỡng lưu (0,45) vào {@code match_candidates}, báo cả chủ tin mất lẫn chủ tin nhặt khi
+ * {@link MatchScorer#shouldNotify} (một lần mỗi cặp).
  */
 @Service
 public class MatchService {
@@ -79,9 +79,11 @@ public class MatchService {
                 }
                 kept.add(p.lostId().equals(itemId) ? p.foundId() : p.lostId());
                 repo.upsert(p.lostId(), p.foundId(), round(score.total()), write(score.components(), in));
-                if (score.total() >= weights.notifyThreshold()
+                // Ai đăng trước cũng vậy: cặp chỉ được chấm khi tin sau có vector, lúc đó báo cả hai chủ tin.
+                if (MatchScorer.shouldNotify(score, weights)
                         && repo.markNotified(p.lostId(), p.foundId(), clock.instant())) {
                     notifications.notify(p.lostAuthorId(), NotificationType.MATCH_FOUND, p.lostId());
+                    notifications.notify(p.foundAuthorId(), NotificationType.MATCH_FOUND_FINDER, p.foundId());
                 }
             }
             repo.deleteStaleAuto(itemId, kept);

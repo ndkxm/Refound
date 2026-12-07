@@ -16,6 +16,9 @@ public enum NotificationType {
     CLAIM_WITHDRAWN("claim_withdrawn", Group.CLAIM, "Yêu cầu đã được rút",
             "Người gửi đã rút yêu cầu nhận món đồ bạn nhặt được."),
     MATCH_FOUND("match_found", Group.MATCH, "Có món giống đồ bạn mất", "Mở để xem món có thể khớp."),
+    /** Chiều ngược của {@link #MATCH_FOUND}, gửi chủ tin nhặt; {@code payload.id} là tin nhặt. */
+    MATCH_FOUND_FINDER("match_found_finder", Group.MATCH, "Có người có thể đang tìm món bạn nhặt",
+            "Có tin báo mất giống món bạn nhặt được. Mở để xem."),
     HANDOVER_DONE("handover_done", Group.CLAIM, "Đã bàn giao xong", "Món đồ đã được trả lại cho chủ."),
     FOUND_REPORTED("found_reported", Group.MATCH, "Có người báo nhặt được đồ của bạn",
             "Mở để xem món họ nhặt được và gửi yêu cầu nhận lại."),
