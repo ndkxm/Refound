@@ -12,6 +12,9 @@ describe('notificationRoute', () => {
     expect(notificationRoute('match_found', { screen: 'item', id: ID })).toBe(
       `/items/${ID}/matches`,
     );
+    expect(notificationRoute('match_found_finder', { screen: 'item', id: ID })).toBe(
+      `/items/${ID}/matches`,
+    );
     expect(notificationRoute('found_reported', { screen: 'item', id: ID })).toBe(
       `/items/${ID}/matches`,
     );

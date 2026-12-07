@@ -16,6 +16,7 @@ const tile: Record<Tone, string> = {
 /** Mã loại của server (`NotificationType`); loại chưa biết thì hiện icon hộp thư. */
 const looks: Partial<Record<string, { icon: IconName; tone: Tone }>> = {
   match_found: { icon: 'search', tone: 'lost' },
+  match_found_finder: { icon: 'search', tone: 'found' },
   found_reported: { icon: 'map-pin', tone: 'lost' },
   claim_submitted: { icon: 'package', tone: 'found' },
   claim_accepted: { icon: 'check', tone: 'found' },

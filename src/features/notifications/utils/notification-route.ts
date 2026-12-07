@@ -3,8 +3,8 @@ export type NotificationTarget = { screen?: unknown; id?: unknown };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Loại đối chiếu mở thẳng danh sách "Món có thể khớp" của tin mất thay vì chi tiết tin. */
-const OPEN_MATCHES = new Set(['match_found', 'found_reported']);
+/** Loại đối chiếu mở thẳng danh sách "Món có thể khớp" của tin (mất hoặc nhặt) thay vì chi tiết tin. */
+const OPEN_MATCHES = new Set(['match_found', 'match_found_finder', 'found_reported']);
 
 /**
  * Màn app mở khi chạm thông báo (FR-NOTI-01). Dữ liệu từ push nằm ngoài tầm kiểm soát của app nên kiểm kỹ: thiếu hay
