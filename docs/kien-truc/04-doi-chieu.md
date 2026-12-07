@@ -112,8 +112,16 @@ Chạy **trong tiến trình Spring**, không thêm hàng đợi ngoài (ADR-01)
 | Kích hoạt | (1) `@TransactionalEventListener(AFTER_COMMIT)` sau khi tạo/sửa tin → chạy ngay trên executor 1 luồng; (2) `@Scheduled(fixedDelay = 30s)` vét những gì còn sót (server khởi động lại, lỗi) |
 | Lấy việc  | `SELECT ... FROM items WHERE embedding_status='pending' AND next_embed_at <= now() ORDER BY next_embed_at LIMIT 5 FOR UPDATE SKIP LOCKED`                                                  |
 | Đối chiếu | Sau khi embed tin X: lấy tin đối ứng bằng SQL như 4.3 nhưng cosine là max trên cặp vector của **hai tin**; chấm bằng `MatchScorer`; upsert `match_candidates` nếu `S ≥ 0,45`               |
-| Thông báo | `S ≥ 0,65` và `notified_at is null` → thông báo cho tác giả **tin mất** ("Có món giống đồ bạn mất"), đặt `notified_at`. Tác giả tin nhặt thấy ứng viên trong màn chi tiết tin của mình     |
+| Thông báo | `MatchScorer.shouldNotify` và `notified_at is null` → báo **cả hai** tác giả (tin mất: `match_found`, tin nhặt: `match_found_finder`), đặt `notified_at`. Ai đăng trước cũng vậy: cặp chỉ được chấm khi tin đăng sau có vector |
 | Độ trễ    | Server đang thức: vài giây sau khi đăng. Server ngủ: chính lần đăng tin đánh thức server, nên vẫn trong 2 phút (FR-MATCH-03)                                                               |
+
+Điều kiện báo (`shouldNotify`), chặt hơn ngưỡng lưu để điểm cao chỉ nhờ trùng danh mục/chỗ/giờ không gây thông báo:
+
+1. `S ≥ 0,65`;
+2. nội dung: `s_v ≥ 0,5` (`cos ≥ (c0 + c1)/2 = 0,375`);
+3. ngữ cảnh: ít nhất 2 trong 3 tín hiệu đồng ý: `s_d ≥ 0,5` (lệch vùng mất ≤ λ·ln2 ≈ 208 m), `s_t ≥ e⁻¹` (nhặt ≤ τ = 72 giờ sau; nới hơn hai tín hiệu kia vì đồ có thể nằm qua đêm, qua cuối tuần mới có người thấy), `s_c ≥ 0,5` (cùng nhóm). Cho phép sai một tín hiệu (chọn nhầm danh mục, nhớ sai chỗ).
+
+Cặp không qua điều kiện báo vẫn lưu nếu `S ≥ 0,45`, hai bên vẫn thấy trong "Món có thể khớp".
 
 Báo khớp chủ động (FR-MATCH-06): Finder chọn tin `found` của mình → server chấm điểm cặp như trên, upsert `match_candidates` với `source='finder_report'` **bất kể ngưỡng**, thông báo ngay cho chủ tin mất. Chủ tin mất muốn nhận đồ vẫn phải gửi claim và trả lời câu hỏi kín (BR-14).
 

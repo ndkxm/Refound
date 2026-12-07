@@ -58,7 +58,7 @@ class MatchIT {
     }
 
     @Test
-    void strongPairIsStoredAndLostAuthorNotifiedOnce() {
+    void strongPairIsStoredAndBothAuthorsNotifiedOnce() {
         TestUser a = users.a();
         TestUser b = users.b();
         Pair p = pair(a, b);
@@ -70,7 +70,46 @@ class MatchIT {
 
         assertThat(score(p)).isGreaterThanOrEqualTo(0.65);
         assertThat(notified(a)).isEqualTo(1);
+        assertThat(notifications(b, "match_found_finder")).isEqualTo(1);
         assertThat(notified(b)).isZero();
+        assertThat(payloadId(b, "match_found_finder")).isEqualTo(p.found); // mở "Món có thể khớp" của tin nhặt
+    }
+
+    /** Tin đăng trước đã có vector, chưa có đối ứng; tin đăng sau embed xong thì cả hai chủ tin được báo. */
+    @Test
+    void laterPostNotifiesBothWhicheverCameFirst() {
+        for (boolean lostFirst : new boolean[] {true, false}) {
+            TestUser a = users.a();
+            TestUser b = users.b();
+            Pair p = pair(a, b);
+            UUID first = lostFirst ? p.lost : p.found;
+            UUID second = lostFirst ? p.found : p.lost;
+            embed(first, FakeEmbeddingClient.axis(0));
+            matcher.matchItem(first); // tin kia chưa embed: chưa có cặp
+            assertThat(score(p)).isNull();
+
+            embed(second, FakeEmbeddingClient.axis(0));
+            matcher.matchItem(second);
+
+            assertThat(notified(a)).as("lostFirst=%s", lostFirst).isEqualTo(1);
+            assertThat(notifications(b, "match_found_finder")).as("lostFirst=%s", lostFirst).isEqualTo(1);
+        }
+    }
+
+    /** Cùng danh mục, cùng chỗ, cùng giờ nhưng nội dung khác (cos 0,35): S ≥ 0,65 nên lưu, nhưng không báo ai. */
+    @Test
+    void sameCategoryPlaceTimeWithDifferentContentIsStoredButNotNotified() {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        Pair p = pair(a, b);
+        embed(p.lost, FakeEmbeddingClient.axis(0));
+        embed(p.found, FakeEmbeddingClient.withCosine(0.35, 1));
+
+        matcher.matchItem(p.found);
+
+        assertThat(score(p)).isGreaterThanOrEqualTo(0.65);
+        assertThat(notified(a)).isZero();
+        assertThat(notifications(b, "match_found_finder")).isZero();
     }
 
     @Test
@@ -240,6 +279,11 @@ class MatchIT {
     private int notifications(TestUser user, String type) {
         return jdbc.queryForObject("select count(*) from refound.notifications where user_id = ? and type = ?",
                 Integer.class, user.id(), type);
+    }
+
+    private UUID payloadId(TestUser user, String type) {
+        return jdbc.queryForObject("select (payload->>'id')::uuid from refound.notifications where user_id = ? and type = ?",
+                UUID.class, user.id(), type);
     }
 
     record Pair(UUID lost, UUID found) {}

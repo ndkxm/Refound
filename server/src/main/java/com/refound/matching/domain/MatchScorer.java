@@ -38,6 +38,31 @@ public final class MatchScorer {
         return new Score(total, c);
     }
 
+    /** Báo khớp cần ảnh/mô tả giống ít nhất nửa thang ({@code cos ≥ (c0 + c1) / 2}). */
+    static final double NOTIFY_MIN_VISUAL = 0.5;
+
+    /** Vị trí, danh mục "đồng ý" khi đạt nửa điểm: lệch vùng mất ≤ λ·ln2 ≈ 208 m, cùng nhóm. */
+    static final double CONTEXT_AGREES = 0.5;
+
+    /** Thời gian nới hơn: nhặt ≤ τ = 72 giờ sau vẫn tính (đồ nằm qua đêm, qua cuối tuần mới có người thấy). */
+    static final double TIME_AGREES = Math.exp(-1);
+
+    /**
+     * Có gửi thông báo khớp không (04 §4.4). Ngoài {@code S ≥ ngưỡng báo} còn cần hai bằng chứng độc lập, để điểm cao
+     * nhờ trùng danh mục/chỗ/giờ mà nội dung không giống thì chỉ lưu ứng viên, không báo:
+     * <ol>
+     *   <li>nội dung: {@code s_v ≥ 0,5};
+     *   <li>ngữ cảnh: ít nhất 2 trong 3 tín hiệu vị trí, thời gian, danh mục đồng ý (cho phép sai một cái, vd. chọn
+     *       nhầm danh mục, hay nhớ sai chỗ mất).
+     * </ol>
+     */
+    public static boolean shouldNotify(Score s, MatchWeights w) {
+        Components c = s.components();
+        int context = (c.d() >= CONTEXT_AGREES ? 1 : 0) + (c.t() >= TIME_AGREES ? 1 : 0)
+                + (c.c() >= CONTEXT_AGREES ? 1 : 0);
+        return s.total() >= w.notifyThreshold() && c.v() >= NOTIFY_MIN_VISUAL && context >= 2;
+    }
+
     /** {@code clamp((cos − c0) / (c1 − c0), 0, 1)}. */
     static double similarity(Double cosine, MatchWeights w) {
         if (!finite(cosine)) {
