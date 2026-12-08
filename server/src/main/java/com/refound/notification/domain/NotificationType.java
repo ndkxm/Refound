@@ -28,7 +28,10 @@ public enum NotificationType {
             "Tin của bạn sẽ tự ẩn sau 3 ngày nữa nếu không có hoạt động. Mở tin để cập nhật nếu vẫn cần."),
     ITEM_EXPIRED("item_expired", Group.EXPIRY, "Tin đã hết hạn",
             "Tin đã ẩn sau 30 ngày không có hoạt động. Mở tin để gia hạn nếu vẫn cần."),
-    CHAT_MESSAGE("chat_message", Group.CHAT, "Tin nhắn mới", "Bạn có tin nhắn mới về món đồ đang hẹn trả.");
+    CHAT_MESSAGE("chat_message", Group.CHAT, "Tin nhắn mới", "Bạn có tin nhắn mới về món đồ đang hẹn trả."),
+    /** Có người quét nhãn QR của mình (FR-TAG-01); {@code payload.id} là nhãn. Bật/tắt chung với nhóm đối chiếu. */
+    TAG_SCANNED("tag_scanned", Group.MATCH, "Có người quét nhãn QR của bạn",
+            "Có thể ai đó đã nhặt được đồ của bạn. Mở để đọc lời nhắn.");
 
     /** Nhóm bật/tắt, khớp các ô của {@link NotificationPrefs}. */
     public enum Group {
@@ -64,6 +67,9 @@ public enum NotificationType {
 
     /** Màn app mở khi chạm thông báo ({@code payload.screen}). */
     public String screen() {
+        if (this == TAG_SCANNED) {
+            return "tag";
+        }
         return switch (group) {
             case CLAIM, CHAT -> "claim";
             case MATCH, EXPIRY -> "item";

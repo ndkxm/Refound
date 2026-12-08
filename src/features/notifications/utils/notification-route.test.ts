@@ -21,6 +21,11 @@ describe('notificationRoute', () => {
     expect(notificationRoute('item_expiring', { screen: 'item', id: ID })).toBe(`/items/${ID}`);
   });
 
+  it('có người quét nhãn QR thì mở chi tiết nhãn', () => {
+    expect(notificationRoute('tag_scanned', { screen: 'tag', id: ID })).toBe(`/tags/${ID}`);
+    expect(notificationRoute('tag_scanned', { screen: 'tag', id: 'Ab-_0123456789xy' })).toBeNull();
+  });
+
   it('dữ liệu thiếu hoặc lạ thì không điều hướng', () => {
     expect(notificationRoute('claim_accepted', {})).toBeNull();
     expect(notificationRoute('claim_accepted', { screen: 'claim', id: '../../admin' })).toBeNull();

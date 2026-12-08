@@ -39,6 +39,14 @@ class NotificationTypeTest {
     }
 
     @Test
+    void tagScannedFollowsMatchSwitchAndOpensTag() {
+        NotificationType t = NotificationType.TAG_SCANNED;
+        assertThat(t.pushEnabled(new NotificationPrefs(false, true, true, true))).isFalse();
+        assertThat(t.pushEnabled(new NotificationPrefs(true, false, false, false))).isTrue();
+        assertThat(t.screen()).isEqualTo("tag");
+    }
+
+    @Test
     void dbCodesRoundTripAndAreUnique() {
         for (NotificationType t : NotificationType.values()) {
             assertThat(NotificationType.fromDb(t.db())).isEqualTo(t);

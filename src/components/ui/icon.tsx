@@ -85,6 +85,14 @@ const glyphs = {
       <Path d="M12 22V12M3.3 7l7.703 4.734a2 2 0 0 0 1.994 0L20.7 7M7.5 4.27l9 5.15" />
     </>
   ),
+  'qr-code': (
+    <>
+      <Rect width={5} height={5} x={3} y={3} rx={1} />
+      <Rect width={5} height={5} x={16} y={3} rx={1} />
+      <Rect width={5} height={5} x={3} y={16} rx={1} />
+      <Path d="M21 16h-3a2 2 0 0 0-2 2v3M21 21v.01M12 7v3a2 2 0 0 1-2 2H7M3 12h.01M12 3h.01M12 16v.01M16 12h1M21 12v.01M12 21v-1" />
+    </>
+  ),
   help: (
     <>
       <Circle cx={12} cy={12} r={10} />

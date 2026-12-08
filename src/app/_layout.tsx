@@ -81,6 +81,10 @@ export default function RootLayout() {
             <Stack.Screen name="claims/[id]/handover" />
             <Stack.Screen name="claims/[id]/chat" />
             <Stack.Screen name="settings/notifications" />
+            <Stack.Screen name="tags/index" />
+            <Stack.Screen name="tags/[id]" />
+            <Stack.Screen name="tags/scan" />
+            <Stack.Screen name="tag/[code]" options={{ animation: 'slide_from_bottom' }} />
           </Stack.Protected>
           <Stack.Protected guard={signedIn && needsProfile}>
             <Stack.Screen name="(auth)/profile-setup" />

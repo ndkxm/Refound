@@ -17,6 +17,7 @@ export function notificationRoute(
   const id = typeof target.id === 'string' && UUID.test(target.id) ? target.id : null;
   if (!id) return null;
   if (target.screen === 'claim') return `/claims/${id}`;
+  if (target.screen === 'tag') return `/tags/${id}`;
   if (target.screen === 'item') {
     return type && OPEN_MATCHES.has(type) ? `/items/${id}/matches` : `/items/${id}`;
   }
