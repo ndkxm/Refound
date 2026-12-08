@@ -126,8 +126,15 @@ export type Claim = {
   updatedAt: string;
 };
 
-/** `GET /claims/{id}/messages`. */
-export type ChatMessage = { id: number; mine: boolean; body: string; createdAt: string };
+/** `GET /claims/{id}/messages`: đúng một trong `body`, `imageUrl` (signed URL 1 giờ), `location` khác null. */
+export type ChatMessage = {
+  id: number;
+  mine: boolean;
+  body: string | null;
+  imageUrl: string | null;
+  location: GeoPoint | null;
+  createdAt: string;
+};
 
 /** Một dòng của `GET /claims`. */
 export type ClaimSummary = {

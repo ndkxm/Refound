@@ -4,7 +4,7 @@ import * as Location from 'expo-location';
 import type { GeoPoint } from '@/types/api';
 
 /** Xin quyền (nếu chưa có) rồi lấy vị trí; từ chối hoặc không lấy được thì null. */
-async function currentPosition(): Promise<GeoPoint | null> {
+export async function currentPosition(): Promise<GeoPoint | null> {
   const perm = await Location.requestForegroundPermissionsAsync();
   if (!perm.granted) return null;
   const p =

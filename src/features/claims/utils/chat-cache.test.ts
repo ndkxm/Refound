@@ -6,6 +6,8 @@ const msg = (id: number, body = `m${id}`): ChatMessage => ({
   id,
   mine: true,
   body,
+  imageUrl: null,
+  location: null,
   createdAt: '2026-12-06T10:00:00+07:00',
 });
 
