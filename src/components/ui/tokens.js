@@ -2,32 +2,28 @@
 // và chỗ cần giá trị màu thật (icon SVG, ActivityIndicator, bản đồ, thanh tab).
 // CommonJS vì tailwind.config.js đọc bằng require.
 //
-// Nền và chữ dùng thang `stone` (xám ấm) có sẵn của Tailwind. Hai màu nghĩa:
-// brand (xanh ngọc) cũng là màu tin "nhặt được", lost (cam đất) là màu tin "bị mất".
-// Cặp chữ/nền đạt WCAG AA (≥ 4,5:1): 700 trên nền trắng, 300 trên stone-950.
+// Nền giấy ấm, chữ màu mực. Tin nhặt được dùng xanh lá, tin bị mất dùng cam đất.
 
 const colors = {
-  // teal: 700 trên trắng 5,5:1; 300 trên stone-950 13:1
   brand: {
-    50: '#f0fdfa',
-    100: '#ccfbf1',
-    200: '#99f6e4',
-    300: '#5eead4',
-    600: '#0d9488',
-    700: '#0f766e',
-    800: '#115e59',
-    900: '#134e4a',
-    950: '#042f2e',
+    50: '#edf3e9',
+    100: '#dce9d7',
+    200: '#bed4b9',
+    300: '#accfa6',
+    600: '#487253',
+    700: '#315e42',
+    800: '#294c36',
+    900: '#203e2c',
+    950: '#172d21',
   },
-  // orange đậm: 700 trên trắng 5,2:1; 300 trên stone-950 11:1
   lost: {
-    50: '#fff7ed',
-    100: '#ffedd5',
-    300: '#fdba74',
-    700: '#c2410c',
-    800: '#9a3412',
-    900: '#7c2d12',
-    950: '#431407',
+    50: '#fbefe5',
+    100: '#f6dfca',
+    300: '#edb38b',
+    700: '#974b28',
+    800: '#783c22',
+    900: '#5e301e',
+    950: '#372319',
   },
   // red: 700 trên trắng 6,5:1; 300 trên stone-950 10:1
   danger: {
@@ -46,18 +42,19 @@ const colors = {
   },
 };
 
-// Thang stone của Tailwind, chép lại các bậc cần dùng ngoài className.
+// Dùng cùng thang trung tính cho NativeWind và các thành phần native.
 const stone = {
-  50: '#fafaf9',
-  100: '#f5f5f4',
-  200: '#e7e5e4',
-  300: '#d6d3d1',
-  400: '#a8a29e',
-  500: '#78716c',
-  700: '#44403c',
-  800: '#292524',
-  900: '#1c1917',
-  950: '#0c0a09',
+  50: '#f8f7f1',
+  100: '#f0efe6',
+  200: '#deded2',
+  300: '#c2c4b6',
+  400: '#a4a79a',
+  500: '#65665c',
+  600: '#505348',
+  700: '#3c4038',
+  800: '#2e332c',
+  900: '#1e241f',
+  950: '#141914',
 };
 
 // Màu dùng ngoài className, theo chế độ sáng/tối.
@@ -106,4 +103,4 @@ const native = {
 // Logo Google theo bộ màu chính thức (nút "Tiếp tục với Google").
 const google = { blue: '#4285F4', green: '#34A853', yellow: '#FBBC05', red: '#EA4335' };
 
-module.exports = { colors, stone, native, google };
+module.exports = { colors: { ...colors, stone }, stone, native, google };

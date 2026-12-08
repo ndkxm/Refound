@@ -16,7 +16,7 @@ function TabIcon({
   return (
     <Icon
       name={name}
-      size={24}
+      size={22}
       color={typeof color === 'string' ? color : undefined}
       strokeWidth={focused ? 2.25 : 1.75}
     />
@@ -49,6 +49,7 @@ export default function TabsLayout() {
         tabBarStyle: { backgroundColor: theme.surface, borderTopColor: theme.border },
         tabBarLabel: TabLabel,
         tabBarItemStyle: { paddingHorizontal: 0 },
+        tabBarBadgeStyle: { backgroundColor: theme.lost, color: theme.onSolid },
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Khám phá', tabBarIcon: tabIcon('map') }} />

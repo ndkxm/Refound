@@ -12,7 +12,7 @@ type Props = {
   right?: React.ReactNode;
 };
 
-/** Thanh đầu màn cho các màn ngoài tab: nút quay lại, tiêu đề giữa, chỗ cho một nút bên phải. */
+/** Thanh đầu màn cho các màn ngoài tab: nút quay lại, tiêu đề, chỗ cho một nút bên phải. */
 export function Header({ title, back = 'back', onBack, right }: Props) {
   const insets = useSafeAreaInsets();
   return (
@@ -32,7 +32,7 @@ export function Header({ title, back = 'back', onBack, right }: Props) {
       <Text
         accessibilityRole="header"
         numberOfLines={1}
-        className="flex-1 text-center text-body font-semibold text-stone-900 dark:text-stone-100"
+        className="flex-1 px-2 font-serif text-title text-stone-900 dark:text-stone-100"
       >
         {title}
       </Text>
@@ -41,13 +41,13 @@ export function Header({ title, back = 'back', onBack, right }: Props) {
   );
 }
 
-/** Nhãn nhỏ viết hoa tách các phần trong một màn. */
+/** Tiêu đề từng phần trong màn. */
 export function SectionLabel({ children, right }: { children: string; right?: React.ReactNode }) {
   return (
     <View className="flex-row items-center justify-between">
       <Text
         accessibilityRole="header"
-        className="text-caption font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400"
+        className="shrink font-serif text-title text-stone-900 dark:text-stone-100"
       >
         {children}
       </Text>

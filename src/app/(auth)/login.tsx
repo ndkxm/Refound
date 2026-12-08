@@ -11,24 +11,23 @@ export default function Login() {
   return (
     <Screen>
       <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
-        <View className="flex-1 gap-6 px-6 pb-6 pt-4">
+        <View className="flex-1 gap-6 px-5 pb-6 pt-4">
           <Wordmark />
 
-          <View className="min-h-[120px] flex-1 overflow-hidden rounded-3xl">
+          <View className="max-h-[360px] min-h-[156px] flex-1 overflow-hidden rounded-lg border border-stone-300 dark:border-stone-700">
             <CampusMap />
           </View>
 
           <View className="gap-3">
             <Text
               accessibilityRole="header"
-              className="text-display font-bold tracking-tight text-stone-900 dark:text-stone-50"
+              className="font-serif text-display text-stone-900 dark:text-stone-50"
             >
-              Mất đồ ở trường?{'\n'}
-              <Text className="text-brand-700 dark:text-brand-300">Tìm lại ở đây.</Text>
+              Tìm lại đồ thất lạc
             </Text>
             <Text className="text-body text-stone-600 dark:text-stone-400">
-              Đăng món đồ bị mất hoặc nhặt được. Refound gợi ý món có thể khớp và giúp xác minh chủ
-              nhân trước khi trao.
+              Xem tin trong trường hoặc đăng món đồ bạn nhặt được. Khi có tin khớp, hai bên xác minh
+              trước khi trao lại đồ.
             </Text>
           </View>
 

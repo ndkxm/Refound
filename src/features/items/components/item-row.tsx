@@ -46,19 +46,19 @@ export function ItemRow({ item, from, showStatus, onPress, pressHint }: Props) {
       accessibilityLabel={`${item.type === 'found' ? 'Nhặt được' : 'Bị mất'}: ${name}. ${item.description}. ${when}${distance ? `, cách ${distance}` : ''}`}
       accessibilityHint={pressHint ?? 'Mở chi tiết tin'}
       onPress={onPress ?? (() => router.push({ pathname: '/items/[id]', params: { id: item.id } }))}
-      className="flex-row gap-3.5 rounded-2xl border border-stone-200 bg-white p-3 active:bg-stone-100 dark:border-stone-800 dark:bg-stone-900 dark:active:bg-stone-800"
+      className="flex-row items-start gap-3.5 border-b border-stone-300 py-3 active:bg-stone-100 dark:border-stone-700 dark:active:bg-stone-800"
     >
-      <ItemThumb url={item.thumbUrl} type={item.type} sensitive={item.sensitive} size={76} />
-      <View className="flex-1 justify-between gap-1.5 py-0.5">
+      <ItemThumb url={item.thumbUrl} type={item.type} sensitive={item.sensitive} size={84} />
+      <View className="flex-1 gap-1">
         <View className="flex-row flex-wrap items-center gap-2">
           <TypeBadge type={item.type} />
           {showStatus || item.status !== 'open' ? <StatusBadge status={item.status} /> : null}
         </View>
-        <Text numberOfLines={2} className="text-body text-stone-900 dark:text-stone-100">
-          <Text className="font-semibold">{name}</Text>
-          <Text className="text-stone-600 dark:text-stone-400"> · {item.description}</Text>
+        <Text className="text-body font-semibold text-stone-900 dark:text-stone-100">{name}</Text>
+        <Text numberOfLines={2} className="text-label text-stone-600 dark:text-stone-400">
+          {item.description}
         </Text>
-        <View className="flex-row items-center gap-3">
+        <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1">
           <Meta icon="clock" text={when} color={theme.muted} />
           {distance ? <Meta icon="map-pin" text={distance} color={theme.muted} /> : null}
         </View>

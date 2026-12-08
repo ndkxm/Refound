@@ -12,7 +12,7 @@ type Props = {
 };
 
 const base =
-  'rounded-2xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900';
+  'rounded-lg border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900';
 
 export function Card({
   children,

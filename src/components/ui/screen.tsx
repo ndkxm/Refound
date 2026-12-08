@@ -110,7 +110,7 @@ export function EmptyState({
         <Icon name={icon} size={28} color={theme.muted} />
       </Badge>
       <View className="items-center gap-1">
-        <Text className="text-center text-title font-semibold text-stone-900 dark:text-stone-100">
+        <Text className="text-center font-serif text-title text-stone-900 dark:text-stone-100">
           {title}
         </Text>
         {hint ? (
@@ -126,12 +126,12 @@ export function EmptyState({
 
 function Badge({ children }: { children: React.ReactNode }) {
   return (
-    <View className="h-16 w-16 items-center justify-center rounded-full bg-stone-200/70 dark:bg-stone-800">
+    <View className="h-14 w-14 items-center justify-center rounded-lg border border-stone-300 dark:border-stone-700">
       {children}
     </View>
   );
 }
 
 function Centered({ children }: { children: React.ReactNode }) {
-  return <View className="flex-1 items-center justify-center gap-5 px-8 py-10">{children}</View>;
+  return <View className="flex-1 items-center justify-center gap-4 px-6 py-10">{children}</View>;
 }

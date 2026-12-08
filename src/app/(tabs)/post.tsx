@@ -39,15 +39,15 @@ export default function Post() {
     >
       <Text
         accessibilityRole="header"
-        className="text-display font-bold tracking-tight text-stone-900 dark:text-stone-50"
+        className="font-serif text-display text-stone-900 dark:text-stone-50"
       >
-        Bạn muốn đăng gì?
+        Đăng tin
       </Text>
       <Text className="mt-2 text-body text-stone-600 dark:text-stone-400">
-        Mất một phút. Tin đăng xong sẽ được đối chiếu với các tin ngược lại.
+        Chọn loại tin cho món đồ của bạn.
       </Text>
 
-      <View className="mt-8 gap-3">
+      <View className="mt-8 border-t border-stone-300 dark:border-stone-700">
         {options.map((o) => {
           const draft = drafts[o.type];
           const resume = hasContent(draft);
@@ -58,33 +58,29 @@ export default function Post() {
               accessibilityLabel={o.title}
               accessibilityHint={resume ? 'Tiếp tục bản nháp đang dở' : undefined}
               onPress={() => router.push({ pathname: '/items/new', params: { type: o.type } })}
-              className="gap-4 rounded-3xl border border-stone-200 bg-white p-5 active:bg-stone-100 dark:border-stone-800 dark:bg-stone-900 dark:active:bg-stone-800"
+              className="gap-2 border-b border-stone-300 py-5 active:bg-stone-100 dark:border-stone-700 dark:active:bg-stone-800"
             >
-              <View className="flex-row items-center justify-between">
+              <View className="flex-row items-start gap-4">
                 <View
                   className={cn(
-                    'h-12 w-12 items-center justify-center rounded-2xl',
+                    'h-12 w-12 items-center justify-center rounded-lg',
                     o.type === 'found'
-                      ? 'bg-brand-50 dark:bg-brand-950'
-                      : 'bg-lost-50 dark:bg-lost-950',
+                      ? 'bg-brand-100 dark:bg-brand-950'
+                      : 'bg-lost-100 dark:bg-lost-950',
                   )}
                 >
-                  <Icon
-                    name={o.icon}
-                    size={24}
-                    color={o.type === 'found' ? theme.found : theme.lost}
-                  />
+                  <Icon name={o.icon} color={o.type === 'found' ? theme.found : theme.lost} />
                 </View>
-                <Icon name="chevron-right" size={22} color={theme.muted} />
-              </View>
-              <View className="gap-1">
-                <Text className="text-title font-bold text-stone-900 dark:text-stone-50">
-                  {o.title}
-                </Text>
-                <Text className="text-body text-stone-600 dark:text-stone-400">{o.body}</Text>
+                <View className="flex-1 gap-1">
+                  <Text className="text-title font-semibold text-stone-900 dark:text-stone-50">
+                    {o.title}
+                  </Text>
+                  <Text className="text-label text-stone-600 dark:text-stone-400">{o.body}</Text>
+                </View>
+                <Icon name="chevron-right" size={20} color={theme.muted} />
               </View>
               {resume ? (
-                <View className="flex-row items-center gap-2 self-start rounded-full bg-stone-100 px-3 py-1.5 dark:bg-stone-800">
+                <View className="ml-16 flex-row items-center gap-2 self-start py-1">
                   <View className="h-1.5 w-1.5 rounded-full bg-warn-800 dark:bg-warn-100" />
                   <Text className="text-caption font-medium text-stone-700 dark:text-stone-300">
                     Có bản nháp đang dở
@@ -100,9 +96,9 @@ export default function Post() {
         accessibilityRole="button"
         accessibilityLabel="Quét nhãn QR trên đồ nhặt được"
         onPress={() => router.push('/tags/scan')}
-        className="mt-6 flex-row items-center gap-4 rounded-3xl border border-dashed border-stone-300 p-5 active:bg-stone-100 dark:border-stone-700 dark:active:bg-stone-900"
+        className="mt-8 flex-row items-center gap-3 rounded-lg bg-stone-100 p-4 active:bg-stone-200 dark:bg-stone-900 dark:active:bg-stone-800"
       >
-        <Icon name="qr-code" size={24} color={theme.lost} />
+        <Icon name="qr-code" size={24} color={theme.text} />
         <View className="flex-1 gap-1">
           <Text className="text-body font-semibold text-stone-900 dark:text-stone-50">
             Đồ nhặt được có dán nhãn QR?

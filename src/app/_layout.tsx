@@ -42,6 +42,9 @@ export default function RootLayout() {
     if (status === 'signedOut') queryClient.clear();
   }, [status]);
 
+  // Giữ splash đến khi biết phiên đăng nhập, rồi mới gắn navigator với đúng nhóm màn.
+  if (status === 'loading') return null;
+
   const signedIn = status === 'signedIn';
 
   return (

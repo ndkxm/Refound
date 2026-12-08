@@ -66,7 +66,7 @@ export function Button({
       disabled={inactive}
       onPress={onPress}
       className={cn(
-        'flex-row items-center justify-center gap-2.5 rounded-full',
+        'flex-row items-center justify-center gap-2.5 rounded-lg py-2',
         sizes[size],
         box[variant],
         inactive && 'opacity-50',
@@ -74,7 +74,9 @@ export function Button({
       )}
     >
       {loading ? <ActivityIndicator color={solid ? theme.onSolid : theme.spinner} /> : icon}
-      <Text className={cn('text-body font-semibold', label[variant])}>{title}</Text>
+      <Text className={cn('shrink text-center text-body font-semibold', label[variant])}>
+        {title}
+      </Text>
     </Pressable>
   );
 }
