@@ -18,6 +18,7 @@ import {
   type IconName,
   LoadingState,
   SectionLabel,
+  Segmented,
   useThemeColors,
 } from '@/components/ui';
 import { ProfileCard } from '@/features/auth/components/profile-card';
@@ -25,14 +26,23 @@ import { signOut, useDeleteAccount } from '@/features/auth/hooks/use-auth';
 import { ItemRow } from '@/features/items/components/item-row';
 import { useMyItems } from '@/features/items/hooks/use-items';
 import { useAuthStore } from '@/stores/auth-store';
+import { type ThemeMode, useThemeStore } from '@/stores/theme-store';
 
-/** Tab "Hồ sơ": thẻ hồ sơ, lối tắt, mọi tin mình đã đăng (mọi trạng thái), đăng xuất, xóa tài khoản. */
+const themeOptions: { value: ThemeMode; label: string }[] = [
+  { value: 'system', label: 'Theo hệ thống' },
+  { value: 'light', label: 'Sáng' },
+  { value: 'dark', label: 'Tối' },
+];
+
+/** Tab "Hồ sơ": thẻ hồ sơ, lối tắt, mọi tin mình đã đăng (mọi trạng thái), giao diện, đăng xuất, xóa tài khoản. */
 export default function Profile() {
   const insets = useSafeAreaInsets();
   const theme = useThemeColors();
   const user = useAuthStore((s) => s.user);
   const mine = useMyItems();
   const deletion = useDeleteAccount();
+  const themeMode = useThemeStore((s) => s.mode);
+  const setThemeMode = useThemeStore((s) => s.setMode);
 
   // FR-AUTH-04: nói rõ cái gì mất và cái gì còn (van-de V16) trước khi xóa.
   const confirmDelete = () =>
@@ -124,6 +134,13 @@ export default function Profile() {
         ListFooterComponent={
           <View className="gap-4 pt-6">
             {mine.isFetchingNextPage ? <ActivityIndicator color={theme.spinner} /> : null}
+            <SectionLabel>Giao diện</SectionLabel>
+            <Segmented
+              label="Chế độ giao diện"
+              options={themeOptions}
+              value={themeMode}
+              onChange={setThemeMode}
+            />
             <SectionLabel>Tài khoản</SectionLabel>
             <Button
               title="Đăng xuất"
