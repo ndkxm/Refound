@@ -62,8 +62,10 @@ class TagAccessTest {
         // Người quét chỉ nhận id cuộc trò chuyện: không tên nhãn, không chủ.
         String scanBody = scan(b, tag.get("code").asText(), "Mình gửi ở phòng bảo vệ khu A")
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        assertThat(json.readTree(scanBody).propertyNames()).containsExactly("scanId");
-        String chat = "/api/v1/tags/scans/" + json.readTree(scanBody).get("scanId").asLong() + "/messages";
+        JsonNode scanned = json.readTree(scanBody);
+        assertThat(scanned.size()).isEqualTo(1);
+        assertThat(scanned.get("scanId").isNumber()).isTrue();
+        String chat = "/api/v1/tags/scans/" + scanned.get("scanId").asLong() + "/messages";
         send(a, chat, "Cảm ơn bạn").andExpect(status().isCreated());
 
         // Tin nhắn hai chiều không lộ id hay tên của ai.
