@@ -12,6 +12,9 @@ export const markNotificationRead = (id: number) =>
 export const markAllNotificationsRead = () =>
   api<void>('/notifications/read-all', { method: 'POST' });
 
+/** Xóa hết thông báo của chính mình. */
+export const deleteAllNotifications = () => api<void>('/notifications', { method: 'DELETE' });
+
 export const savePushToken = (token: string) =>
   api<void>('/me/push-token', { method: 'PUT', body: { token } });
 

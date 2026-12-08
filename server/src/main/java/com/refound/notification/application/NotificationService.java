@@ -125,6 +125,11 @@ public class NotificationService {
         notifications.markAllRead(me, clock.instant());
     }
 
+    /** Xóa sạch hộp thông báo của chính người gọi. */
+    public void deleteAll(UUID me) {
+        notifications.deleteAll(me);
+    }
+
     public void savePushToken(UUID me, String token) {
         notifications.savePushToken(me, requireToken(token), clock.instant());
     }
