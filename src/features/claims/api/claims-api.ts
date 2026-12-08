@@ -1,5 +1,6 @@
 import { api } from '@/lib/api-client';
-import type { ChatMessage, Claim, ClaimSummary, Page } from '@/types/api';
+import { jpegPart } from '@/features/items/api/items-api';
+import type { ChatMessage, Claim, ClaimSummary, GeoPoint, Page } from '@/types/api';
 
 export const getClaim = (id: string) => api<Claim>(`/claims/${id}`);
 
@@ -61,5 +62,13 @@ export async function listMessages(path: string) {
   }
 }
 
-export const sendMessage = (path: string, body: string) =>
-  api<ChatMessage>(path, { method: 'POST', body: { body } });
+/** Tin chữ `{body}` hoặc tin vị trí `{location}`. */
+export const sendMessage = (path: string, content: { body: string } | { location: GeoPoint }) =>
+  api<ChatMessage>(path, { method: 'POST', body: content });
+
+/** Tin ảnh: multipart phần `image`, JPEG ≤ 1 MB. */
+export function sendImage(path: string, jpeg: Uint8Array) {
+  const form = new FormData();
+  form.append('image', jpegPart(jpeg, 'chat.jpg'));
+  return api<ChatMessage>(`${path}/image`, { method: 'POST', body: form, timeoutMs: 60_000 });
+}
