@@ -77,6 +77,11 @@ const native = {
     found: colors.brand[700],
     lost: colors.lost[700],
     danger: colors.danger[700],
+    // thang màu bản đồ nhiệt, giống nhau ở hai chế độ (vẽ trên nền bản đồ sáng)
+    heatLow: colors.lost[100],
+    heatMid: colors.lost[300],
+    heatHigh: colors.lost[700],
+    heatMax: colors.danger[900],
   },
   dark: {
     text: stone[100],
@@ -91,6 +96,10 @@ const native = {
     found: colors.brand[300],
     lost: colors.lost[300],
     danger: colors.danger[300],
+    heatLow: colors.lost[100],
+    heatMid: colors.lost[300],
+    heatHigh: colors.lost[700],
+    heatMax: colors.danger[900],
   },
 };
 

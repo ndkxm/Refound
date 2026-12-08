@@ -6,15 +6,17 @@ import {
   Marker,
   type ViewStateChangeEvent,
 } from '@maplibre/maplibre-react-native';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View, type NativeSyntheticEvent } from 'react-native';
 
 import { IconButton, useThemeColors } from '@/components/ui';
 import { DEFAULT_CENTER, DEFAULT_ZOOM, MAP_STYLE_URL, toLngLat } from '@/lib/map';
 import type { GeoPoint } from '@/types/api';
 
-import { useMapItems } from '../hooks/use-items';
+import { useHeatmap, useMapItems } from '../hooks/use-items';
 import { hasExtraFilter, type ExploreFilter } from '../utils/explore-filter';
+import { heatFeatures } from '../utils/heat-features';
+import { HeatLayer, HourPicker } from './explore-heat';
 import { ItemPin } from './item-pin';
 import { ItemRow } from './item-row';
 
@@ -24,18 +26,26 @@ type Props = {
   onLocate: () => Promise<GeoPoint | null>;
   /** Khoảng chừa phía trên cho thanh lọc nổi. */
   topInset: number;
+  /** Bản đồ nhiệt nơi hay mất đồ (FR-HEAT-01) thay cho ghim tin. */
+  heat?: boolean;
 };
 
-/** Bản đồ tin đang mở trong khung đang xem. Chạm ghim để xem nhanh, chạm thẻ để mở chi tiết. */
-export function ExploreMap({ filter, me, onLocate, topInset }: Props) {
+/**
+ * Bản đồ tin đang mở trong khung đang xem. Chạm ghim để xem nhanh, chạm thẻ để mở chi tiết.
+ * Chế độ nhiệt: thay ghim bằng lớp nhiệt theo khung giờ, không tải tin.
+ */
+export function ExploreMap({ filter, me, onLocate, topInset, heat = false }: Props) {
   const theme = useThemeColors();
   const camera = useRef<CameraRef>(null);
   const map = useRef<MapRef>(null);
   const centered = useRef(false);
   const [bbox, setBbox] = useState<[number, number, number, number] | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const { data, isFetching, isError, refetch } = useMapItems(filter, bbox);
-  const items = data?.items ?? [];
+  const { data, isFetching, isError, refetch } = useMapItems(filter, heat ? null : bbox);
+  const items = heat ? [] : (data?.items ?? []);
+  const [hour, setHour] = useState<number | null>(null);
+  const heatmap = useHeatmap(hour, heat);
+  const heatData = useMemo(() => heatFeatures(heatmap.data ?? []), [heatmap.data]);
   const selected = items.find((i) => i.id === selectedId) ?? null;
 
   // Lần đầu có vị trí người dùng thì bay tới đó một lần, sau đó để người dùng tự kéo.
@@ -79,6 +89,7 @@ export function ExploreMap({ filter, me, onLocate, topInset }: Props) {
           ref={camera}
           initialViewState={{ center: toLngLat(me ?? DEFAULT_CENTER), zoom: DEFAULT_ZOOM }}
         />
+        {heat ? <HeatLayer data={heatData} /> : null}
         {items.map((item) => (
           <Marker
             key={item.id}
@@ -104,7 +115,30 @@ export function ExploreMap({ filter, me, onLocate, topInset }: Props) {
         className="absolute inset-x-0 items-center"
         style={{ top: topInset + 8 }}
       >
-        {isFetching ? (
+        {heat ? (
+          heatmap.isFetching ? (
+            <StatusPill>
+              <ActivityIndicator size="small" color={theme.spinner} />
+              <Text className="text-label text-stone-700 dark:text-stone-300">
+                Đang tải bản đồ nhiệt…
+              </Text>
+            </StatusPill>
+          ) : heatmap.isError ? (
+            <Pressable accessibilityRole="button" onPress={() => void heatmap.refetch()}>
+              <StatusPill>
+                <Text className="text-label text-danger-700 dark:text-danger-300">
+                  Chưa tải được bản đồ nhiệt · Chạm để thử lại
+                </Text>
+              </StatusPill>
+            </Pressable>
+          ) : heatmap.data && heatmap.data.length === 0 ? (
+            <StatusPill>
+              <Text className="text-label text-stone-700 dark:text-stone-300">
+                Chưa đủ dữ liệu: chỉ hiện nơi có từ 3 tin trở lên
+              </Text>
+            </StatusPill>
+          ) : null
+        ) : isFetching ? (
           <StatusPill>
             <ActivityIndicator size="small" color={theme.spinner} />
             <Text className="text-label text-stone-700 dark:text-stone-300">Đang tải tin…</Text>
@@ -137,6 +171,7 @@ export function ExploreMap({ filter, me, onLocate, topInset }: Props) {
             onPress={() => void locate()}
           />
         </View>
+        {heat ? <HourPicker hour={hour} onChange={setHour} /> : null}
         {selected ? (
           <View className="rounded-2xl shadow-lg shadow-stone-900/25">
             <ItemRow item={selected} from={me} />

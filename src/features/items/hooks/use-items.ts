@@ -10,6 +10,7 @@ import {
   deleteItem,
   editItem,
   getCategories,
+  getHeatmap,
   getItem,
   getItemSecret,
   listItems,
@@ -40,6 +41,17 @@ export function useMapItems(filter: ExploreFilter, bbox: [number, number, number
     enabled: !!bbox,
     placeholderData: keepPreviousData,
     staleTime: 30_000,
+  });
+}
+
+/** Bản đồ nhiệt theo giờ (FR-HEAT-01). Số liệu thống kê đổi chậm nên giữ 5 phút; không lưu xuống máy. */
+export function useHeatmap(hour: number | null, enabled: boolean) {
+  return useQuery({
+    queryKey: ['stats', 'heatmap', hour ?? 'all'],
+    queryFn: () => getHeatmap(hour),
+    enabled,
+    staleTime: 5 * 60_000,
+    placeholderData: keepPreviousData,
   });
 }
 
