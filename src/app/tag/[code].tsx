@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 import { Button, Chip, Header, Icon, Screen, TextField, useThemeColors } from '@/components/ui';
@@ -53,21 +53,11 @@ function MessageForm({ code }: { code: string }) {
     scan.mutate(
       { code, message: trimmed, location },
       {
-        onSuccess: () => {
+        onSuccess: ({ scanId }) => {
           // Rung chỉ là phụ: bản build thiếu module rung thì bỏ qua, không làm hỏng luồng.
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-          Alert.alert(
-            'Đã báo cho chủ món đồ',
-            'Cảm ơn bạn! Nếu muốn, bạn có thể đăng tin nhặt được để chủ gửi yêu cầu nhận lại.',
-            [
-              {
-                text: 'Đăng tin nhặt được',
-                onPress: () =>
-                  router.replace({ pathname: '/items/new', params: { type: 'found' } }),
-              },
-              { text: 'Xong', onPress: () => router.replace('/') },
-            ],
-          );
+          // Lời nhắn là tin đầu của cuộc chat với chủ đồ: mở luôn để hai bên trao đổi tiếp.
+          router.replace(`/tags/scans/${scanId}`);
         },
       },
     );
@@ -90,8 +80,8 @@ function MessageForm({ code }: { code: string }) {
               Bạn vừa quét nhãn của một món đồ
             </Text>
             <Text className="text-center text-body text-stone-600 dark:text-stone-400">
-              Chủ món đồ sẽ nhận được lời nhắn của bạn. Hai bên không thấy tên hay thông tin liên
-              lạc của nhau.
+              Chủ món đồ sẽ nhận được lời nhắn và có thể trả lời bạn. Hai bên không thấy tên hay
+              thông tin liên lạc của nhau.
             </Text>
           </View>
 

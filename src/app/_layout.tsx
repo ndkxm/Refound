@@ -84,6 +84,7 @@ export default function RootLayout() {
             <Stack.Screen name="tags/index" />
             <Stack.Screen name="tags/[id]" />
             <Stack.Screen name="tags/scan" />
+            <Stack.Screen name="tags/scans/[id]" />
             <Stack.Screen name="tag/[code]" options={{ animation: 'slide_from_bottom' }} />
           </Stack.Protected>
           <Stack.Protected guard={signedIn && needsProfile}>

@@ -38,7 +38,7 @@ public class NotificationService {
     public record NotificationPage(List<NotificationDto> items, String nextCursor, int unreadCount) {}
 
     /** Phát sau khi ghi hộp thư; người nghe chạy sau commit. */
-    public record Created(long id, UUID userId, NotificationType type, UUID targetId) {}
+    public record Created(long id, UUID userId, NotificationType type, String targetId) {}
 
     private final NotificationRepository notifications;
     private final PushClient push;
@@ -64,6 +64,15 @@ public class NotificationService {
      * @param targetId claim hoặc tin mà app mở khi chạm ({@code payload.id})
      */
     public void notify(UUID userId, NotificationType type, UUID targetId) {
+        notify(userId, type, targetId.toString());
+    }
+
+    /** Như trên, cho đối tượng có id số (lượt quét nhãn). */
+    public void notify(UUID userId, NotificationType type, long targetId) {
+        notify(userId, type, Long.toString(targetId));
+    }
+
+    private void notify(UUID userId, NotificationType type, String targetId) {
         if (!TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("NotificationService.notify phải chạy trong transaction (ADR-08)");
         }
@@ -73,6 +82,14 @@ public class NotificationService {
 
     /** Như {@link #notify} nhưng bỏ qua nếu người nhận còn một thông báo chưa đọc cùng loại cho cùng đối tượng. */
     public void notifyOnce(UUID userId, NotificationType type, UUID targetId) {
+        notifyOnce(userId, type, targetId.toString());
+    }
+
+    public void notifyOnce(UUID userId, NotificationType type, long targetId) {
+        notifyOnce(userId, type, Long.toString(targetId));
+    }
+
+    private void notifyOnce(UUID userId, NotificationType type, String targetId) {
         if (!notifications.hasUnread(userId, type, targetId)) {
             notify(userId, type, targetId);
         }
@@ -86,7 +103,7 @@ public class NotificationService {
             return;
         }
         push.send(tokens, n.type().title(), n.type().body(), Map.of("type", n.type().db(),
-                "screen", n.type().screen(), "id", n.targetId().toString(), "notificationId", n.id()));
+                "screen", n.type().screen(), "id", n.targetId(), "notificationId", n.id()));
     }
 
     public NotificationPage list(UUID me, String cursor, int limit) {

@@ -12,6 +12,7 @@ describe('keysFor', () => {
     expect(keysFor({ type: 'notification.created' })).toEqual([['notifications']]);
     expect(keysFor({ type: 'claim.updated', claimId: 'c1' })).toEqual([['claims']]);
     expect(keysFor({ type: 'message.created', claimId: 'c1' })).toEqual([['claims', 'c1']]);
+    expect(keysFor({ type: 'message.created', scanId: 42 })).toEqual([['tags', 'scans', '42']]);
   });
 
   it('sự kiện lạ thì không làm gì', () => {

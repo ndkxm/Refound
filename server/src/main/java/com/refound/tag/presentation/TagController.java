@@ -4,6 +4,7 @@ import com.refound.common.CurrentUser;
 import com.refound.common.LatLng;
 import com.refound.item.domain.ItemRules;
 import com.refound.tag.application.TagService;
+import com.refound.tag.application.TagService.ScanResult;
 import com.refound.tag.application.TagService.TagDetailDto;
 import com.refound.tag.application.TagService.TagDto;
 import java.util.List;
@@ -51,9 +52,9 @@ public class TagController {
     }
 
     @PostMapping("/api/v1/tags/scan")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void scan(JwtAuthenticationToken auth, @RequestBody ScanRequest req) {
-        service.scan(CurrentUser.viewer(auth), req.code(), ItemRules.clean(req.message()),
+    @ResponseStatus(HttpStatus.CREATED)
+    public ScanResult scan(JwtAuthenticationToken auth, @RequestBody ScanRequest req) {
+        return service.scan(CurrentUser.viewer(auth), req.code(), ItemRules.clean(req.message()),
                 req.location() == null ? null : req.location().toPoint());
     }
 

@@ -25,12 +25,12 @@ public class NotificationRepository {
         this.jdbc = jdbc;
     }
 
-    public long insert(UUID userId, NotificationType type, UUID targetId, Instant now) {
+    public long insert(UUID userId, NotificationType type, String targetId, Instant now) {
         return jdbc.queryForObject("""
                 insert into refound.notifications (user_id, type, payload, created_at)
                 values (?, ?, jsonb_build_object('screen', ?::text, 'id', ?::text), ?)
                 returning id
-                """, Long.class, userId, type.db(), type.screen(), targetId.toString(), utc(now));
+                """, Long.class, userId, type.db(), type.screen(), targetId, utc(now));
     }
 
     /** Mới trước; {@code beforeId} là con trỏ trang (id tăng dần theo lúc tạo). */
@@ -43,11 +43,11 @@ public class NotificationRepository {
     }
 
     /** Đã có thông báo chưa đọc cùng loại, cùng đối tượng (gộp tin nhắn chat, P1-09). */
-    public boolean hasUnread(UUID userId, NotificationType type, UUID targetId) {
+    public boolean hasUnread(UUID userId, NotificationType type, String targetId) {
         return Boolean.TRUE.equals(jdbc.queryForObject("""
                 select exists (select 1 from refound.notifications
                                where user_id = ? and type = ? and payload->>'id' = ? and read_at is null)
-                """, Boolean.class, userId, type.db(), targetId.toString()));
+                """, Boolean.class, userId, type.db(), targetId));
     }
 
     public int unreadCount(UUID userId) {

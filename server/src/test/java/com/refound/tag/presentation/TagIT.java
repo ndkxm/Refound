@@ -55,11 +55,13 @@ class TagIT {
         String id = tag.get("id").asText();
         assertThat(tag.get("code").asText()).hasSize(16);
 
-        scan(b, tag.get("code").asText(), "Ở thư viện tầng 2", Map.of("lat", 10.8703, "lng", 106.8031))
-                .andExpect(status().isNoContent());
+        long scanId = tree(scan(b, tag.get("code").asText(), "Ở thư viện tầng 2",
+                Map.of("lat", 10.8703, "lng", 106.8031)).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString()).get("scanId").asLong();
 
         call(a, get("/api/v1/tags/" + id)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.scans.length()").value(1))
+                .andExpect(jsonPath("$.scans[0].id").value(scanId))
                 .andExpect(jsonPath("$.scans[0].message").value("Ở thư viện tầng 2"))
                 .andExpect(jsonPath("$.scans[0].location.lat").value(10.8703))
                 .andExpect(jsonPath("$.scans[0].location.lng").value(106.8031));
@@ -72,10 +74,55 @@ class TagIT {
     }
 
     @Test
+    void scanOpensChatBetweenScannerAndOwner() throws Exception {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        String code = tree(create(a, "Ví đen").andReturn().getResponse().getContentAsString()).get("code").asText();
+        long scanId = tree(scan(b, code, "Mình nhặt được ở căn tin", null).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString()).get("scanId").asLong();
+        String chat = "/api/v1/tags/scans/" + scanId + "/messages";
+
+        // Lời nhắn lúc quét là tin đầu tiên.
+        call(a, get(chat)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].body").value("Mình nhặt được ở căn tin"))
+                .andExpect(jsonPath("$[0].mine").value(false));
+
+        send(a, chat, "Cảm ơn bạn, 5h mình qua lấy nhé").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.mine").value(true));
+        send(a, chat, "Bạn còn ở đó không?").andExpect(status().isCreated());
+        call(b, get(chat)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[0].mine").value(true))
+                .andExpect(jsonPath("$[1].body").value("Cảm ơn bạn, 5h mình qua lấy nhé"))
+                .andExpect(jsonPath("$[1].mine").value(false));
+
+        // Hai tin liền nhau chỉ tạo một thông báo chưa đọc cho bên kia.
+        assertThat(jdbc.queryForObject("""
+                select count(*) from refound.notifications
+                where user_id = ? and type = 'tag_message' and payload->>'screen' = 'tag-chat' and payload->>'id' = ?
+                """, Integer.class, b.id(), Long.toString(scanId))).isEqualTo(1);
+        send(b, chat, " ").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void deletingTagClosesItsChats() throws Exception {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        JsonNode tag = tree(create(a, "Thẻ xe").andReturn().getResponse().getContentAsString());
+        long scanId = tree(scan(b, tag.get("code").asText(), "Ở bãi xe", null).andReturn().getResponse()
+                .getContentAsString()).get("scanId").asLong();
+
+        call(a, delete("/api/v1/tags/" + tag.get("id").asText())).andExpect(status().isNoContent());
+
+        send(b, "/api/v1/tags/scans/" + scanId + "/messages", "Còn đó không?").andExpect(status().isNotFound());
+        assertThat(jdbc.queryForObject("select count(*) from refound.chat_messages where scan_id = ?", Integer.class,
+                scanId)).isZero();
+    }
+
+    @Test
     void locationIsOptional() throws Exception {
         TestUser a = users.a();
         JsonNode tag = tree(create(a, "Chìa khóa").andReturn().getResponse().getContentAsString());
-        scan(users.b(), tag.get("code").asText(), "Để ở căn tin", null).andExpect(status().isNoContent());
+        scan(users.b(), tag.get("code").asText(), "Để ở căn tin", null).andExpect(status().isCreated());
         call(a, get("/api/v1/tags/" + tag.get("id").asText()))
                 .andExpect(jsonPath("$.scans[0].location").doesNotExist());
     }
@@ -86,16 +133,16 @@ class TagIT {
         TestUser b = users.b();
         String code = tree(create(a, "Áo khoác").andReturn().getResponse().getContentAsString()).get("code").asText();
 
-        scan(b, code, "Lần 1", null).andExpect(status().isNoContent());
+        scan(b, code, "Lần 1", null).andExpect(status().isCreated());
         scan(b, code, "Lần 2", null).andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.code").value("RATE_LIMITED"))
                 .andExpect(jsonPath("$.retryAfterSeconds").isNumber());
-        scan(users.c(), code, "Người khác thì được", null).andExpect(status().isNoContent());
+        scan(users.c(), code, "Người khác thì được", null).andExpect(status().isCreated());
 
         // Lần quét đầu của B lùi về quá 10 phút: B quét lại được.
         jdbc.update("update refound.tag_scans set created_at = ? where scanner_id = ?",
                 java.sql.Timestamp.from(Instant.now().minus(TagRules.RESCAN_WINDOW).minusSeconds(5)), b.id());
-        scan(b, code, "Lần 3", null).andExpect(status().isNoContent());
+        scan(b, code, "Lần 3", null).andExpect(status().isCreated());
     }
 
     @Test
@@ -117,7 +164,7 @@ class TagIT {
     void deletedTagCannotBeScanned() throws Exception {
         TestUser a = users.a();
         JsonNode tag = tree(create(a, "Thẻ xe").andReturn().getResponse().getContentAsString());
-        scan(users.b(), tag.get("code").asText(), "Trước khi xóa", null).andExpect(status().isNoContent());
+        scan(users.b(), tag.get("code").asText(), "Trước khi xóa", null).andExpect(status().isCreated());
 
         call(a, delete("/api/v1/tags/" + tag.get("id").asText())).andExpect(status().isNoContent());
 
@@ -142,7 +189,7 @@ class TagIT {
         TestUser b = users.b();
         String code = tree(create(a, "Tai nghe").andReturn().getResponse().getContentAsString()).get("code").asText();
         JsonNode other = tree(create(users.c(), "Sạc dự phòng").andReturn().getResponse().getContentAsString());
-        scan(b, other.get("code").asText(), "B quét nhãn của C", null).andExpect(status().isNoContent());
+        scan(b, other.get("code").asText(), "B quét nhãn của C", null).andExpect(status().isCreated());
 
         userRepository.deleteAccount(a.id(), "deleted:" + UUID.randomUUID(), "Người dùng đã xóa", Instant.now());
         userRepository.deleteAccount(b.id(), "deleted:" + UUID.randomUUID(), "Người dùng đã xóa", Instant.now());
@@ -164,6 +211,11 @@ class TagIT {
         body.put("location", location);
         return call(user, post("/api/v1/tags/scan").contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(body)));
+    }
+
+    private ResultActions send(TestUser user, String chat, String body) throws Exception {
+        return call(user, post(chat).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("body", body))));
     }
 
     private ResultActions call(TestUser user, MockHttpServletRequestBuilder req) throws Exception {

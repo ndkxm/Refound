@@ -31,7 +31,10 @@ public enum NotificationType {
     CHAT_MESSAGE("chat_message", Group.CHAT, "Tin nhắn mới", "Bạn có tin nhắn mới về món đồ đang hẹn trả."),
     /** Có người quét nhãn QR của mình (FR-TAG-01); {@code payload.id} là nhãn. Bật/tắt chung với nhóm đối chiếu. */
     TAG_SCANNED("tag_scanned", Group.MATCH, "Có người quét nhãn QR của bạn",
-            "Có thể ai đó đã nhặt được đồ của bạn. Mở để đọc lời nhắn.");
+            "Có thể ai đó đã nhặt được đồ của bạn. Mở để đọc lời nhắn."),
+    /** Tin nhắn mới trong chat của một lượt quét nhãn; {@code payload.id} là lượt quét (số). */
+    TAG_MESSAGE("tag_message", Group.CHAT, "Tin nhắn mới về nhãn QR",
+            "Có tin nhắn mới về món đồ dán nhãn QR. Mở để trả lời.");
 
     /** Nhóm bật/tắt, khớp các ô của {@link NotificationPrefs}. */
     public enum Group {
@@ -69,6 +72,9 @@ public enum NotificationType {
     public String screen() {
         if (this == TAG_SCANNED) {
             return "tag";
+        }
+        if (this == TAG_MESSAGE) {
+            return "tag-chat";
         }
         return switch (group) {
             case CLAIM, CHAT -> "claim";

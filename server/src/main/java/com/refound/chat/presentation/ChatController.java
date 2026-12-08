@@ -2,6 +2,7 @@ package com.refound.chat.presentation;
 
 import com.refound.chat.application.ChatService;
 import com.refound.chat.application.ChatService.MessageDto;
+import com.refound.chat.application.TagChatService;
 import com.refound.common.ApiException;
 import com.refound.common.ApiException.FieldError;
 import com.refound.common.CurrentUser;
@@ -18,7 +19,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Chat của claim (06 §6.2, FR-CLAIM-03). Quyền kiểm ở {@link ChatService} (X14, X15). */
+/**
+ * Chat của claim (06 §6.2, FR-CLAIM-03) và của lượt quét nhãn QR (P2-02). Quyền kiểm ở {@link ChatService} (X14,
+ * X15) và {@link TagChatService}.
+ */
 @RestController
 public class ChatController {
 
@@ -26,25 +30,43 @@ public class ChatController {
     static final int MAX_LIMIT = 100;
 
     private final ChatService service;
+    private final TagChatService tagChat;
 
-    public ChatController(ChatService service) {
+    public ChatController(ChatService service, TagChatService tagChat) {
         this.service = service;
+        this.tagChat = tagChat;
     }
 
     @GetMapping("/api/v1/claims/{id}/messages")
     public List<MessageDto> list(JwtAuthenticationToken auth, @PathVariable UUID id,
             @RequestParam(required = false) Long after, @RequestParam(required = false) Integer limit) {
-        int n = limit == null ? DEFAULT_LIMIT : limit;
-        if (n < 1 || n > MAX_LIMIT) {
-            throw ApiException.validation(List.of(new FieldError("limit", "limit từ 1 đến " + MAX_LIMIT)));
-        }
-        return service.list(CurrentUser.viewer(auth), id, after, n);
+        return service.list(CurrentUser.viewer(auth), id, after, limit(limit));
     }
 
     @PostMapping("/api/v1/claims/{id}/messages")
     @ResponseStatus(HttpStatus.CREATED)
     public MessageDto send(JwtAuthenticationToken auth, @PathVariable UUID id, @RequestBody MessageRequest req) {
         return service.send(CurrentUser.viewer(auth), id, ItemRules.clean(req.body()));
+    }
+
+    @GetMapping("/api/v1/tags/scans/{id}/messages")
+    public List<MessageDto> listScan(JwtAuthenticationToken auth, @PathVariable long id,
+            @RequestParam(required = false) Long after, @RequestParam(required = false) Integer limit) {
+        return tagChat.list(CurrentUser.viewer(auth), id, after, limit(limit));
+    }
+
+    @PostMapping("/api/v1/tags/scans/{id}/messages")
+    @ResponseStatus(HttpStatus.CREATED)
+    public MessageDto sendScan(JwtAuthenticationToken auth, @PathVariable long id, @RequestBody MessageRequest req) {
+        return tagChat.send(CurrentUser.viewer(auth), id, ItemRules.clean(req.body()));
+    }
+
+    private static int limit(Integer limit) {
+        int n = limit == null ? DEFAULT_LIMIT : limit;
+        if (n < 1 || n > MAX_LIMIT) {
+            throw ApiException.validation(List.of(new FieldError("limit", "limit từ 1 đến " + MAX_LIMIT)));
+        }
+        return n;
     }
 
     record MessageRequest(String body) {}

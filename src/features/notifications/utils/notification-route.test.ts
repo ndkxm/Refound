@@ -24,6 +24,11 @@ describe('notificationRoute', () => {
   it('có người quét nhãn QR thì mở chi tiết nhãn', () => {
     expect(notificationRoute('tag_scanned', { screen: 'tag', id: ID })).toBe(`/tags/${ID}`);
     expect(notificationRoute('tag_scanned', { screen: 'tag', id: 'Ab-_0123456789xy' })).toBeNull();
+    expect(notificationRoute('tag_message', { screen: 'tag-chat', id: '42' })).toBe(
+      '/tags/scans/42',
+    );
+    expect(notificationRoute('tag_message', { screen: 'tag-chat', id: '../x' })).toBeNull();
+    expect(notificationRoute('tag_message', { screen: 'tag-chat', id: 42 })).toBeNull();
   });
 
   it('dữ liệu thiếu hoặc lạ thì không điều hướng', () => {

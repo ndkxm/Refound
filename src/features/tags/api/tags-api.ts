@@ -9,6 +9,6 @@ export const createTag = (label: string) => api<Tag>('/tags', { method: 'POST', 
 
 export const deleteTag = (id: string) => api<void>(`/tags/${id}`, { method: 'DELETE' });
 
-/** Người nhặt gửi lời nhắn cho chủ nhãn; server không trả gì về chủ nhãn. */
+/** Người nhặt gửi lời nhắn cho chủ nhãn; server chỉ trả id lượt quét (cũng là id cuộc chat), không gì về chủ. */
 export const scanTag = (code: string, message: string, location: GeoPoint | null) =>
-  api<void>('/tags/scan', { method: 'POST', body: { code, message, location } });
+  api<{ scanId: number }>('/tags/scan', { method: 'POST', body: { code, message, location } });

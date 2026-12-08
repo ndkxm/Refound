@@ -82,12 +82,24 @@ public class TagRepository {
     /**
      * {@code st_makepoint(lng, lat)}: kinh độ trước. Hàm PostGIS là STRICT nên {@code location} null cho ra cột null.
      */
-    public void insertScan(UUID tagId, UUID scannerId, String message, GeoPoint location, Instant now) {
-        jdbc.update("""
+    public long insertScan(UUID tagId, UUID scannerId, String message, GeoPoint location, Instant now) {
+        return jdbc.queryForObject("""
                 insert into refound.tag_scans (tag_id, scanner_id, message, location, created_at)
                 values (?, ?, ?, st_setsrid(st_makepoint(?::float8, ?::float8), 4326)::geography, ?)
-                """, tagId, scannerId, message, location == null ? null : location.lng(),
+                returning id
+                """, Long.class, tagId, scannerId, message, location == null ? null : location.lng(),
                 location == null ? null : location.lat(), utc(now));
+    }
+
+    /** Hai bên của chat một lượt quét. */
+    public record Participants(UUID ownerId, UUID scannerId) {}
+
+    public Optional<Participants> participants(long scanId) {
+        return jdbc.query("""
+                select t.owner_id, s.scanner_id from refound.tag_scans s join refound.tags t on t.id = s.tag_id
+                where s.id = ?
+                """, (rs, i) -> new Participants(rs.getObject("owner_id", UUID.class),
+                rs.getObject("scanner_id", UUID.class)), scanId).stream().findFirst();
     }
 
     private Tag map(ResultSet rs, int row) throws SQLException {

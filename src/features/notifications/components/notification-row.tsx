@@ -23,6 +23,7 @@ const looks: Partial<Record<string, { icon: IconName; tone: Tone }>> = {
   handover_done: { icon: 'check', tone: 'found' },
   chat_message: { icon: 'send', tone: 'found' },
   tag_scanned: { icon: 'qr-code', tone: 'lost' },
+  tag_message: { icon: 'send', tone: 'found' },
   claim_rejected: { icon: 'x', tone: 'muted' },
   claim_withdrawn: { icon: 'x', tone: 'muted' },
   claim_expired: { icon: 'clock', tone: 'muted' },

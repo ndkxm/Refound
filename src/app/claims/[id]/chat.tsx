@@ -13,7 +13,7 @@ export default function ChatScreen() {
     <>
       <Header title={claim.data ? claim.data.otherParty.displayName : 'Trò chuyện'} />
       {claim.data ? (
-        <ChatThread claimId={id} status={claim.data.status} />
+        <ChatThread thread={{ kind: 'claim', id }} canWrite={claim.data.status === 'accepted'} />
       ) : (
         <Screen
           edges={['bottom']}
