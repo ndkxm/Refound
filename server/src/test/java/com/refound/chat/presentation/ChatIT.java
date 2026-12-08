@@ -2,11 +2,13 @@ package com.refound.chat.presentation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.refound.support.FakeStorage;
 import com.refound.support.IntegrationTest;
 import com.refound.support.TestItems;
 import com.refound.support.TestUsers;
@@ -15,6 +17,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -40,6 +43,11 @@ class ChatIT {
 
     @Autowired
     JdbcTemplate jdbc;
+
+    @Autowired
+    FakeStorage storage;
+
+    private static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x00};
 
     @Test
     void bothPartiesChatAfterAcceptAndCanReadAfterCompletion() throws Exception {
@@ -79,6 +87,47 @@ class ChatIT {
         send(a, claim, "   ").andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors[0].field").value("body"));
         send(a, claim, "x".repeat(1001)).andExpect(status().isBadRequest());
         send(a, claim, "x".repeat(1000)).andExpect(status().isCreated());
+    }
+
+    @Test
+    void imageAndLocationMessages() throws Exception {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        String claim = acceptedClaim(a, b);
+
+        String url = json.readTree(call(b, multipart("/api/v1/claims/" + claim + "/messages/image")
+                .file(new MockMultipartFile("image", "a.jpg", "image/jpeg", JPEG)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.body").doesNotExist())
+                .andReturn().getResponse().getContentAsString()).get("imageUrl").asText();
+        String path = url.replace("https://storage.test/", "");
+        assertThat(path).startsWith("chat/claims/" + claim + "/");
+        assertThat(storage.file(path)).isEqualTo(JPEG);
+
+        call(a, post("/api/v1/claims/" + claim + "/messages").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"location\":{\"lat\":10.87,\"lng\":106.8}}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.location.lat").value(10.87));
+
+        call(a, get("/api/v1/claims/" + claim + "/messages")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].imageUrl").value(url))
+                .andExpect(jsonPath("$[0].mine").value(false))
+                .andExpect(jsonPath("$[1].location.lng").value(106.8))
+                .andExpect(jsonPath("$[1].body").doesNotExist());
+    }
+
+    @Test
+    void rejectsNonJpegAndBadLocation() throws Exception {
+        TestUser a = users.a();
+        String claim = acceptedClaim(a, users.b());
+        call(a, multipart("/api/v1/claims/" + claim + "/messages/image")
+                .file(new MockMultipartFile("image", "a.png", "image/png", new byte[] {(byte) 0x89, 'P', 'N', 'G'})))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors[0].field").value("image"));
+        for (String bad : new String[] {"{\"location\":{\"lat\":91,\"lng\":0}}", "{\"location\":{\"lat\":10}}",
+                "{\"body\":\"x\",\"location\":{\"lat\":10,\"lng\":106}}"}) {
+            call(a, post("/api/v1/claims/" + claim + "/messages").contentType(MediaType.APPLICATION_JSON).content(bad))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors[0].field").value("location"));
+        }
     }
 
     @Test

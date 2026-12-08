@@ -2,6 +2,7 @@ package com.refound.chat.infrastructure;
 
 import static com.refound.common.Times.utc;
 
+import com.refound.common.GeoPoint;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -14,7 +15,10 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class ChatRepository {
 
-    public record Message(long id, UUID senderId, String body, Instant createdAt) {}
+    /** Nội dung một tin: đúng một trong ba ô khác null (ràng buộc {@code chat_messages_content_ck}). */
+    public record Content(String body, String imagePath, GeoPoint location) {}
+
+    public record Message(long id, UUID senderId, Content content, Instant createdAt) {}
 
     private final JdbcTemplate jdbc;
 
@@ -33,10 +37,16 @@ public class ChatRepository {
     }
 
     private List<Message> list(String thread, Object threadId, Long afterId, int limit) {
-        return jdbc.query("select id, sender_id, body, created_at from refound.chat_messages where " + thread
+        return jdbc.query("select id, sender_id, body, image_path, st_y(location::geometry) as lat,"
+                + " st_x(location::geometry) as lng, created_at from refound.chat_messages where " + thread
                 + " = ? and id > ? order by id limit ?",
-                (rs, i) -> new Message(rs.getLong("id"), rs.getObject("sender_id", UUID.class),
-                rs.getString("body"), rs.getObject("created_at", OffsetDateTime.class).toInstant()),
+                (rs, i) -> {
+                    double lat = rs.getDouble("lat");
+                    GeoPoint at = rs.wasNull() ? null : new GeoPoint(lat, rs.getDouble("lng"));
+                    return new Message(rs.getLong("id"), rs.getObject("sender_id", UUID.class),
+                            new Content(rs.getString("body"), rs.getString("image_path"), at),
+                            rs.getObject("created_at", OffsetDateTime.class).toInstant());
+                },
                 threadId, afterId == null ? 0 : afterId, limit);
     }
 
@@ -45,13 +55,9 @@ public class ChatRepository {
      *
      * @return tin vừa ghi, rỗng nếu claim không còn {@code accepted}
      */
-    public Optional<Message> insert(UUID claimId, UUID senderId, String body, Instant now) {
-        return jdbc.query("""
-                insert into refound.chat_messages (claim_id, sender_id, body, created_at)
-                select ?, ?, ?, ? where exists (select 1 from refound.claims where id = ? and status = 'accepted')
-                returning id
-                """, (rs, i) -> new Message(rs.getLong("id"), senderId, body, now),
-                claimId, senderId, body, utc(now), claimId).stream().findFirst();
+    public Optional<Message> insert(UUID claimId, UUID senderId, Content content, Instant now) {
+        return insert("claim_id", claimId, "select 1 from refound.claims where id = ? and status = 'accepted'",
+                senderId, content, now);
     }
 
     /**
@@ -59,12 +65,20 @@ public class ChatRepository {
      *
      * @return tin vừa ghi, rỗng nếu lượt quét không còn
      */
-    public Optional<Message> insertScan(long scanId, UUID senderId, String body, Instant now) {
-        return jdbc.query("""
-                insert into refound.chat_messages (scan_id, sender_id, body, created_at)
-                select ?, ?, ?, ? where exists (select 1 from refound.tag_scans where id = ?)
-                returning id
-                """, (rs, i) -> new Message(rs.getLong("id"), senderId, body, now),
-                scanId, senderId, body, utc(now), scanId).stream().findFirst();
+    public Optional<Message> insertScan(long scanId, UUID senderId, Content content, Instant now) {
+        return insert("scan_id", scanId, "select 1 from refound.tag_scans where id = ?", senderId, content, now);
+    }
+
+    private Optional<Message> insert(String thread, Object threadId, String guard, UUID senderId, Content content,
+            Instant now) {
+        GeoPoint at = content.location();
+        // st_makepoint là hàm strict: tọa độ null thì location null
+        return jdbc.query("insert into refound.chat_messages (" + thread
+                + ", sender_id, body, image_path, location, created_at)"
+                + " select ?, ?, ?, ?, st_setsrid(st_makepoint(?::float8, ?::float8), 4326)::geography, ?"
+                + " where exists (" + guard + ") returning id",
+                (rs, i) -> new Message(rs.getLong("id"), senderId, content, now),
+                threadId, senderId, content.body(), content.imagePath(), at == null ? null : at.lng(),
+                at == null ? null : at.lat(), utc(now), threadId).stream().findFirst();
     }
 }

@@ -3,6 +3,7 @@ package com.refound.tag.presentation;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -10,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.refound.auth.infrastructure.UserRepository;
+import com.refound.support.FakeStorage;
 import com.refound.support.IntegrationTest;
 import com.refound.support.TestUsers;
 import com.refound.support.TestUsers.TestUser;
@@ -21,6 +23,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -44,6 +47,9 @@ class TagIT {
 
     @Autowired
     UserRepository userRepository;
+
+    @Autowired
+    FakeStorage storage;
 
     @Test
     void scanNotifiesOwnerWithMessageAndLocation() throws Exception {
@@ -171,6 +177,41 @@ class TagIT {
         scan(users.c(), tag.get("code").asText(), "Sau khi xóa", null).andExpect(status().isNotFound());
         assertThat(jdbc.queryForObject("select count(*) from refound.tag_scans where tag_id = ?::uuid",
                 Integer.class, tag.get("id").asText())).isZero();
+    }
+
+    @Test
+    void deletingTagOrAccountRemovesChatImages() throws Exception {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        JsonNode tag = tree(create(a, "Ví da").andReturn().getResponse().getContentAsString());
+        long scan = tree(scan(b, tag.get("code").asText(), "Mình nhặt được", null)
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString())
+                .get("scanId").asLong();
+        String ofA = image(a, scan);
+        String ofB = image(b, scan);
+
+        // B xóa tài khoản: lượt quét của B xóa theo, kéo theo cả ảnh A gửi trong cuộc chat đó
+        assertThat(userRepository.deleteAccount(b.id(), "deleted:" + UUID.randomUUID(), "Người dùng đã xóa",
+                Instant.now())).containsExactlyInAnyOrder(ofA, ofB);
+
+        TestUser c = users.c(); // mỗi lần gọi users.c() là một người mới
+        long scan2 = tree(scan(c, tag.get("code").asText(), "Của bạn à?", null)
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString())
+                .get("scanId").asLong();
+        String ofC = image(c, scan2);
+        call(a, delete("/api/v1/tags/" + tag.get("id").asText())).andExpect(status().isNoContent());
+        assertThat(storage.file(ofC)).isNull();
+    }
+
+    private String image(TestUser user, long scan) throws Exception {
+        String url = tree(call(user, multipart("/api/v1/tags/scans/" + scan + "/messages/image")
+                .file(new MockMultipartFile("image", "a.jpg", "image/jpeg",
+                        new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF})))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString())
+                .get("imageUrl").asText();
+        String path = url.replace("https://storage.test/", "");
+        assertThat(storage.file(path)).isNotNull();
+        return path;
     }
 
     @Test

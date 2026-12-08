@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.refound.support.FakeStorage;
 import com.refound.support.IntegrationTest;
 import com.refound.support.TestItems;
 import com.refound.support.TestUsers;
@@ -42,6 +43,9 @@ class DeleteAccountIT {
     @Autowired
     JdbcTemplate jdbc;
 
+    @Autowired
+    FakeStorage storage;
+
     @Test
     void deletingAnonymizesAndRemovesOwnDataButKeepsTheOtherSide() throws Exception {
         TestUser a = users.a();
@@ -59,8 +63,18 @@ class DeleteAccountIT {
         jdbc.update("insert into refound.push_tokens (token, user_id) values (?, ?)", "ExponentPushToken[" + a.id() + "]",
                 a.id());
         jdbc.update("insert into refound.notifications (user_id, type) values (?, 'match')", a.id());
+        String avatar = "avatars/" + a.id() + ".jpg";
+        String photo = "chat/claims/" + claim + "/a.jpg";
+        storage.upload(avatar, new byte[] {1}, "image/jpeg");
+        storage.upload(photo, new byte[] {1}, "image/jpeg");
+        jdbc.update("update refound.users set avatar_path = ? where id = ?", avatar, a.id());
+        jdbc.update("insert into refound.chat_messages (claim_id, sender_id, image_path) values (?, ?, ?)",
+                claim, a.id(), photo);
 
         deleteMe(a, googleToken(a)).andExpect(status().isNoContent());
+
+        assertThat(storage.file(avatar)).isNull(); // ảnh đại diện và ảnh chat xóa khỏi Storage sau khi commit
+        assertThat(storage.file(photo)).isNull();
 
         Map<String, Object> user = jdbc.queryForMap(
                 "select firebase_uid, display_name, avatar_path, status from refound.users where id = ?", a.id());

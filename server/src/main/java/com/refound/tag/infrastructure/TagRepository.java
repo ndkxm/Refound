@@ -58,9 +58,19 @@ public class TagRepository {
         return jdbc.query(COLUMNS + "where t.code = ?", this::map, code).stream().findFirst();
     }
 
-    /** Xóa nhãn của chính {@code ownerId}; lượt quét xóa theo (cascade). */
-    public boolean delete(UUID id, UUID ownerId) {
-        return jdbc.update("delete from refound.tags where id = ? and owner_id = ?", id, ownerId) == 1;
+    /**
+     * Xóa nhãn của chính {@code ownerId}; lượt quét và tin nhắn của chúng xóa theo (cascade).
+     *
+     * @return đường dẫn ảnh chat cần xóa khỏi Storage; rỗng nếu không có nhãn này của {@code ownerId}
+     */
+    public Optional<List<String>> delete(UUID id, UUID ownerId) {
+        List<String> images = jdbc.queryForList("""
+                select m.image_path from refound.chat_messages m
+                join refound.tag_scans s on s.id = m.scan_id join refound.tags t on t.id = s.tag_id
+                where t.id = ? and t.owner_id = ? and m.image_path is not null
+                """, String.class, id, ownerId);
+        boolean gone = jdbc.update("delete from refound.tags where id = ? and owner_id = ?", id, ownerId) == 1;
+        return gone ? Optional.of(images) : Optional.empty();
     }
 
     public List<Scan> scans(UUID tagId, int limit) {

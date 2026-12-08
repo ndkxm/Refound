@@ -7,6 +7,7 @@ import com.refound.common.ApiException;
 import com.refound.common.ApiException.FieldError;
 import com.refound.common.GeoPoint;
 import com.refound.common.Viewer;
+import com.refound.common.storage.StorageClient;
 import com.refound.notification.application.NotificationService;
 import com.refound.notification.domain.NotificationType;
 import com.refound.tag.domain.TagCode;
@@ -50,15 +51,17 @@ public class TagService {
     private final TagRepository tags;
     private final ChatRepository messages;
     private final NotificationService notifications;
+    private final StorageClient storage;
     private final TransactionTemplate tx;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
     public TagService(TagRepository tags, ChatRepository messages, NotificationService notifications,
-            TransactionTemplate tx, Clock clock) {
+            StorageClient storage, TransactionTemplate tx, Clock clock) {
         this.tags = tags;
         this.messages = messages;
         this.notifications = notifications;
+        this.storage = storage;
         this.tx = tx;
         this.clock = clock;
     }
@@ -86,10 +89,9 @@ public class TagService {
         return new TagDetailDto(t.id(), t.label(), t.code(), vn(t.createdAt()), scans);
     }
 
+    /** Ảnh trong chat của các lượt quét xóa khỏi Storage sau khi xóa dòng. */
     public void delete(Viewer me, UUID id) {
-        if (!tags.delete(id, me.id())) {
-            throw notFound();
-        }
+        storage.delete(tags.delete(id, me.id()).orElseThrow(TagService::notFound));
     }
 
     /**
@@ -117,7 +119,7 @@ public class TagService {
         });
         long scanId = tx.execute(s -> {
             long id = tags.insertScan(t.id(), me.id(), message, location, now);
-            messages.insertScan(id, me.id(), message, now);
+            messages.insertScan(id, me.id(), new ChatRepository.Content(message, null, null), now);
             notifications.notify(t.ownerId(), NotificationType.TAG_SCANNED, t.id());
             return id;
         });

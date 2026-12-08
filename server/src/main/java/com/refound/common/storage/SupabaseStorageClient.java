@@ -5,11 +5,15 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 /**
  * Storage API của Supabase bằng khóa secret của server. Đã gọi thật ngày 23/11/2026 (U12):
@@ -17,6 +21,8 @@ import org.springframework.web.client.RestClient;
  */
 @Component
 public class SupabaseStorageClient implements StorageClient {
+
+    private static final Logger log = LoggerFactory.getLogger(SupabaseStorageClient.class);
 
     private final RestClient http;
     private final String baseUrl;
@@ -50,6 +56,24 @@ public class SupabaseStorageClient implements StorageClient {
     public byte[] download(String path) {
         byte[] bytes = http.get().uri("/object/{bucket}/{path}", bucket, path).retrieve().body(byte[].class);
         return bytes == null ? new byte[0] : bytes;
+    }
+
+    /** {@code DELETE /object/{bucket}} với {@code {prefixes: [...]}}, như {@code remove()} của supabase-js. */
+    @Override
+    public void delete(Collection<String> paths) {
+        if (paths.isEmpty()) {
+            return;
+        }
+        try {
+            http.method(HttpMethod.DELETE)
+                    .uri("/object/{bucket}", bucket)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("prefixes", paths))
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientException e) {
+            log.warn("Không xóa được {} file trên Storage: {}", paths.size(), e.toString());
+        }
     }
 
     @Override
