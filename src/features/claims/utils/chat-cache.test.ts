@@ -1,6 +1,6 @@
 import type { ChatMessage } from '@/types/api';
 
-import { withSent } from './chat-cache';
+import { chatKey, chatPath, withSent } from './chat-cache';
 
 const msg = (id: number, body = `m${id}`): ChatMessage => ({
   id,
@@ -32,5 +32,14 @@ describe('withSent', () => {
 
   it('cache trống (chưa tải xong) vẫn có tin vừa gửi', () => {
     expect(withSent(undefined, -5, msg(2))).toEqual([msg(2)]);
+  });
+});
+
+describe('chatPath, chatKey', () => {
+  it('chat claim và chat lượt quét nhãn đi đường riêng, khóa riêng', () => {
+    expect(chatPath({ kind: 'claim', id: 'c1' })).toBe('/claims/c1/messages');
+    expect(chatPath({ kind: 'scan', id: '42' })).toBe('/tags/scans/42/messages');
+    expect(chatKey({ kind: 'claim', id: 'c1' })).toEqual(['claims', 'c1', 'messages']);
+    expect(chatKey({ kind: 'scan', id: '42' })).toEqual(['tags', 'scans', '42', 'messages']);
   });
 });

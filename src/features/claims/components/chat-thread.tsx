@@ -5,25 +5,24 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton, Screen, useThemeColors } from '@/components/ui';
 import { formatRelative } from '@/lib/format-time';
-import type { ChatMessage, ClaimStatus } from '@/types/api';
+import type { ChatMessage } from '@/types/api';
 import { cn } from '@/utils/cn';
 
 import { useMessages, useSendMessage } from '../hooks/use-chat';
-import { isPending } from '../utils/chat-cache';
+import { type ChatRef, isPending } from '../utils/chat-cache';
 
 const MAX_BODY = 1000;
 
 /**
- * Chat ẩn danh của claim (FR-CLAIM-03): chỉ gửi được khi claim `accepted`, đọc lại được sau đó. Tin đến qua sự kiện
- * WebSocket (tải lại danh sách), không gửi qua WebSocket.
+ * Chat ẩn danh: của claim (FR-CLAIM-03, chỉ gửi được khi claim `accepted`, đọc lại được sau đó) hoặc của lượt quét
+ * nhãn QR (P2-02). Tin đến qua sự kiện WebSocket (tải lại danh sách), không gửi qua WebSocket.
  */
-export function ChatThread({ claimId, status }: { claimId: string; status: ClaimStatus }) {
+export function ChatThread({ thread, canWrite }: { thread: ChatRef; canWrite: boolean }) {
   const insets = useSafeAreaInsets();
   const theme = useThemeColors();
-  const messages = useMessages(claimId);
-  const send = useSendMessage(claimId);
+  const messages = useMessages(thread);
+  const send = useSendMessage(thread);
   const [draft, setDraft] = useState('');
-  const canWrite = status === 'accepted';
   const body = draft.trim();
 
   const submit = () => {

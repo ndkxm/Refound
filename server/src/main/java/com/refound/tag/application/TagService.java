@@ -2,6 +2,7 @@ package com.refound.tag.application;
 
 import static com.refound.common.Times.vn;
 
+import com.refound.chat.infrastructure.ChatRepository;
 import com.refound.common.ApiException;
 import com.refound.common.ApiException.FieldError;
 import com.refound.common.GeoPoint;
@@ -41,16 +42,22 @@ public class TagService {
 
     public record ScanDto(long id, String message, GeoPoint location, OffsetDateTime createdAt) {}
 
+    /** Kết quả quét: lượt quét cũng là id cuộc trò chuyện với chủ nhãn. */
+    public record ScanResult(long scanId) {}
+
     public record TagDetailDto(UUID id, String label, String code, OffsetDateTime createdAt, List<ScanDto> scans) {}
 
     private final TagRepository tags;
+    private final ChatRepository messages;
     private final NotificationService notifications;
     private final TransactionTemplate tx;
     private final Clock clock;
     private final SecureRandom random = new SecureRandom();
 
-    public TagService(TagRepository tags, NotificationService notifications, TransactionTemplate tx, Clock clock) {
+    public TagService(TagRepository tags, ChatRepository messages, NotificationService notifications,
+            TransactionTemplate tx, Clock clock) {
         this.tags = tags;
+        this.messages = messages;
         this.notifications = notifications;
         this.tx = tx;
         this.clock = clock;
@@ -87,9 +94,10 @@ public class TagService {
 
     /**
      * Người nhặt quét nhãn. Mã lạ hoặc nhãn đã xóa → 404; nhãn của chính mình → 409; quét lại cùng nhãn trong
-     * {@link TagRules#RESCAN_WINDOW} → 429. Ghi lượt quét và thông báo cho chủ trong một transaction.
+     * {@link TagRules#RESCAN_WINDOW} → 429. Ghi lượt quét, lời nhắn làm tin đầu của chat và thông báo cho chủ trong
+     * một transaction.
      */
-    public void scan(Viewer me, String code, String message, GeoPoint location) {
+    public ScanResult scan(Viewer me, String code, String message, GeoPoint location) {
         List<FieldError> errors = TagRules.validateScan(message, location);
         if (!errors.isEmpty()) {
             throw ApiException.validation(errors);
@@ -107,10 +115,13 @@ public class TagService {
                     "Bạn vừa nhắn cho chủ nhãn này, vui lòng chờ ít phút rồi gửi tiếp.",
                     Map.of("retryAfterSeconds", ceilSeconds(wait)));
         });
-        tx.executeWithoutResult(s -> {
-            tags.insertScan(t.id(), me.id(), message, location, now);
+        long scanId = tx.execute(s -> {
+            long id = tags.insertScan(t.id(), me.id(), message, location, now);
+            messages.insertScan(id, me.id(), message, now);
             notifications.notify(t.ownerId(), NotificationType.TAG_SCANNED, t.id());
+            return id;
         });
+        return new ScanResult(scanId);
     }
 
     private Tag owned(Viewer me, UUID id) {

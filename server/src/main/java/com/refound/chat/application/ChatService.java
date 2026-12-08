@@ -66,10 +66,7 @@ public class ChatService {
 
     /** X15: claim không {@code accepted} → 409. */
     public MessageDto send(Viewer me, UUID claimId, String body) {
-        int n = body == null ? 0 : body.codePointCount(0, body.length());
-        if (n < 1 || n > MAX_BODY) {
-            throw ApiException.validation(List.of(new FieldError("body", "Tin nhắn dài 1–" + MAX_BODY + " ký tự")));
-        }
+        validateBody(body);
         Claim c = claims.forParticipant(me, claimId);
         if (!ClaimAccess.canWriteChat(c.status())) {
             throw chatClosed();
@@ -94,7 +91,14 @@ public class ChatService {
         return toDto(m, me);
     }
 
-    private static MessageDto toDto(Message m, Viewer me) {
+    static void validateBody(String body) {
+        int n = body == null ? 0 : body.codePointCount(0, body.length());
+        if (n < 1 || n > MAX_BODY) {
+            throw ApiException.validation(List.of(new FieldError("body", "Tin nhắn dài 1–" + MAX_BODY + " ký tự")));
+        }
+    }
+
+    static MessageDto toDto(Message m, Viewer me) {
         return new MessageDto(m.id(), me.is(m.senderId()), m.body(), vn(m.createdAt()));
     }
 

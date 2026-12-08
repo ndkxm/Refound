@@ -145,7 +145,7 @@ export type AppNotification = {
   type: string;
   title: string;
   body: string;
-  payload: { screen: 'claim' | 'item' | 'tag'; id: string };
+  payload: { screen: 'claim' | 'item' | 'tag' | 'tag-chat'; id: string };
   readAt: string | null;
   createdAt: string;
 };

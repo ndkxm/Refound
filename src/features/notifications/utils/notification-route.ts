@@ -14,6 +14,12 @@ export function notificationRoute(
   type: string | undefined,
   target: NotificationTarget,
 ): string | null {
+  // Chat của lượt quét nhãn dùng id số; mọi màn khác dùng UUID.
+  if (target.screen === 'tag-chat') {
+    return typeof target.id === 'string' && /^\d{1,18}$/.test(target.id)
+      ? `/tags/scans/${target.id}`
+      : null;
+  }
   const id = typeof target.id === 'string' && UUID.test(target.id) ? target.id : null;
   if (!id) return null;
   if (target.screen === 'claim') return `/claims/${id}`;

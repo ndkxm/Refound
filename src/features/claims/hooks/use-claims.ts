@@ -18,7 +18,6 @@ export const claimKeys = {
   all: ['claims'] as const,
   list: (role: 'claimant' | 'finder') => ['claims', 'list', role] as const,
   detail: (id: string) => ['claims', id] as const,
-  messages: (id: string) => ['claims', id, 'messages'] as const,
 };
 
 export function useClaim(id: string) {

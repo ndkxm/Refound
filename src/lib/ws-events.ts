@@ -2,7 +2,7 @@
 export type LiveEvent =
   | { type: 'notification.created'; notificationId: number }
   | { type: 'claim.updated'; claimId: string; status: string }
-  | { type: 'message.created'; claimId: string; messageId: number };
+  | { type: 'message.created'; claimId?: string; scanId?: number; messageId: number };
 
 /** `https://x` → `wss://x/ws`. */
 export function wsUrl(apiUrl: string) {
@@ -10,14 +10,15 @@ export function wsUrl(apiUrl: string) {
 }
 
 /** Khóa TanStack Query cần tải lại khi nhận một sự kiện; sự kiện lạ thì bỏ qua. */
-export function keysFor(event: { type: string; claimId?: string }): string[][] {
+export function keysFor(event: { type: string; claimId?: string; scanId?: number }): string[][] {
   switch (event.type) {
     case 'notification.created':
       return [['notifications']];
     case 'claim.updated':
       return [['claims']];
     case 'message.created':
-      return event.claimId ? [['claims', event.claimId]] : [];
+      if (event.claimId) return [['claims', event.claimId]];
+      return event.scanId ? [['tags', 'scans', String(event.scanId)]] : [];
     default:
       return [];
   }

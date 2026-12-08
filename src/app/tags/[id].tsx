@@ -105,6 +105,11 @@ function Detail({
                 {s.location ? ' · vị trí lúc quét' : ' · không gửi vị trí'}
               </Text>
               {s.location ? <MiniMap point={s.location} type="found" height={140} /> : null}
+              <Button
+                title="Trò chuyện với người nhặt"
+                variant="secondary"
+                onPress={() => router.push(`/tags/scans/${s.id}`)}
+              />
             </Card>
           ))
         )}

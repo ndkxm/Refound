@@ -49,19 +49,17 @@ export const createHandoverCode = (id: string) =>
 
 const PAGE = 100; // giới hạn của server
 
-/** Mọi tin nhắn của claim, cũ trước; tải theo trang `after=<id>` tới khi hết. */
-export async function listMessages(claimId: string) {
+/** Mọi tin nhắn của cuộc chat ở `path`, cũ trước; tải theo trang `after=<id>` tới khi hết. */
+export async function listMessages(path: string) {
   const all: ChatMessage[] = [];
   let after = 0;
   for (;;) {
-    const page = await api<ChatMessage[]>(
-      `/claims/${claimId}/messages?after=${after}&limit=${PAGE}`,
-    );
+    const page = await api<ChatMessage[]>(`${path}?after=${after}&limit=${PAGE}`);
     all.push(...page);
     if (page.length < PAGE) return all;
     after = page[page.length - 1].id;
   }
 }
 
-export const sendMessage = (claimId: string, body: string) =>
-  api<ChatMessage>(`/claims/${claimId}/messages`, { method: 'POST', body: { body } });
+export const sendMessage = (path: string, body: string) =>
+  api<ChatMessage>(path, { method: 'POST', body: { body } });

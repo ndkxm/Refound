@@ -47,6 +47,14 @@ class NotificationTypeTest {
     }
 
     @Test
+    void tagMessageFollowsChatSwitchAndOpensTagChat() {
+        NotificationType t = NotificationType.TAG_MESSAGE;
+        assertThat(t.pushEnabled(new NotificationPrefs(true, true, false, true))).isFalse();
+        assertThat(t.pushEnabled(new NotificationPrefs(false, false, true, false))).isTrue();
+        assertThat(t.screen()).isEqualTo("tag-chat");
+    }
+
+    @Test
     void dbCodesRoundTripAndAreUnique() {
         for (NotificationType t : NotificationType.values()) {
             assertThat(NotificationType.fromDb(t.db())).isEqualTo(t);
