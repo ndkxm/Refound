@@ -1,0 +1,15 @@
+# Tìm kiếm bằng chữ: nhập mô tả, bấm Tìm, phải ra kết quả hoặc màn rỗng, không được ra màn lỗi.
+appId: com.refound.app
+---
+- runFlow: subflows/open-app.yaml
+- tapOn: 'Tìm kiếm'
+- tapOn:
+    id: 'search-text'
+- inputText: 'tai nghe trắng'
+- hideKeyboard
+- tapOn: 'Tìm'
+# Gọi Gemini để embed câu tìm có thể mất vài giây.
+- extendedWaitUntil:
+    visible: '(Chưa thấy tin nào khớp|(Nhặt được|Bị mất): .*)'
+    timeout: 30000
+- assertNotVisible: 'Chưa tải được'

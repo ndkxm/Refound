@@ -1,0 +1,23 @@
+# Bản nháp đăng tin (FR-ITEM-01): gõ dở rồi đóng form, bản nháp phải còn; cuối luồng xóa nháp.
+# Không gửi gì lên server.
+appId: com.refound.app
+---
+- runFlow: subflows/open-app.yaml
+- tapOn: 'Đăng tin'
+- tapOn: 'Tôi bị mất đồ'
+- tapOn:
+    id: 'item-description'
+- inputText: 'Vi da nau, co the sinh vien'
+- hideKeyboard
+- tapOn: 'Đóng'
+- assertVisible: 'Có bản nháp đang dở'
+
+# Mở lại: nội dung vẫn còn, rồi xóa nháp để lần chạy sau sạch.
+- tapOn: 'Tôi bị mất đồ'
+- assertVisible: 'Vi da nau, co the sinh vien'
+- scrollUntilVisible:
+    element: 'Bắt đầu lại'
+- tapOn: 'Bắt đầu lại'
+- tapOn: 'Xóa nháp'
+- tapOn: 'Đóng'
+- assertNotVisible: 'Có bản nháp đang dở'

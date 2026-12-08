@@ -1,4 +1,5 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
@@ -103,6 +104,7 @@ function Scan({ claim }: { claim: Claim }) {
       { kind: 'handover', code: parsed.code },
       {
         onSuccess: () => {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           Alert.alert('Đã nhận lại đồ', 'Cảm ơn bạn đã dùng Refound.');
           router.back();
         },

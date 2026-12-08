@@ -1,10 +1,7 @@
-import type { Query } from '@tanstack/react-query';
+import NetInfo, { type NetInfoState } from '@react-native-community/netinfo';
+import { onlineManager, type Query } from '@tanstack/react-query';
 
 import { shouldPersist } from './query-client';
-
-jest.mock('@react-native-async-storage/async-storage', () =>
-  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
-);
 
 const q = (queryKey: unknown[], status: 'success' | 'error' = 'success') =>
   ({ queryKey, state: { status } }) as unknown as Pick<Query, 'queryKey' | 'state'>;
@@ -25,5 +22,28 @@ describe('shouldPersist', () => {
 
   it('không lưu query đang lỗi', () => {
     expect(shouldPersist(q(['items', 'feed', 'all'], 'error'))).toBe(false);
+  });
+});
+
+describe('onlineManager nối với NetInfo', () => {
+  // Hàm query-client.ts đăng ký với NetInfo lúc import (NetInfo là bản giả trong jest.setup.ts).
+  const emit = (isConnected: boolean | null) => {
+    const listener = jest.mocked(NetInfo.addEventListener).mock.calls[0][0];
+    listener({ isConnected } as NetInfoState);
+  };
+
+  afterEach(() => onlineManager.setOnline(true));
+
+  it('mất kết nối thì offline, có lại thì online', () => {
+    emit(false);
+    expect(onlineManager.isOnline()).toBe(false);
+    emit(true);
+    expect(onlineManager.isOnline()).toBe(true);
+  });
+
+  it('chưa đo xong (null) thì coi như có mạng', () => {
+    emit(false);
+    emit(null);
+    expect(onlineManager.isOnline()).toBe(true);
   });
 });

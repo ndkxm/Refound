@@ -1,0 +1,16 @@
+# Khám phá: chuyển sang dạng danh sách, mở một tin, xem chi tiết rồi quay lại.
+# Cần server có ít nhất một tin (chạy lệnh --seed của bộ mẫu P0-13).
+appId: com.refound.app
+---
+- runFlow: subflows/open-app.yaml
+- tapOn: 'Xem dạng danh sách'
+- extendedWaitUntil:
+    visible: '(Nhặt được|Bị mất): .*'
+    timeout: 30000
+- tapOn:
+    text: '(Nhặt được|Bị mất): .*'
+    index: 0
+- assertVisible: 'Chi tiết tin'
+- assertVisible: 'Ở đâu'
+- tapOn: 'Quay lại'
+- assertVisible: 'Xem trên bản đồ'
