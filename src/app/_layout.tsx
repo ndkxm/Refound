@@ -14,6 +14,8 @@ import { useOnline } from '@/lib/use-online';
 import { usePush } from '@/features/notifications/hooks/use-push';
 import { useLiveEvents } from '@/lib/ws-client';
 import { useAuthStore } from '@/stores/auth-store';
+// Nạp sớm để đọc lựa chọn Sáng/Tối đã lưu và áp dụng trước khi tắt splash.
+import '@/stores/theme-store';
 
 // Giữ splash tới khi đọc xong token, tránh nháy màn đăng nhập với người đã đăng nhập.
 void SplashScreen.preventAutoHideAsync();
