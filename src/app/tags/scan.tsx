@@ -1,4 +1,5 @@
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { CameraView, scanFromURLAsync, useCameraPermissions } from 'expo-camera';
+import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Text, View } from 'react-native';
@@ -10,8 +11,44 @@ import { parseTagQr } from '@/features/tags/utils/tag-qr';
 export default function TagScanScreen() {
   const [permission, request] = useCameraPermissions();
   const [error, setError] = useState<string | null>(null);
+  const [reading, setReading] = useState(false);
   // Camera đọc cùng mã nhiều lần mỗi giây: chỉ điều hướng một lần.
   const done = useRef(false);
+
+  const open = (data: string) => {
+    if (done.current) return true;
+    const code = parseTagQr(data);
+    if (!code) return false;
+    done.current = true;
+    router.replace(`/tag/${code}`);
+    return true;
+  };
+
+  // Người nhặt chụp nhãn lại trước rồi mới mở app, hoặc không cho quyền camera: đọc mã từ ảnh.
+  const fromImage = async () => {
+    setError(null);
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+    if (res.canceled) return;
+    setReading(true);
+    try {
+      const found = await scanFromURLAsync(res.assets[0].uri, ['qr']);
+      if (found.length === 0) setError('Không tìm thấy mã QR trong ảnh.');
+      else if (!found.some((r) => open(r.data))) setError('Đây không phải nhãn Refound.');
+    } catch {
+      setError('Không đọc được ảnh này, thử ảnh khác.');
+    } finally {
+      setReading(false);
+    }
+  };
+
+  const pickButton = (
+    <Button
+      title="Chọn ảnh có mã QR"
+      variant="secondary"
+      loading={reading}
+      onPress={() => void fromImage()}
+    />
+  );
 
   if (!permission) return <Screen loading />;
   if (!permission.granted) {
@@ -23,22 +60,23 @@ export default function TagScanScreen() {
           empty
           emptyIcon="camera"
           emptyTitle="Cần quyền dùng camera"
-          emptyHint="Refound chỉ dùng camera để quét nhãn QR dán trên đồ."
-          emptyAction={<Button title="Cho phép camera" onPress={() => void request()} />}
+          emptyHint={
+            error ??
+            'Refound chỉ dùng camera để quét nhãn QR dán trên đồ. Bạn cũng có thể chọn ảnh đã chụp nhãn.'
+          }
+          emptyAction={
+            <View className="gap-2">
+              <Button title="Cho phép camera" onPress={() => void request()} />
+              {pickButton}
+            </View>
+          }
         />
       </>
     );
   }
 
   const onScan = ({ data }: { data: string }) => {
-    if (done.current) return;
-    const code = parseTagQr(data);
-    if (!code) {
-      setError('Đây không phải nhãn Refound.');
-      return;
-    }
-    done.current = true;
-    router.replace(`/tag/${code}`);
+    if (!open(data)) setError('Đây không phải nhãn Refound.');
   };
 
   return (
@@ -51,11 +89,12 @@ export default function TagScanScreen() {
           barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
           onBarcodeScanned={onScan}
         />
-        <View className="gap-2 bg-stone-950 p-4 pb-8">
+        <View className="gap-3 bg-stone-950 p-4 pb-8">
           <Text className="text-center text-body text-white">
             Hướng camera vào nhãn QR Refound dán trên món đồ.
           </Text>
           {error ? <Text className="text-center text-label text-danger-300">{error}</Text> : null}
+          {pickButton}
         </View>
       </View>
     </>
