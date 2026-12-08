@@ -20,6 +20,9 @@ export type Health = { status: 'up'; db?: 'up' | 'down' };
 /** Tọa độ WGS84 (`GeoPoint`). */
 export type GeoPoint = { lat: number; lng: number };
 
+/** Một ô 100 m của bản đồ nhiệt (`GET /stats/heatmap`), server chỉ trả ô có từ 3 tin. */
+export type HeatCell = GeoPoint & { count: number };
+
 export type ItemType = 'found' | 'lost';
 export type ItemStatus = 'open' | 'claimed' | 'returned' | 'closed' | 'expired' | 'under_review';
 

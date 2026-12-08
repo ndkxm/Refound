@@ -30,6 +30,9 @@ export default function Explore() {
   const [filter, setFilter] = useState<ExploreFilter>(NO_FILTER);
   const [panelOpen, setPanelOpen] = useState(false);
   const [mode, setMode] = useState<'map' | 'list'>('map');
+  // Bản đồ nhiệt chỉ có ở dạng bản đồ; bật thì ẩn bộ lọc tin vì lớp nhiệt không lọc theo loại tin.
+  const [heat, setHeat] = useState(false);
+  const showHeat = heat && mode === 'map';
   const { point: me, locate } = useCurrentLocation();
   const filtered = hasExtraFilter(filter);
   const summary = useFilterSummary(filter);
@@ -39,7 +42,7 @@ export default function Explore() {
   return (
     <View className="flex-1 bg-stone-50 dark:bg-stone-950">
       {mode === 'map' ? (
-        <ExploreMap filter={filter} me={me} onLocate={locate} topInset={topInset} />
+        <ExploreMap filter={filter} me={me} onLocate={locate} topInset={topInset} heat={showHeat} />
       ) : (
         <ItemFeed
           filter={filter}
@@ -60,15 +63,17 @@ export default function Explore() {
           backgroundColor: mode === 'list' ? theme.background : 'transparent',
         }}
       >
-        <Segmented
-          label="Lọc loại tin"
-          options={typeFilters}
-          value={filter.type ?? 'all'}
-          onChange={(v) => setFilter({ ...filter, type: v === 'all' ? undefined : v })}
-          className="shadow-md shadow-stone-900/15"
-        />
+        {showHeat ? null : (
+          <Segmented
+            label="Lọc loại tin"
+            options={typeFilters}
+            value={filter.type ?? 'all'}
+            onChange={(v) => setFilter({ ...filter, type: v === 'all' ? undefined : v })}
+            className="shadow-md shadow-stone-900/15"
+          />
+        )}
         <View pointerEvents="box-none" className="flex-row items-center justify-end gap-2">
-          {filtered && !panelOpen ? (
+          {filtered && !panelOpen && !showHeat ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Đang lọc: ${summary}. Chạm để đổi bộ lọc`}
@@ -81,19 +86,37 @@ export default function Explore() {
               </Text>
             </Pressable>
           ) : null}
-          <IconButton
-            icon="sliders"
-            label={filtered ? `Bộ lọc, đang lọc: ${summary}` : 'Lọc theo loại đồ và thời gian'}
-            variant="floating"
-            color={filtered ? theme.found : undefined}
-            selected={panelOpen}
-            onPress={() => setPanelOpen(!panelOpen)}
-          />
+          {mode === 'map' ? (
+            <IconButton
+              icon="flame"
+              label={showHeat ? 'Tắt bản đồ nhiệt' : 'Bản đồ nhiệt nơi hay mất đồ'}
+              variant="floating"
+              color={showHeat ? theme.lost : undefined}
+              selected={showHeat}
+              onPress={() => {
+                setHeat(!heat);
+                setPanelOpen(false);
+              }}
+            />
+          ) : null}
+          {showHeat ? null : (
+            <IconButton
+              icon="sliders"
+              label={filtered ? `Bộ lọc, đang lọc: ${summary}` : 'Lọc theo loại đồ và thời gian'}
+              variant="floating"
+              color={filtered ? theme.found : undefined}
+              selected={panelOpen}
+              onPress={() => setPanelOpen(!panelOpen)}
+            />
+          )}
           <IconButton
             icon={mode === 'map' ? 'list' : 'map'}
             label={mode === 'map' ? 'Xem dạng danh sách' : 'Xem trên bản đồ'}
             variant="floating"
-            onPress={() => setMode(mode === 'map' ? 'list' : 'map')}
+            onPress={() => {
+              setMode(mode === 'map' ? 'list' : 'map');
+              setHeat(false);
+            }}
           />
         </View>
 

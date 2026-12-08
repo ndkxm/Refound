@@ -1,6 +1,7 @@
 import { api } from '@/lib/api-client';
 import type {
   Category,
+  HeatCell,
   ItemDetail,
   ItemOwner,
   ItemSecret,
@@ -41,6 +42,10 @@ export const listMyItems = (cursor?: string | null) =>
 export const getItemSecret = (id: string) => api<ItemSecret>(`/items/${id}/secret`);
 
 export const getCategories = () => api<Category[]>('/categories');
+
+/** Bản đồ nhiệt (FR-HEAT-01); `hour` 0–23 theo giờ Việt Nam, null là cả ngày. */
+export const getHeatmap = (hour: number | null) =>
+  api<HeatCell[]>(`/stats/heatmap${query({ hour })}`);
 
 /** FR-ITEM-05: chỉ gửi ô đổi; tin phải đang `open`. */
 export const editItem = (id: string, patch: Record<string, unknown>) =>
