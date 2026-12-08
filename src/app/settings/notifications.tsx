@@ -9,7 +9,7 @@ const rows: { key: keyof NotificationPrefs; title: string; hint: string }[] = [
   {
     key: 'match',
     title: 'Món có thể khớp',
-    hint: 'Khi có món giống đồ bạn mất, hoặc có người báo nhặt được.',
+    hint: 'Khi có món giống đồ bạn mất, có người báo nhặt được, hoặc có người quét nhãn QR của bạn.',
   },
   { key: 'claim', title: 'Yêu cầu nhận đồ', hint: 'Gửi, chấp nhận, từ chối, bàn giao xong.' },
   { key: 'chat', title: 'Tin nhắn', hint: 'Tin nhắn mới khi đang hẹn trả đồ.' },

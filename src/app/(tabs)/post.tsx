@@ -95,6 +95,24 @@ export default function Post() {
           );
         })}
       </View>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Quét nhãn QR trên đồ nhặt được"
+        onPress={() => router.push('/tags/scan')}
+        className="mt-6 flex-row items-center gap-4 rounded-3xl border border-dashed border-stone-300 p-5 active:bg-stone-100 dark:border-stone-700 dark:active:bg-stone-900"
+      >
+        <Icon name="qr-code" size={24} color={theme.lost} />
+        <View className="flex-1 gap-1">
+          <Text className="text-body font-semibold text-stone-900 dark:text-stone-50">
+            Đồ nhặt được có dán nhãn QR?
+          </Text>
+          <Text className="text-label text-stone-600 dark:text-stone-400">
+            Quét nhãn để nhắn thẳng cho chủ, không cần đăng tin.
+          </Text>
+        </View>
+        <Icon name="chevron-right" size={22} color={theme.muted} />
+      </Pressable>
     </ScrollView>
   );
 }

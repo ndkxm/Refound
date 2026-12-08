@@ -54,6 +54,7 @@ export default function Profile() {
       <ProfileCard user={user} />
       <View className="flex-row gap-3">
         <Shortcut icon="package" title="Yêu cầu nhận đồ" onPress={() => router.push('/claims')} />
+        <Shortcut icon="qr-code" title="Nhãn QR của tôi" onPress={() => router.push('/tags')} />
         <Shortcut
           icon="sliders"
           title="Cài đặt thông báo"

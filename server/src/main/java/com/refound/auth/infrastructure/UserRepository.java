@@ -90,6 +90,8 @@ public class UserRepository {
         jdbc.update("delete from refound.push_tokens where user_id = ?", id);
         jdbc.update("delete from refound.notifications where user_id = ?", id);
         jdbc.update("delete from refound.chat_messages where sender_id = ?", id);
+        jdbc.update("delete from refound.tag_scans where scanner_id = ?", id);
+        jdbc.update("delete from refound.tags where owner_id = ?", id); // lượt quét trên nhãn xóa theo (cascade)
         jdbc.update("update refound.items set deleted_at = ?, updated_at = ? where author_id = ? and deleted_at is null",
                 utc(now), utc(now), id);
     }

@@ -145,7 +145,7 @@ export type AppNotification = {
   type: string;
   title: string;
   body: string;
-  payload: { screen: 'claim' | 'item'; id: string };
+  payload: { screen: 'claim' | 'item' | 'tag'; id: string };
   readAt: string | null;
   createdAt: string;
 };
@@ -166,3 +166,23 @@ export type Match = {
   reasons: string[];
   source: 'auto' | 'finder_report';
 };
+
+/** Nhãn QR của mình (`GET /tags`, FR-TAG-01). `code` in vào QR `refound://tag/<code>`. */
+export type Tag = {
+  id: string;
+  label: string;
+  code: string;
+  createdAt: string;
+  scanCount: number;
+  lastScanAt: string | null;
+};
+
+/** Một lần có người quét nhãn; không có thông tin người quét. */
+export type TagScan = {
+  id: number;
+  message: string;
+  location: GeoPoint | null;
+  createdAt: string;
+};
+
+export type TagDetail = Omit<Tag, 'scanCount' | 'lastScanAt'> & { scans: TagScan[] };
