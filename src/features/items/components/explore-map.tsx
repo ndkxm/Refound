@@ -173,7 +173,7 @@ export function ExploreMap({ filter, me, onLocate, topInset, heat = false }: Pro
         </View>
         {heat ? <HourPicker hour={hour} onChange={setHour} /> : null}
         {selected ? (
-          <View className="rounded-2xl shadow-lg shadow-stone-900/25">
+          <View className="rounded-lg bg-stone-50 px-3 shadow-md shadow-stone-900/20 dark:bg-stone-950">
             <ItemRow item={selected} from={me} />
           </View>
         ) : null}
@@ -186,7 +186,7 @@ function StatusPill({ children }: { children: React.ReactNode }) {
   return (
     <View
       accessibilityLiveRegion="polite"
-      className="flex-row items-center gap-2 rounded-full bg-white px-4 py-2 shadow-md shadow-stone-900/15 dark:bg-stone-900"
+      className="mx-3 flex-row items-center gap-2 rounded-lg bg-white px-4 py-2 shadow-md shadow-stone-900/15 dark:bg-stone-900"
     >
       {children}
     </View>

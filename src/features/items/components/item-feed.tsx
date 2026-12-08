@@ -43,9 +43,8 @@ export function ItemFeed({ filter, me, topInset, onClearFilter }: Props) {
       renderItem={({ item }) => <ItemRow item={item} from={me} />}
       contentContainerStyle={{
         paddingTop: topInset + 8,
-        paddingHorizontal: 16,
+        paddingHorizontal: 20,
         paddingBottom: 24,
-        gap: 10,
         flexGrow: 1,
       }}
       refreshControl={

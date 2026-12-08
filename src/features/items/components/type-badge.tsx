@@ -22,9 +22,7 @@ const typeStyle: Record<ItemType, { label: string; box: string; dot: string; tex
 export function TypeBadge({ type }: { type: ItemType }) {
   const s = typeStyle[type];
   return (
-    <View
-      className={cn('flex-row items-center gap-1.5 self-start rounded-full px-2.5 py-1', s.box)}
-    >
+    <View className={cn('flex-row items-center gap-1.5 self-start rounded px-2 py-0.5', s.box)}>
       <View className={cn('h-1.5 w-1.5 rounded-full', s.dot)} />
       <Text className={cn('text-caption font-semibold', s.text)}>{s.label}</Text>
     </View>
@@ -46,7 +44,7 @@ export function StatusBadge({ status }: { status: ItemStatus }) {
   return (
     <View
       className={cn(
-        'self-start rounded-full border px-2.5 py-0.5',
+        'self-start rounded border px-2.5 py-0.5',
         done ? 'border-brand-200 dark:border-brand-800' : 'border-stone-300 dark:border-stone-700',
       )}
     >

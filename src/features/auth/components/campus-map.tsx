@@ -40,33 +40,36 @@ export function CampusMap() {
       importantForAccessibility="no-hide-descendants"
     >
       <Rect width={320} height={280} fill={c.ground} />
-      <G fill={c.block} transform="rotate(-14 160 140)">
-        <Rect x={-60} y={-60} width={130} height={110} rx={14} />
-        <Rect x={86} y={-60} width={96} height={110} rx={14} />
-        <Rect x={198} y={-60} width={190} height={84} rx={14} />
-        <Rect x={-60} y={66} width={92} height={104} rx={14} />
-        <Rect x={48} y={66} width={134} height={104} rx={14} />
-        <Rect x={198} y={40} width={84} height={130} rx={14} />
-        <Rect x={298} y={40} width={90} height={130} rx={14} />
-        <Rect x={-60} y={186} width={150} height={160} rx={14} />
-        <Rect x={106} y={186} width={110} height={160} rx={14} />
-        <Rect x={232} y={186} width={156} height={160} rx={14} />
+      <G
+        transform="rotate(-14 160 140)"
+        fill={c.block}
+        stroke={c.route}
+        strokeOpacity={0.28}
+        strokeWidth={1.2}
+      >
+        <Path d="M-20 8h128v36H36v54h-56z M136 -16h108v48H136z M264 -12h68v80h-24V16h-44z" />
+        <Path d="M25 124h112v58h-30v-32H25z M172 56h96v68h-24V81h-72z M-16 208h94v92h-30v-62h-64z M103 219h68v63h-68z" />
+        <Rect x={196} y={163} width={143} height={86} rx={43} />
+        <Rect x={203} y={170} width={129} height={72} rx={36} fill="none" />
+        <Rect x={210} y={177} width={115} height={58} rx={29} fill="none" />
+        <Path d="M229 187h78v38h-78z M268 187v38" fill="none" />
+        <Circle cx={268} cy={206} r={8} fill="none" />
       </G>
-      <Circle cx={92} cy={190} r={40} fill={c.lost} opacity={0.14} />
-      <Circle cx={228} cy={114} r={40} fill={c.found} opacity={0.14} />
+      <Circle cx={92} cy={190} r={20} fill={c.lost} opacity={0.14} />
+      <Circle cx={228} cy={114} r={20} fill={c.found} opacity={0.14} />
       <Path
         d="M92 190C140 206 176 170 168 146S190 108 228 114"
         fill="none"
         stroke={c.route}
         strokeWidth={3}
         strokeLinecap="round"
-        strokeDasharray="1 9"
+        strokeDasharray="4 7"
       />
-      <G transform="translate(62 135) scale(2.5)">
+      <G transform="translate(72.8 154.8) scale(1.6)">
         <Path d={PIN} fill={c.lost} />
         <Circle cx={12} cy={10} r={3} fill={c.dot} />
       </G>
-      <G transform="translate(198 59) scale(2.5)">
+      <G transform="translate(208.8 78.8) scale(1.6)">
         <Path d={PIN} fill={c.found} />
         <Circle cx={12} cy={10} r={3} fill={c.dot} />
       </G>

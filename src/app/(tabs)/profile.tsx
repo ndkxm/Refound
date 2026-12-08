@@ -1,10 +1,17 @@
 import { router } from 'expo-router';
-import { ActivityIndicator, Alert, FlatList, RefreshControl, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Pressable,
+  RefreshControl,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   Button,
-  Card,
   EmptyState,
   ErrorState,
   Icon,
@@ -52,7 +59,7 @@ export default function Profile() {
   const header = (
     <View className="gap-6 pb-2">
       <ProfileCard user={user} />
-      <View className="flex-row gap-3">
+      <View className="border-t border-stone-300 dark:border-stone-700">
         <Shortcut icon="package" title="Yêu cầu nhận đồ" onPress={() => router.push('/claims')} />
         <Shortcut icon="qr-code" title="Nhãn QR của tôi" onPress={() => router.push('/tags')} />
         <Shortcut
@@ -98,7 +105,7 @@ export default function Profile() {
         ListEmptyComponent={<View className="flex-1">{body}</View>}
         contentContainerStyle={{
           paddingTop: insets.top + 16,
-          paddingHorizontal: 16,
+          paddingHorizontal: 20,
           paddingBottom: 24,
           gap: 10,
           flexGrow: 1,
@@ -147,11 +154,17 @@ export default function Profile() {
 function Shortcut(props: { icon: IconName; title: string; onPress: () => void }) {
   const theme = useThemeColors();
   return (
-    <Card onPress={props.onPress} accessibilityLabel={props.title} className="flex-1 gap-3">
+    <Pressable
+      accessibilityRole="button"
+      onPress={props.onPress}
+      accessibilityLabel={props.title}
+      className="min-h-touch flex-row items-center gap-3 border-b border-stone-300 py-3 active:bg-stone-100 dark:border-stone-700 dark:active:bg-stone-800"
+    >
       <Icon name={props.icon} color={theme.found} />
-      <Text className="text-label font-semibold text-stone-900 dark:text-stone-100">
+      <Text className="flex-1 text-body font-medium text-stone-900 dark:text-stone-100">
         {props.title}
       </Text>
-    </Card>
+      <Icon name="chevron-right" size={18} color={theme.muted} />
+    </Pressable>
   );
 }

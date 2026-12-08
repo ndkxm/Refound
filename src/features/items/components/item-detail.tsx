@@ -53,7 +53,7 @@ export function ItemDetailView({ item }: { item: ItemDetail }) {
             </View>
             <Text
               accessibilityRole="header"
-              className="text-display font-bold tracking-tight text-stone-900 dark:text-stone-50"
+              className="font-serif text-display text-stone-900 dark:text-stone-50"
             >
               {categoryName(item.category)}
             </Text>
@@ -67,13 +67,13 @@ export function ItemDetailView({ item }: { item: ItemDetail }) {
             />
           ) : null}
 
-          <View className="rounded-2xl border border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">
+          <View className="border-y border-stone-300 dark:border-stone-700">
             <InfoRow
               icon="clock"
               title={item.type === 'found' ? 'Nhặt được lúc' : 'Mất khoảng lúc'}
               value={`${formatDateTime(item.happenedAt)} · ${formatRelative(item.happenedAt)}`}
             />
-            <View className="mx-4 h-px bg-stone-200 dark:bg-stone-800" />
+            <View className="h-px bg-stone-200 dark:bg-stone-800" />
             <InfoRow icon="map-pin" title="Ở đâu" value={where} />
           </View>
 
@@ -138,7 +138,7 @@ export function ItemDetailView({ item }: { item: ItemDetail }) {
 function InfoRow({ icon, title, value }: { icon: IconName; title: string; value: string }) {
   const theme = useThemeColors();
   return (
-    <View accessible className="flex-row gap-3 p-4">
+    <View accessible className="flex-row gap-3 py-4">
       <Icon name={icon} size={20} color={theme.muted} />
       <View className="flex-1 gap-0.5">
         <Text className="text-label text-stone-500 dark:text-stone-400">{title}</Text>

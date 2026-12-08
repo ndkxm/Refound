@@ -6,10 +6,9 @@ module.exports = {
   presets: [require('nativewind/preset')],
   theme: {
     extend: {
-      // Nền, chữ, viền dùng thang stone mặc định của Tailwind (xem tokens.js).
       colors,
       fontSize: {
-        display: ['32px', '38px'],
+        display: ['36px', '46px'],
         title: ['20px', '26px'],
         body: ['16px', '24px'],
         label: ['14px', '20px'],

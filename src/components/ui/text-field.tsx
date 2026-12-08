@@ -36,7 +36,7 @@ export function TextField({
   return (
     <View className={cn('gap-1.5', className)}>
       <View className="flex-row items-baseline justify-between">
-        <Text nativeID={id} className="text-label font-medium text-stone-800 dark:text-stone-200">
+        <Text nativeID={id} className="text-label font-semibold text-stone-800 dark:text-stone-200">
           {label}
         </Text>
         {showCount && input.maxLength ? (
@@ -63,8 +63,8 @@ export function TextField({
           onBlur?.(e);
         }}
         className={cn(
-          'min-h-touch rounded-xl border bg-white px-4 py-3 text-body text-stone-900 dark:bg-stone-900 dark:text-stone-100',
-          multiline && 'min-h-[112px]',
+          'rounded-lg border bg-white px-4 py-3 text-body text-stone-900 dark:bg-stone-900 dark:text-stone-100',
+          multiline ? 'min-h-[112px]' : 'min-h-touch',
           error
             ? 'border-danger-700 dark:border-danger-300'
             : focused

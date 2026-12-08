@@ -154,14 +154,14 @@ function AddTile({
       disabled={disabled}
       onPress={onPress}
       className={cn(
-        'h-28 flex-1 items-center justify-center gap-2 rounded-2xl border border-dashed bg-white active:bg-stone-100 dark:bg-stone-900 dark:active:bg-stone-800',
+        'min-h-touch flex-1 flex-row flex-wrap items-center justify-center gap-2 rounded-lg border bg-white px-2 py-3 active:bg-stone-100 dark:bg-stone-900 dark:active:bg-stone-800',
         error
           ? 'border-danger-700 dark:border-danger-300'
           : 'border-stone-400 dark:border-stone-600',
         disabled && 'opacity-40',
       )}
     >
-      <Icon name={icon} size={26} color={theme.text} strokeWidth={1.75} />
+      <Icon name={icon} size={20} color={theme.text} strokeWidth={1.75} />
       <Text className="text-label font-medium text-stone-800 dark:text-stone-200">{label}</Text>
     </Pressable>
   );

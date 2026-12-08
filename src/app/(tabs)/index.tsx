@@ -36,61 +36,23 @@ export default function Explore() {
   const { point: me, locate } = useCurrentLocation();
   const filtered = hasExtraFilter(filter);
   const summary = useFilterSummary(filter);
-  // Hai hàng nổi cao 48 (lọc loại tin, hàng nút) + lề, để nội dung không bị che.
-  const topInset = insets.top + 120;
-
   return (
     <View className="flex-1 bg-stone-50 dark:bg-stone-950">
-      {mode === 'map' ? (
-        <ExploreMap filter={filter} me={me} onLocate={locate} topInset={topInset} heat={showHeat} />
-      ) : (
-        <ItemFeed
-          filter={filter}
-          me={me}
-          topInset={topInset}
-          onClearFilter={() => setFilter({ ...NO_FILTER, type: filter.type })}
-        />
-      )}
-
       <View
-        pointerEvents="box-none"
-        className="absolute inset-x-0 top-0 gap-2 px-4"
-        // Ở dạng danh sách, thanh lọc có nền để chữ cuộn bên dưới không lẫn vào. Đặt bằng style vì thêm
-        // lớp bg-* theo điều kiện sau lần render đầu khiến NativeWind dựng lại component.
-        style={{
-          paddingTop: insets.top + 8,
-          paddingBottom: mode === 'list' ? 8 : 0,
-          backgroundColor: mode === 'list' ? theme.background : 'transparent',
-        }}
+        className="gap-2 border-b border-stone-300 px-4 pb-3 dark:border-stone-700"
+        style={{ paddingTop: insets.top + 4 }}
       >
-        {showHeat ? null : (
-          <Segmented
-            label="Lọc loại tin"
-            options={typeFilters}
-            value={filter.type ?? 'all'}
-            onChange={(v) => setFilter({ ...filter, type: v === 'all' ? undefined : v })}
-            className="shadow-md shadow-stone-900/15"
-          />
-        )}
-        <View pointerEvents="box-none" className="flex-row items-center justify-end gap-2">
-          {filtered && !panelOpen && !showHeat ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Đang lọc: ${summary}. Chạm để đổi bộ lọc`}
-              onPress={() => setPanelOpen(true)}
-              className="mr-auto min-h-[40px] shrink flex-row items-center gap-2 rounded-full bg-white px-4 py-1 shadow-md shadow-stone-900/15 dark:bg-stone-900"
-            >
-              <Icon name="sliders" size={16} color={theme.found} />
-              <Text className="shrink text-label font-medium text-stone-800 dark:text-stone-200">
-                {summary}
-              </Text>
-            </Pressable>
-          ) : null}
+        <View className="flex-row items-center">
+          <Text
+            accessibilityRole="header"
+            className="flex-1 font-serif text-title text-stone-900 dark:text-stone-50"
+          >
+            {showHeat ? 'Bản đồ nhiệt' : 'Khám phá'}
+          </Text>
           {mode === 'map' ? (
             <IconButton
               icon="flame"
               label={showHeat ? 'Tắt bản đồ nhiệt' : 'Bản đồ nhiệt nơi hay mất đồ'}
-              variant="floating"
               color={showHeat ? theme.lost : undefined}
               selected={showHeat}
               onPress={() => {
@@ -103,8 +65,7 @@ export default function Explore() {
             <IconButton
               icon="sliders"
               label={filtered ? `Bộ lọc, đang lọc: ${summary}` : 'Lọc theo loại đồ và thời gian'}
-              variant="floating"
-              color={filtered ? theme.found : undefined}
+              color={filtered || panelOpen ? theme.found : undefined}
               selected={panelOpen}
               onPress={() => setPanelOpen(!panelOpen)}
             />
@@ -112,21 +73,52 @@ export default function Explore() {
           <IconButton
             icon={mode === 'map' ? 'list' : 'map'}
             label={mode === 'map' ? 'Xem dạng danh sách' : 'Xem trên bản đồ'}
-            variant="floating"
             onPress={() => {
               setMode(mode === 'map' ? 'list' : 'map');
               setHeat(false);
             }}
           />
         </View>
-
-        {panelOpen ? (
-          <ExploreFilters
-            filter={filter}
-            onChange={setFilter}
-            onClose={() => setPanelOpen(false)}
-            maxHeight={height * 0.6}
+        {showHeat ? null : (
+          <Segmented
+            label="Lọc loại tin"
+            options={typeFilters}
+            value={filter.type ?? 'all'}
+            onChange={(v) => setFilter({ ...filter, type: v === 'all' ? undefined : v })}
           />
+        )}
+        {filtered && !panelOpen && !showHeat ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Đang lọc: ${summary}. Chạm để đổi bộ lọc`}
+            onPress={() => setPanelOpen(true)}
+            className="min-h-touch flex-row items-center gap-2"
+          >
+            <Icon name="sliders" size={16} color={theme.found} />
+            <Text className="flex-1 text-label text-brand-800 dark:text-brand-200">{summary}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      <View className="flex-1">
+        {mode === 'map' ? (
+          <ExploreMap filter={filter} me={me} onLocate={locate} topInset={0} heat={showHeat} />
+        ) : (
+          <ItemFeed
+            filter={filter}
+            me={me}
+            topInset={0}
+            onClearFilter={() => setFilter({ ...NO_FILTER, type: filter.type })}
+          />
+        )}
+        {panelOpen ? (
+          <View className="absolute inset-x-3 top-2">
+            <ExploreFilters
+              filter={filter}
+              onChange={setFilter}
+              onClose={() => setPanelOpen(false)}
+              maxHeight={height * 0.5}
+            />
+          </View>
         ) : null}
       </View>
     </View>

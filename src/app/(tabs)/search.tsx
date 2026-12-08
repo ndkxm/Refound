@@ -78,12 +78,12 @@ export default function Search() {
         <View className="gap-2">
           <Text
             accessibilityRole="header"
-            className="text-display font-bold tracking-tight text-stone-900 dark:text-stone-50"
+            className="font-serif text-display text-stone-900 dark:text-stone-50"
           >
             Tìm đồ
           </Text>
           <Text className="text-body text-stone-600 dark:text-stone-400">
-            Mô tả món đồ hoặc gửi một tấm ảnh. Refound so cả hình, nơi và lúc mất.
+            Nhập đặc điểm dễ nhận ra hoặc chọn ảnh món đồ.
           </Text>
         </View>
 
@@ -125,7 +125,7 @@ export default function Search() {
         </View>
 
         <Button
-          title="Tìm"
+          title="Tìm món đồ"
           size="lg"
           icon={<Icon name="search" size={20} color={theme.onSolid} />}
           loading={searchMutation.isPending}
