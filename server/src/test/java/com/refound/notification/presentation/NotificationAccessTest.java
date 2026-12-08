@@ -64,6 +64,19 @@ class NotificationAccessTest {
     }
 
     @Test
+    void x16DeleteAllOnlyClearsOwnInbox() throws Exception {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        long ofA = notify(a);
+        notify(b);
+
+        call(b, delete("/api/v1/notifications")).andExpect(status().isNoContent());
+        call(b, get("/api/v1/notifications")).andExpect(jsonPath("$.items.length()").value(0))
+                .andExpect(jsonPath("$.unreadCount").value(0));
+        call(a, get("/api/v1/notifications")).andExpect(jsonPath("$.items[0].id").value(ofA));
+    }
+
+    @Test
     void x16StrangerCannotRemoveSomeoneElsesPushToken() throws Exception {
         TestUser a = users.a();
         String token = "ExponentPushToken[" + UUID.randomUUID().toString().replace("-", "") + "]";
@@ -76,6 +89,7 @@ class NotificationAccessTest {
     void noTokenIs401() throws Exception {
         mvc.perform(get("/api/v1/notifications")).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/v1/notifications/read-all")).andExpect(status().isUnauthorized());
+        mvc.perform(delete("/api/v1/notifications")).andExpect(status().isUnauthorized());
     }
 
     private long notify(TestUser user) {

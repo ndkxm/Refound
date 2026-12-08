@@ -4,6 +4,7 @@ import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth-store';
 
 import {
+  deleteAllNotifications,
   listNotifications,
   markAllNotificationsRead,
   markNotificationRead,
@@ -30,6 +31,10 @@ export function useMarkRead() {
 
 export function useMarkAllRead() {
   return useMutation({ mutationFn: markAllNotificationsRead, onSuccess: refresh });
+}
+
+export function useDeleteAll() {
+  return useMutation({ mutationFn: deleteAllNotifications, onSuccess: refresh });
 }
 
 export function useUpdatePrefs() {

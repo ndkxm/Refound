@@ -53,6 +53,12 @@ public class NotificationController {
         service.markAllRead(CurrentUser.id(jwt));
     }
 
+    @DeleteMapping("/api/v1/notifications")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteAll(@AuthenticationPrincipal Jwt jwt) {
+        service.deleteAll(CurrentUser.id(jwt));
+    }
+
     @PutMapping("/api/v1/me/push-token")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void savePushToken(@AuthenticationPrincipal Jwt jwt, @RequestBody TokenRequest req) {

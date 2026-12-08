@@ -1,10 +1,11 @@
 import { type Href, router } from 'expo-router';
-import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, RefreshControl, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Screen, useThemeColors } from '@/components/ui';
 import { NotificationRow } from '@/features/notifications/components/notification-row';
 import {
+  useDeleteAll,
   useMarkAllRead,
   useMarkRead,
   useNotifications,
@@ -19,6 +20,7 @@ export default function InboxScreen() {
   const inbox = useNotifications();
   const markRead = useMarkRead();
   const markAll = useMarkAllRead();
+  const clear = useDeleteAll();
   const rows = inbox.data?.pages.flatMap((p) => p.items) ?? [];
   const unread = inbox.data?.pages[0]?.unreadCount ?? 0;
 
@@ -27,6 +29,19 @@ export default function InboxScreen() {
     const route = notificationRoute(n.type, n.payload);
     if (route) router.push(route as Href);
   };
+
+  const confirmClear = () =>
+    Alert.alert('Xóa hết thông báo?', 'Không khôi phục lại được.', [
+      { text: 'Hủy', style: 'cancel' },
+      {
+        text: 'Xóa hết',
+        style: 'destructive',
+        onPress: () =>
+          clear.mutate(undefined, {
+            onError: (e) => Alert.alert('Chưa xóa được', e.message),
+          }),
+      },
+    ]);
 
   return (
     <View className="flex-1 bg-stone-50 dark:bg-stone-950" style={{ paddingTop: insets.top }}>
@@ -50,6 +65,14 @@ export default function InboxScreen() {
             variant="ghost"
             loading={markAll.isPending}
             onPress={() => markAll.mutate()}
+          />
+        ) : null}
+        {rows.length > 0 ? (
+          <Button
+            title="Xóa hết"
+            variant="ghost"
+            loading={clear.isPending}
+            onPress={confirmClear}
           />
         ) : null}
       </View>

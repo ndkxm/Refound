@@ -67,6 +67,10 @@ public class NotificationRepository {
         jdbc.update("update refound.notifications set read_at = ? where user_id = ? and read_at is null", utc(now), userId);
     }
 
+    public void deleteAll(UUID userId) {
+        jdbc.update("delete from refound.notifications where user_id = ?", userId);
+    }
+
     public List<String> pushTokens(UUID userId) {
         return jdbc.queryForList("select token from refound.push_tokens where user_id = ?", String.class, userId);
     }
