@@ -237,6 +237,7 @@ export function ItemForm({ type }: { type: ItemType }) {
             name="description"
             render={({ field, fieldState }) => (
               <TextField
+                testID="item-description"
                 label="Mô tả"
                 hint={t.describe}
                 placeholder={

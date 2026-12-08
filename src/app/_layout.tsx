@@ -10,6 +10,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Banner, useThemeColors } from '@/components/ui';
 import { CACHE_MAX_AGE, queryClient, queryPersister, shouldPersist } from '@/lib/query-client';
 import { useServerWarmup } from '@/lib/server-warmup';
+import { useOnline } from '@/lib/use-online';
 import { usePush } from '@/features/notifications/hooks/use-push';
 import { useLiveEvents } from '@/lib/ws-client';
 import { useAuthStore } from '@/stores/auth-store';
@@ -21,6 +22,7 @@ export default function RootLayout() {
   const status = useAuthStore((s) => s.status);
   const needsProfile = useAuthStore((s) => s.needsProfile);
   const { waking } = useServerWarmup();
+  const online = useOnline();
   const token = useAuthStore((s) => (s.status === 'signedIn' ? s.token : null));
   useLiveEvents(token);
   usePush(status === 'signedIn' && !needsProfile);
@@ -87,7 +89,12 @@ export default function RootLayout() {
             <Stack.Screen name="(auth)/login" />
           </Stack.Protected>
         </Stack>
-        {waking ? <Banner message="Máy chủ đang khởi động, có thể mất tới 1 phút…" /> : null}
+        {/* Hai banner cùng chỗ: mất mạng quan trọng hơn (server không thể thức khi không có mạng). */}
+        {!online ? (
+          <Banner message="Mất kết nối mạng, đang xem dữ liệu đã lưu" />
+        ) : waking ? (
+          <Banner message="Máy chủ đang khởi động, có thể mất tới 1 phút…" />
+        ) : null}
         <StatusBar style="auto" />
       </KeyboardProvider>
     </PersistQueryClientProvider>

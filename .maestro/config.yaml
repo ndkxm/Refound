@@ -1,0 +1,3 @@
+# Chạy các file .yaml ở thư mục gốc .maestro/; thư mục subflows/ chỉ dùng qua runFlow.
+flows:
+  - '*'

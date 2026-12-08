@@ -1,0 +1,9 @@
+# Mở app ở trạng thái đã đăng nhập (không xóa dữ liệu) và chờ thanh tab hiện ra.
+# Lần mở đầu có thể chậm vì server Render đang thức dậy.
+appId: com.refound.app
+---
+- launchApp:
+    appId: com.refound.app
+- extendedWaitUntil:
+    visible: 'Khám phá'
+    timeout: 60000

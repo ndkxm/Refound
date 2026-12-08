@@ -1,0 +1,21 @@
+# Mất mạng (NFR-08): bật chế độ máy bay thì hiện banner, tin đã xem vẫn còn; tắt thì banner biến mất.
+# Chỉ chạy trên Android (iOS bỏ qua lệnh setAirplaneMode).
+appId: com.refound.app
+---
+- runFlow: subflows/open-app.yaml
+- tapOn: 'Xem dạng danh sách'
+- extendedWaitUntil:
+    visible: '(Nhặt được|Bị mất): .*'
+    timeout: 30000
+
+- setAirplaneMode: enabled
+- extendedWaitUntil:
+    visible: 'Mất kết nối mạng, đang xem dữ liệu đã lưu'
+    timeout: 15000
+# Cache trên máy vẫn hiện danh sách.
+- assertVisible: '(Nhặt được|Bị mất): .*'
+
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    notVisible: 'Mất kết nối mạng, đang xem dữ liệu đã lưu'
+    timeout: 30000

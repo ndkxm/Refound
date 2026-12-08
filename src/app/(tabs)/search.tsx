@@ -90,6 +90,7 @@ export default function Search() {
         <Segmented label="Bạn đang tìm gì" options={modes} value={type} onChange={changeType} />
 
         <TextField
+          testID="search-text"
           label="Mô tả"
           placeholder={
             type === 'found'

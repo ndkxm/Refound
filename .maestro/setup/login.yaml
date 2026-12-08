@@ -1,0 +1,13 @@
+# Đăng nhập Google từ đầu (xóa dữ liệu app). Không chạy cùng bộ chính, chạy một lần trước:
+#   maestro test -e GOOGLE_ACCOUNT=<email đã có trên máy> .maestro/setup/login.yaml
+# Tài khoản chưa đặt tên hiển thị sẽ dừng ở màn đặt tên: đặt tay một lần rồi chạy bộ chính.
+appId: com.refound.app
+---
+- launchApp:
+    appId: com.refound.app
+    clearState: true
+- tapOn: 'Tiếp tục với Google'
+- tapOn: ${GOOGLE_ACCOUNT}
+- extendedWaitUntil:
+    visible: 'Khám phá'
+    timeout: 60000
