@@ -498,6 +498,7 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
   - Job embedding không gửi ảnh nhạy cảm cho Groq/Gemini: `EmbeddingJobIT.sensitiveItemSendsNoImagesToAnyAi` (P0-10). Đổi sang danh mục nhạy cảm thì xóa `ai_caption` (P0-06).
   - Tin `lost` nhạy cảm không kèm ảnh: `ItemRules` (P0-05), sửa sang danh mục nhạy cảm khi có ảnh → 400.
 - Admin vẫn xem được ảnh nhạy cảm (đúng ma trận 03, để kiểm duyệt).
+
 ### P1-06
 
 - Endpoint: `POST /claims/{id}/handover-code` (Finder, trả `{code, expiresAt}`), `POST /claims/{id}/handover {code}` (chủ quét), `POST /claims/{id}/manual-complete {reason}` (Finder, 10–200 ký tự).
@@ -505,6 +506,7 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - C6, C6b trong một transaction: claim `completed`, tin found → `returned` (I5), tin lost gắn kèm → `returned` nếu còn `open`, các claim `submitted` khác của tin → `rejected` ("Món đồ đã được trả cho người khác.") kèm thông báo, hai bên nhận thông báo `handover_done`.
 - `moderation/ReputationService.handoverByQr`: +10 cho Finder, ghi `reputation_events` và cộng `users.reputation`. C6b không cộng.
 - Test: `ClaimFlowIT` thêm 3 ca (QR đủ tác dụng phụ, mã sai/cũ/hết hạn, tự xác nhận); `ClaimAccessTest` thêm X12 (claimant tạo mã, tự xác nhận → 403) và X13 (Finder tự quét → 403, người ngoài quét mã đúng → 404).
+
 ### P1-12
 
 - Nhánh tách từ `feature/p1-02-doi-chieu`: gộp P1-02 trước.
@@ -535,6 +537,12 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - Chưa có nút mở chat từ chi tiết claim: màn chi tiết claim làm ở P1-07.
 - Mỗi tin nhắn đặt lại `last_activity_at` của tin nhặt được (05 §5.1), để claim hủy sau thời gian dài chat thì tin không hết hạn ngay mà không được báo.
 - Test: `ChatIT` 3 ca, `ChatAccessTest` 2 ca (X14 người ngoài và admin; X15 trước khi chấp nhận và sau khi xong).
+- 08/12/2026 (AI) ở `feature/chat-anh-vi-tri-xoa-thong-bao` (ngoài đề cương, Kiên yêu cầu): chat (claim và nhãn QR) gửi được **ảnh** và **vị trí**; hộp thư có nút **xóa hết thông báo**.
+  - Migration `V202612101000__chat_attachments.sql`: `chat_messages` thêm `image_path`, `location geography(Point, 4326)`; `body` thành không bắt buộc, ràng buộc mỗi tin đúng một trong chữ, ảnh, vị trí. Cần người khác đọc SQL.
+  - API: `POST .../messages {location: {lat, lng}}`, `POST .../messages/image` (multipart `image`, JPEG ≤ 1 MB); tin trả thêm `imageUrl` (signed URL 1 giờ) và `location`. `DELETE /notifications` (204). Đã ghi ở 06 §6.2.
+  - Ảnh lưu `chat/claims/<claimId>/<uuid>.jpg`, `chat/scans/<scanId>/<uuid>.jpg`. Xóa khỏi Storage (`StorageClient.delete`, lỗi chỉ ghi log) khi: ghi tin lỗi sau khi đã tải ảnh, xóa nhãn QR, xóa tài khoản (kèm ảnh đại diện; sau commit). Chưa gọi thử API xóa của Supabase thật.
+  - App: nút gửi ảnh (chụp hoặc thư viện, thu về 1024 px), gửi vị trí hiện tại (hỏi xác nhận); thẻ vị trí mở Google Maps, ghi khoảng cách nếu đã có quyền vị trí (không tự hỏi quyền). Ảnh chạm để xem toàn màn hình: chụm hai ngón phóng 1–4× quanh chỗ ngón tay, kéo một ngón, chạm đúp, không trượt quá mép ảnh (`zoomable-image.tsx`, công thức ở `utils/zoom.ts` có test). Lần đầu dùng `react-native-gesture-handler` + `react-native-reanimated` (có sẵn từ đầu dự án); development build cũ báo thiếu module thì build lại.
+  - Test: `ChatIT` (+2 ca ảnh/vị trí), `ChatAccessTest` (X14 với tin ảnh), `TagIT` (xóa nhãn, xóa tài khoản xóa ảnh), `DeleteAccountIT` (ảnh đại diện, ảnh chat), `NotificationAccessTest` (xóa hết chỉ của mình), `ChatImageTest`, `zoom.test.ts`, `maps-url.test.ts`. Test truy cập chéo do AI viết: người làm cần đọc lại (AGENTS.md).
 
 ### P1-07
 
@@ -620,3 +628,4 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 | 01/12/2026 | AI (Claude)  | P0-14: app sửa, đóng, xóa, báo đã tìm thấy, gia hạn tin của mình (`feature/p0-14-quan-ly-tin`), chờ thử trên máy thật                                                                                                             |
 | 01/12/2026 | AI (Claude)  | P0-15: lọc danh mục và thời gian ở "Khám phá" (`feature/p0-15-loc-kham-pha`, tách từ P0-14), chờ thử trên máy thật                                                                                                                |
 | 01/12/2026 | AI (Claude)  | P1-05: server claim (`feature/p1-05-claim`): gửi, chấp nhận, từ chối, rút, hủy, tranh chấp, xem; còn test X9–X12 do người làm viết                                                                                                |
+| 08/12/2026 | AI (Claude)  | Chat gửi ảnh, vị trí; xóa hết thông báo; dọn ảnh chat khỏi Storage (`feature/chat-anh-vi-tri-xoa-thong-bao`), chờ thử trên máy thật                                                                                               |

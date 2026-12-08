@@ -103,10 +103,11 @@ Cột "Quyền" tham chiếu ma trận ở `03-phan-quyen.md`.
 | POST        | `/claims/{id}/handover-code`   |                                 | `{code, expiresAt}` (app vẽ QR từ chuỗi `refound:handover:{claimId}:{code}`)                                                        | Finder (C5b)                                      | FR-CLAIM-04        |
 | POST        | `/claims/{id}/handover`        | `{code}`                        | `ClaimDto`                                                                                                                          | Owner (C6)                                        | FR-CLAIM-04, BR-06 |
 | POST        | `/claims/{id}/manual-complete` | `{reason}`                      | `ClaimDto`                                                                                                                          | Finder (C6b)                                      | BR-06              |
-| GET         | `/claims/{id}/messages`        | `?after=<id>&limit`             | `[{id, mine, body, createdAt}]`                                                                                                     | Hai bên                                           | FR-CLAIM-03        |
-| POST        | `/claims/{id}/messages`        | `{body}` (1–1000 ký tự)         | 201 `MessageDto`                                                                                                                    | Hai bên, claim `accepted`                         | FR-CLAIM-03        |
+| GET         | `/claims/{id}/messages`        | `?after=<id>&limit`             | `[{id, mine, body, imageUrl, location, createdAt}]`                                                                                 | Hai bên                                           | FR-CLAIM-03        |
+| POST        | `/claims/{id}/messages`        | `{body}` hoặc `{location}`      | 201 `MessageDto`                                                                                                                    | Hai bên, claim `accepted`                         | FR-CLAIM-03        |
+| POST        | `/claims/{id}/messages/image`  | multipart `image`               | 201 `MessageDto`                                                                                                                    | Hai bên, claim `accepted`                         | FR-CLAIM-03        |
 
-Tin nhắn trả `mine: true/false`, **không** trả `senderId`; server vốn không lưu email (BR-04).
+Tin nhắn trả `mine: true/false`, **không** trả `senderId`; server vốn không lưu email (BR-04). Mỗi tin có đúng một trong `body` (chữ 1–1000 ký tự, kể cả emoji), `imageUrl` (signed URL 1 giờ, ADR-06; gửi lên là JPEG ≤ 1 MB), `location` `{lat, lng}` (điểm hẹn, chính xác vì chỉ hai bên thấy); hai ô còn lại là `null`. Chat nhãn QR (`/tags/scans/{id}/messages`, `.../messages/image`) dùng cùng hợp đồng.
 
 ### Thông báo (`notification`)
 
@@ -114,6 +115,7 @@ Tin nhắn trả `mine: true/false`, **không** trả `senderId`; server vốn k
 | ----------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------- |
 | GET         | `/notifications?cursor`                               | trang `{id, type, title, body, payload: {screen, id}, readAt, createdAt}` + `unreadCount` | FR-NOTI-02 |
 | POST        | `/notifications/{id}/read`, `/notifications/read-all` | 204                                                                                       | FR-NOTI-02 |
+| DELETE      | `/notifications`                                      | 204, xóa hết thông báo của chính người gọi                                                | FR-NOTI-02 |
 
 ### Quản trị (`/admin`, role ADMIN)
 
