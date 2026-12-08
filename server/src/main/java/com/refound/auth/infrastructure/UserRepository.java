@@ -10,6 +10,7 @@ import com.refound.auth.domain.User;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -80,8 +81,18 @@ public class UserRepository {
      * V16, gọi trong một transaction: ẩn danh hóa user ({@code status = deleted} nên JWT cũ bị chặn ở
      * {@code UserStatusFilter}), bỏ push token và hộp thông báo, xóa mềm mọi tin, xóa tin nhắn người này gửi.
      * Claim và bàn giao giữ nguyên cho người kia.
+     *
+     * @return đường dẫn ảnh cần xóa khỏi Storage sau khi commit: ảnh đại diện và ảnh của các tin nhắn bị xóa theo
      */
-    public void deleteAccount(UUID id, String placeholderUid, String deletedName, Instant now) {
+    public List<String> deleteAccount(UUID id, String placeholderUid, String deletedName, Instant now) {
+        // tin người này gửi, và mọi tin trong chat nhãn QR mà người này quét hoặc làm chủ (xóa theo lượt quét)
+        List<String> images = jdbc.queryForList("""
+                select image_path from refound.chat_messages where image_path is not null and (sender_id = ?
+                  or scan_id in (select s.id from refound.tag_scans s join refound.tags t on t.id = s.tag_id
+                                 where s.scanner_id = ? or t.owner_id = ?))
+                union all
+                select avatar_path from refound.users where id = ? and avatar_path is not null
+                """, String.class, id, id, id, id);
         jdbc.update("""
                 update refound.users set firebase_uid = ?, display_name = ?, avatar_path = null, status = 'deleted',
                   notification_prefs = '{}'::jsonb
@@ -94,6 +105,7 @@ public class UserRepository {
         jdbc.update("delete from refound.tags where owner_id = ?", id); // lượt quét trên nhãn xóa theo (cascade)
         jdbc.update("update refound.items set deleted_at = ?, updated_at = ? where author_id = ? and deleted_at is null",
                 utc(now), utc(now), id);
+        return images;
     }
 
     public record StatusAndRole(String status, String role) {}

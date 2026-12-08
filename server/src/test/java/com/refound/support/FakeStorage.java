@@ -38,6 +38,11 @@ public class FakeStorage implements StorageClient {
     }
 
     @Override
+    public void delete(Collection<String> paths) {
+        paths.forEach(files::remove);
+    }
+
+    @Override
     public Map<String, String> signedUrls(Collection<String> paths, Duration ttl) {
         return paths.stream().filter(files::containsKey)
                 .collect(Collectors.toMap(p -> p, p -> "https://storage.test/" + p));

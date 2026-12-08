@@ -2,6 +2,7 @@ package com.refound.chat.presentation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -14,6 +15,7 @@ import com.refound.support.TestUsers.TestUser;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -50,6 +52,10 @@ class ChatAccessTest {
             call(outsider, get("/api/v1/claims/" + claim + "/messages")).andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.code").value("NOT_FOUND"));
             send(outsider, claim, "Xen vào").andExpect(status().isNotFound());
+            call(outsider, multipart("/api/v1/claims/" + claim + "/messages/image")
+                    .file(new MockMultipartFile("image", "a.jpg", "image/jpeg",
+                            new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF})))
+                    .andExpect(status().isNotFound());
         }
         assertThat(messages(claim)).isEqualTo(1);
     }

@@ -13,6 +13,12 @@ public interface StorageClient {
     /** Đọc một file bằng khóa của server (job embedding đọc ảnh nhỏ để gửi AI). Lỗi là {@code RestClientException}. */
     byte[] download(String path);
 
+    /**
+     * Xóa các file (bỏ qua file không có). Không ném lỗi: lỗi chỉ ghi log, file sót lại nằm trong bucket private
+     * mà không còn dòng nào trỏ tới nên không ai đọc được.
+     */
+    void delete(Collection<String> paths);
+
     /** Ký nhiều đường dẫn trong một lần gọi (U12). Đường dẫn không tồn tại thì không có trong kết quả. */
     Map<String, String> signedUrls(Collection<String> paths, Duration ttl);
 }

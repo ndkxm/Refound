@@ -5,7 +5,9 @@ import com.refound.auth.infrastructure.IdentityVerifier;
 import com.refound.auth.infrastructure.IdentityVerifier.InvalidIdentityTokenException;
 import com.refound.auth.infrastructure.UserRepository;
 import com.refound.common.ApiException;
+import com.refound.common.storage.StorageClient;
 import java.time.Clock;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -21,12 +23,15 @@ public class AccountDeletionService {
 
     private final IdentityVerifier verifier;
     private final UserRepository users;
+    private final StorageClient storage;
     private final TransactionTemplate tx;
     private final Clock clock;
 
-    public AccountDeletionService(IdentityVerifier verifier, UserRepository users, TransactionTemplate tx, Clock clock) {
+    public AccountDeletionService(IdentityVerifier verifier, UserRepository users, StorageClient storage,
+            TransactionTemplate tx, Clock clock) {
         this.verifier = verifier;
         this.users = users;
+        this.storage = storage;
         this.tx = tx;
         this.clock = clock;
     }
@@ -47,7 +52,8 @@ public class AccountDeletionService {
             throw ApiException.forbidden("Tài khoản Google vừa chọn không phải tài khoản đang đăng nhập.");
         }
         // firebase_uid đổi sang giá trị ngẫu nhiên: đăng nhập lại bằng Google đó sẽ tạo tài khoản mới từ đầu.
-        tx.executeWithoutResult(s -> users.deleteAccount(userId, "deleted:" + UUID.randomUUID(), DELETED_NAME,
-                clock.instant()));
+        List<String> images = tx.execute(s -> users.deleteAccount(userId, "deleted:" + UUID.randomUUID(),
+                DELETED_NAME, clock.instant()));
+        storage.delete(images); // sau commit: transaction rollback thì ảnh vẫn còn
     }
 }
