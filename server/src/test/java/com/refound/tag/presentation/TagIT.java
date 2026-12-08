@@ -185,7 +185,8 @@ class TagIT {
         TestUser b = users.b();
         JsonNode tag = tree(create(a, "Ví da").andReturn().getResponse().getContentAsString());
         long scan = tree(scan(b, tag.get("code").asText(), "Mình nhặt được", null)
-                .andReturn().getResponse().getContentAsString()).get("scanId").asLong();
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString())
+                .get("scanId").asLong();
         String ofA = image(a, scan);
         String ofB = image(b, scan);
 
@@ -193,9 +194,11 @@ class TagIT {
         assertThat(userRepository.deleteAccount(b.id(), "deleted:" + UUID.randomUUID(), "Người dùng đã xóa",
                 Instant.now())).containsExactlyInAnyOrder(ofA, ofB);
 
-        long scan2 = tree(scan(users.c(), tag.get("code").asText(), "Của bạn à?", null)
-                .andReturn().getResponse().getContentAsString()).get("scanId").asLong();
-        String ofC = image(users.c(), scan2);
+        TestUser c = users.c(); // mỗi lần gọi users.c() là một người mới
+        long scan2 = tree(scan(c, tag.get("code").asText(), "Của bạn à?", null)
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString())
+                .get("scanId").asLong();
+        String ofC = image(c, scan2);
         call(a, delete("/api/v1/tags/" + tag.get("id").asText())).andExpect(status().isNoContent());
         assertThat(storage.file(ofC)).isNull();
     }
