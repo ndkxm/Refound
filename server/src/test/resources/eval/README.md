@@ -1,5 +1,7 @@
 # Bộ mẫu đối chiếu (P0-13)
 
+Làm bộ mẫu từ đầu (chụp ảnh, điền khung `dataset.json`, chạy đo, hiệu chỉnh): xem `huong-dan.md`.
+
 Dùng cho hai việc: đo độ chính xác (`./mvnw test -Dgroups=eval`, 04 §4.6) và nạp dữ liệu demo (`--seed`, 09 §9.3).
 
 ## Cần chuẩn bị

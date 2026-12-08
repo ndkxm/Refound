@@ -1,0 +1,842 @@
+{
+  "items": [
+    {
+      "id": "f01",
+      "type": "found",
+      "category": "earphones",
+      "description": "ĐIỀN: tả tai nghe đen #1 (bẫy) như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-11T11:00:00+07:00",
+      "lat": 10.8703,
+      "lng": 106.8034,
+      "images": [
+        "f01a.jpg",
+        "f01b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f02",
+      "type": "found",
+      "category": "earphones",
+      "description": "ĐIỀN: tả tai nghe đen #2 (bẫy) như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-13T06:00:00+07:00",
+      "lat": 10.8706,
+      "lng": 106.8038,
+      "images": [
+        "f02a.jpg",
+        "f02b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f03",
+      "type": "found",
+      "category": "earphones",
+      "description": "ĐIỀN: tả tai nghe đen #3 (bẫy) như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-13T14:00:00+07:00",
+      "lat": 10.8709,
+      "lng": 106.8042,
+      "images": [
+        "f03a.jpg",
+        "f03b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f04",
+      "type": "found",
+      "category": "bottle",
+      "description": "ĐIỀN: tả bình nước xanh #1 (bẫy) như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-14T14:00:00+07:00",
+      "lat": 10.8712,
+      "lng": 106.8046,
+      "images": [
+        "f04a.jpg",
+        "f04b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f05",
+      "type": "found",
+      "category": "bottle",
+      "description": "ĐIỀN: tả bình nước xanh #2 (bẫy) như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-18T01:00:00+07:00",
+      "lat": 10.8715,
+      "lng": 106.803,
+      "images": [
+        "f05a.jpg",
+        "f05b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f06",
+      "type": "found",
+      "category": "bottle",
+      "description": "ĐIỀN: tả bình nước xanh #3 (bẫy) như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-16T11:00:00+07:00",
+      "lat": 10.8718,
+      "lng": 106.8034,
+      "images": [
+        "f06a.jpg",
+        "f06b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f07",
+      "type": "found",
+      "category": "wallet",
+      "description": "ĐIỀN: tả ví nâu #1 (bẫy) như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-17T17:00:00+07:00",
+      "lat": 10.8721,
+      "lng": 106.8038,
+      "images": [
+        "f07a.jpg",
+        "f07b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f08",
+      "type": "found",
+      "category": "wallet",
+      "description": "ĐIỀN: tả ví nâu #2 (bẫy) như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-19T12:00:00+07:00",
+      "lat": 10.8724,
+      "lng": 106.8042,
+      "images": [
+        "f08a.jpg",
+        "f08b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f09",
+      "type": "found",
+      "category": "student_card",
+      "description": "ĐIỀN: tả thẻ sinh viên GIẢ #1 (bẫy, nhạy cảm) như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-19T10:00:00+07:00",
+      "lat": 10.8727,
+      "lng": 106.8046,
+      "images": [
+        "f09a.jpg",
+        "f09b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f10",
+      "type": "found",
+      "category": "student_card",
+      "description": "ĐIỀN: tả thẻ sinh viên GIẢ #2 (bẫy, nhạy cảm) như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-20T12:00:00+07:00",
+      "lat": 10.873,
+      "lng": 106.803,
+      "images": [
+        "f10a.jpg",
+        "f10b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f11",
+      "type": "found",
+      "category": "earphones",
+      "description": "ĐIỀN: tả tai nghe trắng có hộp như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-21T12:00:00+07:00",
+      "lat": 10.8733,
+      "lng": 106.8034,
+      "images": [
+        "f11a.jpg",
+        "f11b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f12",
+      "type": "found",
+      "category": "phone",
+      "description": "ĐIỀN: tả điện thoại như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-22T13:00:00+07:00",
+      "lat": 10.8736,
+      "lng": 106.8038,
+      "images": [
+        "f12a.jpg",
+        "f12b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f13",
+      "type": "found",
+      "category": "charger",
+      "description": "ĐIỀN: tả củ sạc + cáp như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-23T14:00:00+07:00",
+      "lat": 10.8739,
+      "lng": 106.8042,
+      "images": [
+        "f13a.jpg",
+        "f13b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f14",
+      "type": "found",
+      "category": "keys",
+      "description": "ĐIỀN: tả chùm chìa khóa như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-25T09:00:00+07:00",
+      "lat": 10.8742,
+      "lng": 106.8046,
+      "images": [
+        "f14a.jpg",
+        "f14b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f15",
+      "type": "found",
+      "category": "bag",
+      "description": "ĐIỀN: tả balo như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-10T16:00:00+07:00",
+      "lat": 10.8745,
+      "lng": 106.803,
+      "images": [
+        "f15a.jpg",
+        "f15b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f16",
+      "type": "found",
+      "category": "clothing",
+      "description": "ĐIỀN: tả áo khoác như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-14T03:00:00+07:00",
+      "lat": 10.8748,
+      "lng": 106.8034,
+      "images": [
+        "f16a.jpg",
+        "f16b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f17",
+      "type": "found",
+      "category": "clothing",
+      "description": "ĐIỀN: tả mũ lưỡi trai như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-12T18:00:00+07:00",
+      "lat": 10.8751,
+      "lng": 106.8038,
+      "images": [
+        "f17a.jpg",
+        "f17b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f18",
+      "type": "found",
+      "category": "book",
+      "description": "ĐIỀN: tả sách giáo trình như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-13T10:00:00+07:00",
+      "lat": 10.8754,
+      "lng": 106.8042,
+      "images": [
+        "f18a.jpg",
+        "f18b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f19",
+      "type": "found",
+      "category": "book",
+      "description": "ĐIỀN: tả vở / sổ tay như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-14T12:00:00+07:00",
+      "lat": 10.8757,
+      "lng": 106.8046,
+      "images": [
+        "f19a.jpg",
+        "f19b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f20",
+      "type": "found",
+      "category": "laptop",
+      "description": "ĐIỀN: tả laptop hoặc máy tính bảng như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-15T12:00:00+07:00",
+      "lat": 10.876,
+      "lng": 106.803,
+      "images": [
+        "f20a.jpg",
+        "f20b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f21",
+      "type": "found",
+      "category": "other",
+      "description": "ĐIỀN: tả chuột máy tính như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-17T07:00:00+07:00",
+      "lat": 10.8763,
+      "lng": 106.8034,
+      "images": [
+        "f21a.jpg",
+        "f21b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f22",
+      "type": "found",
+      "category": "other",
+      "description": "ĐIỀN: tả ô / dù như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-17T14:00:00+07:00",
+      "lat": 10.8766,
+      "lng": 106.8038,
+      "images": [
+        "f22a.jpg",
+        "f22b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f23",
+      "type": "found",
+      "category": "other",
+      "description": "ĐIỀN: tả hộp bút như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-18T15:00:00+07:00",
+      "lat": 10.8769,
+      "lng": 106.8042,
+      "images": [
+        "f23a.jpg",
+        "f23b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f24",
+      "type": "found",
+      "category": "other",
+      "description": "ĐIỀN: tả kính mắt như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-19T17:00:00+07:00",
+      "lat": 10.8772,
+      "lng": 106.8046,
+      "images": [
+        "f24a.jpg",
+        "f24b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f25",
+      "type": "found",
+      "category": "bag",
+      "description": "ĐIỀN: tả túi vải tote như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-23T03:00:00+07:00",
+      "lat": 10.8775,
+      "lng": 106.803,
+      "images": [
+        "f25a.jpg",
+        "f25b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f26",
+      "type": "found",
+      "category": "charger",
+      "description": "ĐIỀN: tả sạc dự phòng như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-21T18:00:00+07:00",
+      "lat": 10.8778,
+      "lng": 106.8034,
+      "images": [
+        "f26a.jpg",
+        "f26b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f27",
+      "type": "found",
+      "category": "other",
+      "description": "ĐIỀN: tả máy tính cầm tay như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-22T05:00:00+07:00",
+      "lat": 10.8781,
+      "lng": 106.8038,
+      "images": [
+        "f27a.jpg",
+        "f27b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f28",
+      "type": "found",
+      "category": "other",
+      "description": "ĐIỀN: tả đồng hồ đeo tay như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-24T05:00:00+07:00",
+      "lat": 10.8784,
+      "lng": 106.8042,
+      "images": [
+        "f28a.jpg",
+        "f28b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f29",
+      "type": "found",
+      "category": "bottle",
+      "description": "ĐIỀN: tả bình giữ nhiệt (khác màu bình xanh) như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-24T12:00:00+07:00",
+      "lat": 10.8787,
+      "lng": 106.8046,
+      "images": [
+        "f29a.jpg",
+        "f29b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "f30",
+      "type": "found",
+      "category": "keys",
+      "description": "ĐIỀN: tả thẻ xe / móc khóa như người nhặt (màu, hiệu, đặc điểm, nhặt ở đâu)",
+      "happenedAt": "2026-11-10T13:00:00+07:00",
+      "lat": 10.879,
+      "lng": 106.803,
+      "images": [
+        "f30a.jpg",
+        "f30b.jpg"
+      ],
+      "question": "ĐIỀN: câu hỏi chỉ chủ đồ trả lời được",
+      "answer": "ĐIỀN: đáp án"
+    },
+    {
+      "id": "l01",
+      "type": "lost",
+      "category": "earphones",
+      "description": "ĐIỀN: tả tai nghe đen #1 (bẫy) như người mất, theo trí nhớ (kiểu lệch: chuẩn)",
+      "happenedAt": "2026-11-11T09:00:00+07:00",
+      "lat": 10.87075,
+      "lng": 106.8034,
+      "radiusM": 200,
+      "images": [
+        "l01a.jpg"
+      ],
+      "expectedFoundId": "f01"
+    },
+    {
+      "id": "l02",
+      "type": "lost",
+      "category": "earphones",
+      "description": "ĐIỀN: tả tai nghe đen #2 (bẫy) như người mất, theo trí nhớ (kiểu lệch: hôm sau)",
+      "happenedAt": "2026-11-12T10:00:00+07:00",
+      "lat": 10.87105,
+      "lng": 106.8038,
+      "radiusM": 200,
+      "images": [],
+      "expectedFoundId": "f02"
+    },
+    {
+      "id": "l03",
+      "type": "lost",
+      "category": "earphones",
+      "description": "ĐIỀN: tả tai nghe đen #3 (bẫy) như người mất, theo trí nhớ (kiểu lệch: sai chỗ)",
+      "happenedAt": "2026-11-13T11:00:00+07:00",
+      "lat": 10.8754,
+      "lng": 106.8042,
+      "radiusM": 200,
+      "images": [
+        "l03a.jpg"
+      ],
+      "expectedFoundId": "f03"
+    },
+    {
+      "id": "l04",
+      "type": "lost",
+      "category": "bottle",
+      "description": "ĐIỀN: tả bình nước xanh #1 (bẫy) như người mất, theo trí nhớ (kiểu lệch: chuẩn)",
+      "happenedAt": "2026-11-14T12:00:00+07:00",
+      "lat": 10.87165,
+      "lng": 106.8046,
+      "radiusM": 200,
+      "images": [],
+      "expectedFoundId": "f04"
+    },
+    {
+      "id": "l05",
+      "type": "lost",
+      "category": "bottle",
+      "description": "ĐIỀN: tả bình nước xanh #2 (bẫy) như người mất, theo trí nhớ (kiểu lệch: cuối tuần)",
+      "happenedAt": "2026-11-15T13:00:00+07:00",
+      "lat": 10.87195,
+      "lng": 106.803,
+      "radiusM": 200,
+      "images": [
+        "l05a.jpg"
+      ],
+      "expectedFoundId": "f05"
+    },
+    {
+      "id": "l06",
+      "type": "lost",
+      "category": "bottle",
+      "description": "ĐIỀN: tả bình nước xanh #3 (bẫy) như người mất, theo trí nhớ (kiểu lệch: nhặt trước giờ mất)",
+      "happenedAt": "2026-11-16T14:00:00+07:00",
+      "lat": 10.87225,
+      "lng": 106.8034,
+      "radiusM": 200,
+      "images": [],
+      "expectedFoundId": "f06"
+    },
+    {
+      "id": "l07",
+      "type": "lost",
+      "category": "wallet",
+      "description": "ĐIỀN: tả ví nâu #1 (bẫy) như người mất, theo trí nhớ (kiểu lệch: chuẩn)",
+      "happenedAt": "2026-11-17T15:00:00+07:00",
+      "lat": 10.87255,
+      "lng": 106.8038,
+      "radiusM": 200,
+      "images": [
+        "l07a.jpg"
+      ],
+      "expectedFoundId": "f07"
+    },
+    {
+      "id": "l08",
+      "type": "lost",
+      "category": "wallet",
+      "description": "ĐIỀN: tả ví nâu #2 (bẫy) như người mất, theo trí nhớ (kiểu lệch: hôm sau)",
+      "happenedAt": "2026-11-18T16:00:00+07:00",
+      "lat": 10.87285,
+      "lng": 106.8042,
+      "radiusM": 200,
+      "images": [],
+      "expectedFoundId": "f08"
+    },
+    {
+      "id": "l09",
+      "type": "lost",
+      "category": "student_card",
+      "description": "ĐIỀN: tả thẻ sinh viên GIẢ #1 (bẫy, nhạy cảm) như người mất, theo trí nhớ (kiểu lệch: chuẩn)",
+      "happenedAt": "2026-11-19T08:00:00+07:00",
+      "lat": 10.87315,
+      "lng": 106.8046,
+      "radiusM": 200,
+      "images": [],
+      "expectedFoundId": "f09"
+    },
+    {
+      "id": "l10",
+      "type": "lost",
+      "category": "student_card",
+      "description": "ĐIỀN: tả thẻ sinh viên GIẢ #2 (bẫy, nhạy cảm) như người mất, theo trí nhớ (kiểu lệch: sai chỗ)",
+      "happenedAt": "2026-11-20T09:00:00+07:00",
+      "lat": 10.8775,
+      "lng": 106.803,
+      "radiusM": 200,
+      "images": [],
+      "expectedFoundId": "f10"
+    },
+    {
+      "id": "l11",
+      "type": "lost",
+      "category": "earphones",
+      "description": "ĐIỀN: tả tai nghe trắng có hộp như người mất, theo trí nhớ (kiểu lệch: chuẩn)",
+      "happenedAt": "2026-11-21T10:00:00+07:00",
+      "lat": 10.87375,
+      "lng": 106.8034,
+      "radiusM": 200,
+      "images": [
+        "l11a.jpg"
+      ],
+      "expectedFoundId": "f11"
+    },
+    {
+      "id": "l12",
+      "type": "lost",
+      "category": "phone",
+      "description": "ĐIỀN: tả điện thoại như người mất, theo trí nhớ (kiểu lệch: chuẩn)",
+      "happenedAt": "2026-11-22T11:00:00+07:00",
+      "lat": 10.87405,
+      "lng": 106.8038,
+      "radiusM": 200,
+      "images": [],
+      "expectedFoundId": "f12"
+    },
+    {
+      "id": "l13",
+      "type": "lost",
+      "category": "phone",
+      "description": "ĐIỀN: tả củ sạc + cáp như người mất, theo trí nhớ (kiểu lệch: nhầm danh mục (cùng nhóm))",
+      "happenedAt": "2026-11-23T12:00:00+07:00",
+      "lat": 10.87435,
+      "lng": 106.8042,
+      "radiusM": 200,
+      "images": [
+        "l13a.jpg"
+      ],
+      "expectedFoundId": "f13"
+    },
+    {
+      "id": "l14",
+      "type": "lost",
+      "category": "keys",
+      "description": "ĐIỀN: tả chùm chìa khóa như người mất, theo trí nhớ (kiểu lệch: hôm sau)",
+      "happenedAt": "2026-11-24T13:00:00+07:00",
+      "lat": 10.87465,
+      "lng": 106.8046,
+      "radiusM": 200,
+      "images": [],
+      "expectedFoundId": "f14"
+    },
+    {
+      "id": "l15",
+      "type": "lost",
+      "category": "bag",
+      "description": "ĐIỀN: tả balo như người mất, theo trí nhớ (kiểu lệch: chuẩn)",
+      "happenedAt": "2026-11-10T14:00:00+07:00",
+      "lat": 10.87495,
+      "lng": 106.803,
+      "radiusM": 200,
+      "images": [
+        "l15a.jpg"
+      ],
+      "expectedFoundId": "f15"
+    },
+    {
+      "id": "l16",
+      "type": "lost",
+      "category": "clothing",
+      "description": "ĐIỀN: tả áo khoác như người mất, theo trí nhớ (kiểu lệch: cuối tuần)",
+      "happenedAt": "2026-11-11T15:00:00+07:00",
+      "lat": 10.87525,
+      "lng": 106.8034,
+      "radiusM": 200,
+      "images": [],
+      "expectedFoundId": "f16"
+    },
+    {
+      "id": "l17",
+      "type": "lost",
+      "category": "other",
+      "description": "ĐIỀN: tả mũ lưỡi trai như người mất, theo trí nhớ (kiểu lệch: nhầm danh mục (khác nhóm))",
+      "happenedAt": "2026-11-12T16:00:00+07:00",
+      "lat": 10.87555,
+      "lng": 106.8038,
+      "radiusM": 200,
+      "images": [
+        "l17a.jpg"
+      ],
+      "expectedFoundId": "f17"
+    },
+    {
+      "id": "l18",
+      "type": "lost",
+      "category": "book",
+      "description": "ĐIỀN: tả sách giáo trình như người mất, theo trí nhớ (kiểu lệch: chuẩn)",
+      "happenedAt": "2026-11-13T08:00:00+07:00",
+      "lat": 10.87585,
+      "lng": 106.8042,
+      "radiusM": 200,
+      "images": [],
+      "expectedFoundId": "f18"
+    },
+    {
+      "id": "l19",
+      "type": "lost",
+      "category": "book",
+      "description": "ĐIỀN: tả vở / sổ tay như người mất, theo trí nhớ (kiểu lệch: sai chỗ)",
+      "happenedAt": "2026-11-14T09:00:00+07:00",
+      "lat": 10.8802,
+      "lng": 106.8046,
+      "radiusM": 200,
+      "images": [
+        "l19a.jpg"
+      ],
+      "expectedFoundId": "f19"
+    },
+    {
+      "id": "l20",
+      "type": "lost",
+      "category": "laptop",
+      "description": "ĐIỀN: tả laptop hoặc máy tính bảng như người mất, theo trí nhớ (kiểu lệch: chuẩn)",
+      "happenedAt": "2026-11-15T10:00:00+07:00",
+      "lat": 10.87645,
+      "lng": 106.803,
+      "radiusM": 200,
+      "images": [],
+      "expectedFoundId": "f20"
+    },
+    {
+      "id": "l21",
+      "type": "lost",
+      "category": "other",
+      "description": "ĐIỀN: tả chuột máy tính như người mất, theo trí nhớ (kiểu lệch: hôm sau)",
+      "happenedAt": "2026-11-16T11:00:00+07:00",
+      "lat": 10.87675,
+      "lng": 106.8034,
+      "radiusM": 200,
+      "images": [
+        "l21a.jpg"
+      ],
+      "expectedFoundId": "f21"
+    },
+    {
+      "id": "l22",
+      "type": "lost",
+      "category": "clothing",
+      "description": "ĐIỀN: tả ô / dù như người mất, theo trí nhớ (kiểu lệch: nhầm danh mục (khác nhóm))",
+      "happenedAt": "2026-11-17T12:00:00+07:00",
+      "lat": 10.87705,
+      "lng": 106.8038,
+      "radiusM": 200,
+      "images": [],
+      "expectedFoundId": "f22"
+    },
+    {
+      "id": "l23",
+      "type": "lost",
+      "category": "other",
+      "description": "ĐIỀN: tả hộp bút như người mất, theo trí nhớ (kiểu lệch: chuẩn)",
+      "happenedAt": "2026-11-18T13:00:00+07:00",
+      "lat": 10.87735,
+      "lng": 106.8042,
+      "radiusM": 200,
+      "images": [
+        "l23a.jpg"
+      ],
+      "expectedFoundId": "f23"
+    },
+    {
+      "id": "l24",
+      "type": "lost",
+      "category": "other",
+      "description": "ĐIỀN: tả kính mắt như người mất, theo trí nhớ (kiểu lệch: sai chỗ)",
+      "happenedAt": "2026-11-19T14:00:00+07:00",
+      "lat": 10.8817,
+      "lng": 106.8046,
+      "radiusM": 200,
+      "images": [],
+      "expectedFoundId": "f24"
+    },
+    {
+      "id": "l25",
+      "type": "lost",
+      "category": "bag",
+      "description": "ĐIỀN: tả túi vải tote như người mất, theo trí nhớ (kiểu lệch: cuối tuần)",
+      "happenedAt": "2026-11-20T15:00:00+07:00",
+      "lat": 10.87795,
+      "lng": 106.803,
+      "radiusM": 200,
+      "images": [
+        "l25a.jpg"
+      ],
+      "expectedFoundId": "f25"
+    },
+    {
+      "id": "l26",
+      "type": "lost",
+      "category": "charger",
+      "description": "ĐIỀN: tả sạc dự phòng như người mất, theo trí nhớ (kiểu lệch: chuẩn)",
+      "happenedAt": "2026-11-21T16:00:00+07:00",
+      "lat": 10.87825,
+      "lng": 106.8034,
+      "radiusM": 200,
+      "images": [],
+      "expectedFoundId": "f26"
+    },
+    {
+      "id": "l27",
+      "type": "lost",
+      "category": "other",
+      "description": "ĐIỀN: tả máy tính cầm tay như người mất, theo trí nhớ (kiểu lệch: nhặt trước giờ mất)",
+      "happenedAt": "2026-11-22T08:00:00+07:00",
+      "lat": 10.87855,
+      "lng": 106.8038,
+      "radiusM": 200,
+      "images": [
+        "l27a.jpg"
+      ],
+      "expectedFoundId": "f27"
+    },
+    {
+      "id": "l28",
+      "type": "lost",
+      "category": "other",
+      "description": "ĐIỀN: tả đồng hồ đeo tay như người mất, theo trí nhớ (kiểu lệch: hôm sau)",
+      "happenedAt": "2026-11-23T09:00:00+07:00",
+      "lat": 10.87885,
+      "lng": 106.8042,
+      "radiusM": 200,
+      "images": [],
+      "expectedFoundId": "f28"
+    },
+    {
+      "id": "l29",
+      "type": "lost",
+      "category": "bottle",
+      "description": "ĐIỀN: tả bình giữ nhiệt (khác màu bình xanh) như người mất, theo trí nhớ (kiểu lệch: chuẩn)",
+      "happenedAt": "2026-11-24T10:00:00+07:00",
+      "lat": 10.87915,
+      "lng": 106.8046,
+      "radiusM": 200,
+      "images": [
+        "l29a.jpg"
+      ],
+      "expectedFoundId": "f29"
+    },
+    {
+      "id": "l30",
+      "type": "lost",
+      "category": "keys",
+      "description": "ĐIỀN: tả thẻ xe / móc khóa như người mất, theo trí nhớ (kiểu lệch: chuẩn)",
+      "happenedAt": "2026-11-10T11:00:00+07:00",
+      "lat": 10.87945,
+      "lng": 106.803,
+      "radiusM": 200,
+      "images": [],
+      "expectedFoundId": "f30"
+    }
+  ]
+}
