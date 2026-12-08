@@ -104,7 +104,8 @@ function Scan({ claim }: { claim: Claim }) {
       { kind: 'handover', code: parsed.code },
       {
         onSuccess: () => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          // Rung chỉ là phụ: bản build thiếu module rung thì bỏ qua, không làm hỏng luồng.
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
           Alert.alert('Đã nhận lại đồ', 'Cảm ơn bạn đã dùng Refound.');
           router.back();
         },

@@ -54,7 +54,8 @@ function MessageForm({ code }: { code: string }) {
       { code, message: trimmed, location },
       {
         onSuccess: () => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          // Rung chỉ là phụ: bản build thiếu module rung thì bỏ qua, không làm hỏng luồng.
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
           Alert.alert(
             'Đã báo cho chủ món đồ',
             'Cảm ơn bạn! Nếu muốn, bạn có thể đăng tin nhặt được để chủ gửi yêu cầu nhận lại.',
