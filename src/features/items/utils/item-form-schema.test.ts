@@ -22,6 +22,10 @@ const found: ItemFormValues = {
   radiusM: null,
   question: 'Trong ví có thẻ gì?',
   answer: 'Thẻ sinh viên',
+  publicImages: false,
+  coverConfirmed: false,
+  idName: '',
+  idSuffix: '',
 };
 
 const lost: ItemFormValues = {
@@ -33,8 +37,8 @@ const lost: ItemFormValues = {
   answer: '',
 };
 
-const errorPaths = (values: ItemFormValues) => {
-  const r = itemFormSchema(now).safeParse(values);
+const errorPaths = (values: ItemFormValues, covered = 0) => {
+  const r = itemFormSchema(now, covered).safeParse(values);
   return r.success ? [] : r.error.issues.map((i) => i.path.join('.'));
 };
 
@@ -79,6 +83,47 @@ describe('itemFormSchema', () => {
   });
 });
 
+describe('tin giấy tờ (13.2, 13.4)', () => {
+  const card: ItemFormValues = { ...found, category: 'student_card', sensitive: true };
+
+  it('hiện ảnh: mỗi ảnh phải có bản che và phải tick xác nhận', () => {
+    const shown = { ...card, photos: [photo, photo], publicImages: true };
+    expect(errorPaths(shown, 1)).toEqual(['photos', 'coverConfirmed']);
+    expect(errorPaths({ ...shown, coverConfirmed: true }, 2)).toEqual([]);
+    expect(errorPaths(card)).toEqual([]); // ẩn ảnh: không cần bản che
+  });
+
+  it('họ tên và 4 ký tự cuối không bắt buộc; ô số cần ít nhất 4 chữ không dấu hoặc số', () => {
+    expect(errorPaths({ ...card, idName: 'Nguyễn Đức Kiên', idSuffix: 'B21DCCN-123' })).toEqual([]);
+    expect(errorPaths({ ...card, idSuffix: 'N-12' })).toEqual(['idSuffix']);
+    expect(errorPaths({ ...card, idSuffix: 'Đ123' })).toEqual(['idSuffix']); // server bỏ chữ có dấu
+    expect(errorPaths({ ...card, idName: '123 456' })).toEqual(['idName']);
+    expect(errorPaths({ ...card, idName: 'Lê' })).toEqual([]);
+  });
+
+  it('danh mục thường thì không xét hai ô nhận diện', () => {
+    expect(errorPaths({ ...found, idSuffix: '1' })).toEqual([]);
+  });
+
+  it('payload: identity đã bỏ khoảng trắng, ô trống thành null; publicImages chỉ khi hiện ảnh', () => {
+    expect(
+      toCreatePayload({ ...card, publicImages: true, idName: '  Lê Văn A ', idSuffix: ' ' }),
+    ).toMatchObject({ identity: { fullName: 'Lê Văn A', suffix: null }, publicImages: true });
+    const hidden = toCreatePayload(card);
+    expect(hidden).not.toHaveProperty('identity');
+    expect(hidden).not.toHaveProperty('publicImages');
+    // đổi sang ví sau khi đã gõ: không gửi nhận diện, không gửi publicImages
+    const wallet = toCreatePayload({
+      ...found,
+      publicImages: true,
+      idName: 'Lê',
+      idSuffix: '1234',
+    });
+    expect(wallet).not.toHaveProperty('identity');
+    expect(wallet).not.toHaveProperty('publicImages');
+  });
+});
+
 describe('toCreatePayload', () => {
   it('tin nhặt được: có câu hỏi kín, không có bán kính, giờ có +07:00, chữ đã bỏ khoảng trắng', () => {
     expect(toCreatePayload(found)).toEqual({
@@ -111,6 +156,10 @@ describe('editFormSchema', () => {
     radiusM: 300,
     question: 'Trong ví có thẻ gì?',
     answer: 'Thẻ sinh viên',
+    idName: '',
+    idSuffix: '',
+    clearIdentity: false,
+    publicImages: false,
   };
   const paths = (type: 'found' | 'lost', v: EditFormValues) => {
     const r = editFormSchema(type).safeParse(v);
@@ -131,6 +180,15 @@ describe('editFormSchema', () => {
     expect(paths('lost', { ...ok, radiusM: null })).toEqual(['radiusM']);
     expect(paths('found', { ...ok, radiusM: null })).toEqual([]);
   });
+
+  it('tin giấy tờ: kiểm ô số, trừ khi đang xóa nhận diện', () => {
+    const card = (v: EditFormValues) => {
+      const r = editFormSchema('found', true).safeParse(v);
+      return r.success ? [] : r.error.issues.map((i) => i.path[0]);
+    };
+    expect(card({ ...ok, idSuffix: '12' })).toEqual(['idSuffix']);
+    expect(card({ ...ok, idSuffix: '12', clearIdentity: true })).toEqual([]);
+  });
 });
 
 describe('toEditPayload', () => {
@@ -140,6 +198,10 @@ describe('toEditPayload', () => {
     radiusM: 300,
     question: 'Trong ví có thẻ gì?',
     answer: 'Thẻ sinh viên',
+    idName: '',
+    idSuffix: '',
+    clearIdentity: false,
+    publicImages: true,
   };
 
   it('không đổi gì thì gửi rỗng, kể cả khi chỉ thêm khoảng trắng', () => {
@@ -159,5 +221,19 @@ describe('toEditPayload', () => {
   it('không gửi ô của loại tin khác', () => {
     expect(toEditPayload('lost', before, { ...before, question: 'Câu mới?' })).toEqual({});
     expect(toEditPayload('found', before, { ...before, radiusM: 1000 })).toEqual({});
+  });
+
+  it('tin giấy tờ: gõ lại thì thay identity, xóa thì gửi hai ô null; chỉ tắt được hiện ảnh', () => {
+    expect(toEditPayload('found', before, { ...before, idSuffix: ' 5678 ' }, true)).toEqual({
+      identity: { fullName: null, suffix: '5678' },
+    });
+    expect(toEditPayload('found', before, { ...before, clearIdentity: true }, true)).toEqual({
+      identity: { fullName: null, suffix: null },
+    });
+    expect(toEditPayload('found', before, { ...before, publicImages: false }, true)).toEqual({
+      publicImages: false,
+    });
+    // không nhạy cảm (vừa đổi sang ví): không gửi identity
+    expect(toEditPayload('found', before, { ...before, idSuffix: '5678' })).toEqual({});
   });
 });

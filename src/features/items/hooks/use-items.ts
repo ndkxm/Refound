@@ -102,11 +102,13 @@ export function useCreateItem() {
       data,
       images,
       force,
+      covers,
     }: {
       data: Record<string, unknown>;
       images: UploadImage[];
       force?: boolean;
-    }) => createItem(data, images, force),
+      covers?: UploadImage[];
+    }) => createItem(data, images, force, covers),
     onSuccess: (item: ItemOwner) => {
       queryClient.setQueryData<ItemDetail>(itemKeys.detail(item.id), item);
       void queryClient.invalidateQueries({ queryKey: itemKeys.all });

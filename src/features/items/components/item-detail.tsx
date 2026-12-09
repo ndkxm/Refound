@@ -57,13 +57,25 @@ export function ItemDetailView({ item }: { item: ItemDetail }) {
             >
               {categoryName(item.category)}
             </Text>
+            {item.idHint ? (
+              <Text
+                accessibilityLabel={`Họ tên trên thẻ, đã che: ${item.idHint}`}
+                className="text-body font-medium text-stone-700 dark:text-stone-300"
+              >
+                {item.idHint}
+              </Text>
+            ) : null}
             <Text className="text-body text-stone-700 dark:text-stone-300">{item.description}</Text>
           </View>
 
           {item.sensitive && !owner ? (
             <Note
               icon="lock"
-              text="Tin giấy tờ, thẻ: ảnh chỉ người đăng xem được, để tránh lộ thông tin cá nhân."
+              text={
+                item.publicImages
+                  ? 'Tin giấy tờ, thẻ: ảnh đã được người đăng tô che thông tin cá nhân.'
+                  : 'Tin giấy tờ, thẻ: ảnh chỉ người đăng xem được, để tránh lộ thông tin cá nhân.'
+              }
             />
           ) : null}
 

@@ -19,6 +19,10 @@ const empty = (type: ItemType): Draft => ({
   radiusM: type === 'lost' ? 300 : null,
   question: '',
   answer: '',
+  publicImages: false,
+  coverConfirmed: false,
+  idName: '',
+  idSuffix: '',
 });
 
 type State = {
@@ -37,7 +41,8 @@ export const useDraftStore = create<State>()(
   persist(
     (set, get) => ({
       drafts: {},
-      get: (type) => get().drafts[type] ?? empty(type),
+      // gộp với bản trống: nháp lưu từ bản app cũ thiếu các ô mới
+      get: (type) => ({ ...empty(type), ...get().drafts[type] }),
       save: (type, patch) =>
         set((s) => ({
           drafts: { ...s.drafts, [type]: { ...(s.drafts[type] ?? empty(type)), ...patch } },

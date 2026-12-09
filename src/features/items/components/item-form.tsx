@@ -14,13 +14,18 @@ import { prepareUpload } from '../api/prepare-upload';
 import { useCreateItem } from '../hooks/use-items';
 import { formatDistance } from '../utils/format-distance';
 import {
+  ID_ANSWER,
+  ID_QUESTION,
+  isWalletOrBag,
   itemFormSchema,
   RADIUS_OPTIONS,
+  suffixLabel,
   toCreatePayload,
   type ItemFormValues,
 } from '../utils/item-form-schema';
 import { presetTime, TIME_PRESETS } from '../utils/time-presets';
 import { CategoryPicker } from './category-picker';
+import { CoverSection, type Covers } from './cover-section';
 import { LocationField } from './location-field';
 import { PhotoPicker } from './photo-picker';
 
@@ -35,11 +40,16 @@ const fieldName: Partial<Record<Field, string>> = {
   radiusM: 'Bán kính',
   question: 'Câu hỏi xác minh',
   answer: 'Đáp án',
+  coverConfirmed: 'Xác nhận che ảnh',
+  idName: 'Họ tên trên thẻ',
+  idSuffix: '4 ký tự cuối',
 };
 
-/** Tên trường lỗi của server → ô trong form (`full[1]`, `thumb` là phần ảnh). */
+/** Tên trường lỗi của server → ô trong form (`full[1]`, `thumb`, `coverFull` là phần ảnh). */
 function toField(serverField: string): Field | null {
-  if (serverField.startsWith('full') || serverField.startsWith('thumb')) return 'photos';
+  if (/^(full|thumb|cover)/.test(serverField) || serverField === 'publicImages') return 'photos';
+  if (serverField === 'identity.fullName') return 'idName';
+  if (serverField.startsWith('identity')) return 'idSuffix';
   return serverField in fieldName ? (serverField as Field) : null;
 }
 
@@ -67,6 +77,8 @@ export function ItemForm({ type }: { type: ItemType }) {
   const create = useCreateItem();
   const [phase, setPhase] = useState<'idle' | 'images' | 'sending'>('idle');
   const [topError, setTopError] = useState<string | null>(null);
+  // Bản che chỉ giữ trong bộ nhớ (byte JPEG), không vào nháp; thoát form là vẽ lại.
+  const [covers, setCovers] = useState<Covers>({});
   const t = copy[type];
 
   const { control, getValues, setValue, setError, clearErrors, reset, formState } = useForm<Draft>({
@@ -74,9 +86,11 @@ export function ItemForm({ type }: { type: ItemType }) {
   });
   const values = useWatch({ control }) as Draft;
 
-  // Lưu nháp mỗi khi đổi một ô.
+  // Lưu nháp mỗi khi đổi một ô. Họ tên, số trên giấy tờ không lưu xuống máy; tick che ảnh đi theo bản che.
   useEffect(() => {
-    useDraftStore.getState().save(type, values);
+    useDraftStore
+      .getState()
+      .save(type, { ...values, idName: '', idSuffix: '', coverConfirmed: false });
   }, [type, values]);
 
   // Màn chọn vị trí ghi thẳng vào nháp; kéo về form khi quay lại.
@@ -92,13 +106,15 @@ export function ItemForm({ type }: { type: ItemType }) {
   const busy = phase !== 'idle';
   const errorFields = (Object.keys(formState.errors) as Field[]).filter((f) => fieldName[f]);
   const photosLocked = type === 'lost' && values.sensitive;
+  const showCovers = type === 'found' && values.sensitive && values.publicImages;
 
   /** `force`: người dùng đã xác nhận "Vẫn đăng" sau khi server nghi trùng (FR-MATCH-04). */
   const submit = async (force = false) => {
     setTopError(null);
     clearErrors();
     const form: ItemFormValues = { ...getValues(), type };
-    const parsed = itemFormSchema().safeParse(form);
+    const covered = form.photos.filter((p) => covers[p.uri]).length;
+    const parsed = itemFormSchema(new Date(), covered).safeParse(form);
     if (!parsed.success) {
       for (const issue of parsed.error.issues) {
         setError(issue.path[0] as Field, { message: issue.message });
@@ -117,8 +133,9 @@ export function ItemForm({ type }: { type: ItemType }) {
     }
 
     setPhase('sending');
+    const coverParts = showCovers ? form.photos.map((p) => covers[p.uri]) : [];
     create.mutate(
-      { data: toCreatePayload(form), images, force },
+      { data: toCreatePayload(form), images, force, covers: coverParts },
       {
         onSuccess: (item) => {
           useDraftStore.getState().clear(type);
@@ -183,6 +200,11 @@ export function ItemForm({ type }: { type: ItemType }) {
             : 'Ảnh cũ của món đồ (nếu có) giúp đối chiếu chính xác hơn.'
       }
     >
+      {type === 'found' && isWalletOrBag(values.category) ? (
+        <Text className="text-caption text-warn-900 dark:text-warn-100">
+          Không chụp giấy tờ bên trong ví, balo: ảnh của tin này ai cũng xem được.
+        </Text>
+      ) : null}
       <Controller
         control={control}
         name="photos"
@@ -221,16 +243,79 @@ export function ItemForm({ type }: { type: ItemType }) {
                     field.onChange(c.code);
                     setValue('sensitive', c.sensitive);
                     if (type === 'lost' && c.sensitive) setValue('photos', []);
+                    if (!c.sensitive) setValue('publicImages', false);
+                    // 13.4: điền sẵn câu hỏi kín cho giấy tờ nếu người nhặt chưa gõ gì
+                    if (type === 'found' && c.sensitive && !getValues('question').trim()) {
+                      setValue('question', ID_QUESTION);
+                      if (!getValues('answer').trim()) setValue('answer', ID_ANSWER);
+                    }
                   }}
                 />
               )}
             />
             {type === 'found' && values.sensitive ? (
-              <Text className="text-caption text-stone-500 dark:text-stone-400">
-                Ảnh giấy tờ, thẻ chỉ bạn xem được; người khác chỉ thấy mô tả.
-              </Text>
+              <CoverSection
+                photos={values.photos}
+                covers={covers}
+                onCoversChange={(c) => {
+                  setCovers(c);
+                  clearErrors('photos');
+                }}
+                publicImages={values.publicImages}
+                onPublicImagesChange={(on) => {
+                  setValue('publicImages', on);
+                  setValue('coverConfirmed', false);
+                }}
+                confirmed={values.coverConfirmed}
+                onConfirmedChange={(on) => {
+                  setValue('coverConfirmed', on);
+                  clearErrors('coverConfirmed');
+                }}
+                confirmError={formState.errors.coverConfirmed?.message}
+              />
             ) : null}
           </Section>
+
+          {values.sensitive ? (
+            <Section
+              title="Thông tin trên thẻ (không bắt buộc)"
+              hint="Không ai xem được, chỉ dùng để tìm đúng chủ. Người khác chỉ thấy chữ cái đầu của họ tên."
+            >
+              <Controller
+                control={control}
+                name="idName"
+                render={({ field, fieldState }) => (
+                  <TextField
+                    label={values.category === 'bank_card' ? 'Tên in trên thẻ' : 'Họ tên trên thẻ'}
+                    placeholder="Ví dụ: Nguyễn Văn An"
+                    autoCapitalize="words"
+                    value={field.value}
+                    onChangeText={field.onChange}
+                    onBlur={field.onBlur}
+                    error={fieldState.error?.message}
+                    maxLength={100}
+                  />
+                )}
+              />
+              <Controller
+                control={control}
+                name="idSuffix"
+                render={({ field, fieldState }) => (
+                  <TextField
+                    label={suffixLabel(values.category)}
+                    hint="Chỉ nhập 4 ký tự cuối, không nhập cả số."
+                    placeholder="Ví dụ: 1234"
+                    autoCapitalize="characters"
+                    value={field.value}
+                    onChangeText={field.onChange}
+                    onBlur={field.onBlur}
+                    error={fieldState.error?.message}
+                    maxLength={40}
+                  />
+                )}
+              />
+            </Section>
+          ) : null}
 
           <Controller
             control={control}
