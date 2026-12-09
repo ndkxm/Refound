@@ -127,6 +127,7 @@ public class ItemService {
             }
             if (identity != null) {
                 saveIdentity(id, identity);
+                events.publishEvent(new IdentityChanged(id)); // đối chiếu theo nhận diện sau commit (13.4)
             }
             events.publishEvent(new ItemContentChanged(id)); // job embedding chạy sau commit (I1)
         });
@@ -207,8 +208,12 @@ public class ItemService {
                     && (secret == null || !merged.question().equals(secret.question()) || !merged.answer().equals(secret.answer()))) {
                 items.upsertSecret(id, merged.question(), merged.answer());
             }
-            if (identity != null && (item.hasIdentity() || !identity.isEmpty())) {
+            boolean identitySaved = identity != null && (item.hasIdentity() || !identity.isEmpty());
+            if (identitySaved) {
                 saveIdentity(id, identity);
+            }
+            if (identitySaved || (hasIdentity && !next.category().equals(item.category()))) {
+                events.publishEvent(new IdentityChanged(id)); // 13.4: chạy lại để thêm hoặc bỏ ứng viên
             }
         });
         return ownerView(id);

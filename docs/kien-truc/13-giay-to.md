@@ -100,7 +100,7 @@ Chạy sau commit khi tin nhạy cảm được tạo, hoặc khi `PATCH` đổi
 | Trùng                 | Làm gì                                                                                                                                                                                           |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Họ tên **và** 4 ký tự | Upsert `match_candidates` `source='identity'`, `score = 1`, lý do "Trùng họ tên và 4 số cuối trên thẻ"; báo **ngay** cả hai tác giả (`match_found`, `match_found_finder`) nếu `notified_at` null |
-| Chỉ 4 ký tự           | Upsert `source='identity'`, điểm tính bằng `MatchScorer` như thường nhưng lưu **bất kể ngưỡng**, lý do "Trùng 4 số cuối, khác họ tên"; không push                                                |
+| Chỉ 4 ký tự           | Upsert `source='identity'`, điểm tính bằng `MatchScorer` như thường nhưng lưu **bất kể ngưỡng**, lý do "Trùng 4 số cuối trên thẻ" (một bên có thể không nhập họ tên); không push                 |
 | Chỉ họ tên            | Bỏ qua (họ tên trùng nhau quá phổ biến)                                                                                                                                                          |
 
 Họ tên trên thẻ có thể khác cách người mất gõ (thiếu tên đệm), nên 4 ký tự cuối là chốt chính; hàng "chỉ 4 ký tự" để không bỏ sót. Đối chiếu nền 4.4 vẫn chạy song song cho tin nhạy cảm như cũ; upsert theo Unique(`lost_item_id`,`found_item_id`) nên cặp đã có `source='identity'` giữ nguyên `source` và điểm cao hơn.
