@@ -30,6 +30,7 @@ Trên Render không dùng file này, đặt biến ở mục Environment bên d�
   - `DATABASE_URL` (chuỗi JDBC session pooler tới Supabase Postgres), `DATABASE_USERNAME`, `DATABASE_PASSWORD`
   - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET=item-images`
   - `JWT_SECRET` (chuỗi ngẫu nhiên ≥ 32 byte), `JWT_EXPIRATION_MS=604800000` (7 ngày)
+  - `IDENTITY_HMAC_KEY` (chuỗi ngẫu nhiên ≥ 32 byte, khác `JWT_SECRET`): băm họ tên, số trên giấy tờ (D15, 13.4). Thiếu thì server không khởi động. **Đặt một lần trên Render rồi không đổi**: đổi khóa thì tin giấy tờ cũ không đối chiếu được nữa. Máy local đặt giá trị bất kỳ đủ dài trong `server/.env`.
   - `FIREBASE_PROJECT_ID` (không bí mật; dùng để kiểm tra `iss`, `aud` của Firebase ID token)
   - `GEMINI_API_KEY`, `GEMINI_EMBEDDING_MODEL=gemini-embedding-2`
   - `GROQ_API_KEY`, `GROQ_VISION_MODEL=qwen/qwen3.8-27b`

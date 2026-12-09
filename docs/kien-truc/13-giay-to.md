@@ -49,7 +49,7 @@ Thư viện mới `@shopify/react-native-skia` (Expo SDK 58 hỗ trợ, bản kh
 - `ItemAccess` trả **bản nào** được xem thay vì đúng/sai: `ORIGINAL` (tin thường; tác giả, admin; claimant được chấp nhận qua `ClaimDto`), `COVER` (tin nhạy cảm có `public_images = true`, người khác), `NONE` (tin nhạy cảm còn lại, như X5). `ItemViews` ký URL theo bản đó.
 - Tác giả tắt được bất cứ lúc nào bằng `PATCH /items/{id}` `{publicImages: false}`; không bật lại được bằng `PATCH` (không có bản che mới). Ảnh lộ thông tin thì người khác báo cáo (FR-ITEM-06), admin gỡ tin như mọi tin vi phạm.
 - Đổi danh mục sang không nhạy cảm: ảnh gốc vốn hiện, bản che không dùng nữa. Đổi sang nhạy cảm: đặt `public_images = false`.
-- Xóa tin, xóa tài khoản: xóa cả bản che khỏi Storage cùng ảnh gốc.
+- Bản che theo đúng vòng đời ảnh gốc: xóa tin (mềm) hay xóa tài khoản hiện không xóa ảnh gốc khỏi Storage, nên bản che cũng vậy.
 
 ## 13.3 Gợi ý che bớt (công khai)
 
@@ -113,12 +113,12 @@ Không thêm luồng mới. Khi người nhặt chọn danh mục nhạy cảm, 
 
 ## 13.5 API
 
-| Thay đổi                                          | Chi tiết                                                                                                                                                                                              |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /items` (`data`)                            | Thêm `publicImages?` (bool, chỉ `found` nhạy cảm, khác → 400), `identity?: {fullName?, suffix?}` (chỉ danh mục nhạy cảm, khác → 400; `suffix` < 4 ký tự → 400)                                        |
-| `POST /items` (phần ảnh)                          | Khi `publicImages = true`: thêm phần `coverFull`, `coverThumb` lặp lại đúng bằng số cặp `full`/`thumb` (cặp thứ i là bản che của ảnh i), kiểm như ảnh thường (JPEG ≤ 1 MB); thiếu hoặc thừa → 400     |
-| `PATCH /items/{id}`                               | Thêm `publicImages?` (chỉ nhận `false`), `identity?`. `identity` gửi lên thay toàn bộ giá trị cũ; `identity: null` xóa. Đổi sang danh mục không nhạy cảm thì xóa dòng `item_identifiers` và `id_hint` |
-| `ItemSummaryDto`, `ItemPublicDto`, `ItemOwnerDto` | Thêm `idHint` (null nếu không có), `publicImages`. `ItemOwnerDto` thêm `hasIdentity` (bool) để form sửa biết đã nhập chưa                                                                             |
+| Thay đổi                                          | Chi tiết                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /items` (`data`)                            | Thêm `publicImages?` (bool, chỉ `found` nhạy cảm, khác → 400), `identity?: {fullName?, suffix?}` (chỉ danh mục nhạy cảm, khác → 400; `suffix` < 4 ký tự → 400)                                                                                                                    |
+| `POST /items` (phần ảnh)                          | Khi `publicImages = true`: thêm phần `coverFull`, `coverThumb` lặp lại đúng bằng số cặp `full`/`thumb` (cặp thứ i là bản che của ảnh i), kiểm như ảnh thường (JPEG ≤ 1 MB); thiếu hoặc thừa → 400                                                                                 |
+| `PATCH /items/{id}`                               | Thêm `publicImages?` (chỉ nhận `false`), `identity?`. `identity` gửi lên thay toàn bộ giá trị cũ; gửi cả hai ô trống (`{fullName: null, suffix: null}`) là xóa, không gửi `identity` là giữ nguyên. Đổi sang danh mục không nhạy cảm thì xóa dòng `item_identifiers` và `id_hint` |
+| `ItemSummaryDto`, `ItemPublicDto`, `ItemOwnerDto` | Thêm `idHint` (null nếu không có), `publicImages`. `ItemOwnerDto` thêm `hasIdentity` (bool) để form sửa biết đã nhập chưa                                                                                                                                                         |
 
 **Không** endpoint nào trả họ tên, số hay HMAC, kể cả cho tác giả và admin.
 

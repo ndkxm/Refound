@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.refound.common.ApiException;
 import com.refound.common.Viewer;
 import com.refound.item.domain.ItemAccess.Facts;
+import com.refound.item.domain.ItemAccess.ImageVariant;
 import com.refound.item.domain.ItemAccess.View;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -81,12 +82,19 @@ class ItemAccessRulesTest {
                 .satisfies(e -> status(e, 404, "NOT_FOUND"));
     }
 
-    /** X5, BR-08: tin nhạy cảm không có ảnh ở bản công khai. */
+    /** X5, BR-08: tin nhạy cảm không có ảnh ở bản công khai, trừ bản đã vẽ che khi người nhặt chọn hiện (13.2). */
     @ParameterizedTest
     @EnumSource(View.class)
-    void imagesVisibility(View view) {
-        assertThat(ItemAccess.imagesVisible(view, false)).isEqualTo(view != View.NONE);
-        assertThat(ItemAccess.imagesVisible(view, true)).isEqualTo(view == View.FULL);
+    void imageVariant(View view) {
+        ImageVariant shown = view == View.NONE ? ImageVariant.NONE : ImageVariant.ORIGINAL;
+        assertThat(ItemAccess.images(view, false, false)).isEqualTo(shown);
+        assertThat(ItemAccess.images(view, true, false))
+                .isEqualTo(view == View.FULL ? ImageVariant.ORIGINAL : ImageVariant.NONE);
+        assertThat(ItemAccess.images(view, true, true)).isEqualTo(switch (view) {
+            case FULL -> ImageVariant.ORIGINAL; // tác giả, admin vẫn thấy ảnh gốc
+            case PUBLIC -> ImageVariant.COVER; // người khác chỉ thấy bản che, không bao giờ ảnh gốc
+            case NONE -> ImageVariant.NONE;
+        });
     }
 
     static void status(Throwable e, int status, String code) {

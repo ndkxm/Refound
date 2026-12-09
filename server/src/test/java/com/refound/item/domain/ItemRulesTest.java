@@ -102,6 +102,46 @@ class ItemRulesTest {
         assertThat(ItemRules.clean("a\u0000b")).isEqualTo("ab");
     }
 
+    // --- D15: hiện bản che, nhận diện kín (13-giay-to.md 13.2, 13.4) ---
+
+    static List<String> sensitive(ItemType type, boolean sensitive, boolean publicImages, int images, int covers,
+            ItemRules.Identity identity) {
+        return fields(ItemRules.validateSensitive(type, sensitive, publicImages, images, covers, identity));
+    }
+
+    @Test
+    void publicImagesOnlyForFoundSensitiveWithOneCoverPerImage() {
+        assertThat(sensitive(ItemType.FOUND, true, true, 2, 2, null)).isEmpty();
+        assertThat(sensitive(ItemType.FOUND, true, false, 2, 0, null)).isEmpty();
+        assertThat(sensitive(ItemType.FOUND, false, true, 2, 2, null)).containsExactly("publicImages");
+        assertThat(sensitive(ItemType.LOST, true, true, 0, 0, null)).containsExactly("publicImages");
+        assertThat(sensitive(ItemType.FOUND, true, true, 2, 1, null)).containsExactly("coverFull");
+        assertThat(sensitive(ItemType.FOUND, true, false, 2, 2, null)).containsExactly("coverFull");
+    }
+
+    @Test
+    void identityOnlyForSensitiveCategories() {
+        ItemRules.Identity id = new ItemRules.Identity("Nguyễn Đức Kiên", "B21DCCN123");
+        assertThat(sensitive(ItemType.FOUND, true, false, 1, 0, id)).isEmpty();
+        assertThat(sensitive(ItemType.LOST, true, false, 0, 0, id)).isEmpty();
+        assertThat(sensitive(ItemType.FOUND, false, false, 1, 0, id)).containsExactly("identity");
+        // gửi cả hai trống là xóa: hợp lệ với mọi danh mục
+        assertThat(sensitive(ItemType.FOUND, false, false, 1, 0, new ItemRules.Identity(null, null))).isEmpty();
+    }
+
+    @Test
+    void identityValues() {
+        assertThat(sensitive(ItemType.LOST, true, false, 0, 0, new ItemRules.Identity(null, "123")))
+                .containsExactly("identity.suffix");
+        assertThat(sensitive(ItemType.LOST, true, false, 0, 0, new ItemRules.Identity(null, "1".repeat(41))))
+                .containsExactly("identity.suffix");
+        assertThat(sensitive(ItemType.LOST, true, false, 0, 0, new ItemRules.Identity("12345", null)))
+                .containsExactly("identity.fullName");
+        assertThat(sensitive(ItemType.LOST, true, false, 0, 0, new ItemRules.Identity("A".repeat(101), null)))
+                .containsExactly("identity.fullName");
+        assertThat(sensitive(ItemType.LOST, true, false, 0, 0, new ItemRules.Identity("Lan", null))).isEmpty();
+    }
+
     private static List<String> fields(List<FieldError> errors) {
         return errors.stream().map(FieldError::field).toList();
     }

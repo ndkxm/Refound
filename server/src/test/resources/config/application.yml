@@ -16,5 +16,7 @@ refound:
     groq:
       url: http://127.0.0.1:9
       key: ""
+  identity:
+    hmac-key: test-identity-key-test-identity-key-0123
   embedding:
     enabled: false # test gọi EmbeddingJob.runOnce() trực tiếp, không để luồng nền chạy chen

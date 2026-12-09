@@ -3,6 +3,7 @@ package com.refound.item.presentation;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -277,6 +278,147 @@ class CreateItemIT {
                 .andExpect(jsonPath("$.length()").value(14))
                 .andExpect(jsonPath("$[?(@.code == 'student_card')].sensitive").value(true))
                 .andExpect(jsonPath("$[?(@.code == 'wallet')].nameVi").value("Ví"));
+    }
+
+    // --- D15: tin giấy tờ (13-giay-to.md 13.2–13.5). Quyền xem bản che của người khác: test truy cập chéo riêng. ---
+
+    static final byte[] COVER = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 9, 9, 9};
+
+    @Test
+    void cardWithCoverStoresBothVersionsAndOnlyHmacOfIdentity() throws Exception {
+        Map<String, Object> card = found();
+        card.put("category", "student_card");
+        card.put("publicImages", true);
+        card.put("identity", Map.of("fullName", "Nguyễn Đức Kiên", "suffix", "B21DCCN123"));
+        MockMultipartHttpServletRequestBuilder req = request(users.a(), card);
+        req.file(new MockMultipartFile("full", "f.jpg", "image/jpeg", JPEG));
+        req.file(new MockMultipartFile("thumb", "t.jpg", "image/jpeg", JPEG));
+        req.file(new MockMultipartFile("coverFull", "c.jpg", "image/jpeg", COVER));
+        req.file(new MockMultipartFile("coverThumb", "ct.jpg", "image/jpeg", COVER));
+        String body = mvc.perform(req)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.idHint").value("N*** Đ*** K***"))
+                .andExpect(jsonPath("$.publicImages").value(true))
+                .andExpect(jsonPath("$.hasIdentity").value(true))
+                .andExpect(jsonPath("$.identity").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(body).doesNotContain("Kiên", "Nguyễn", "B21DCCN123", "N123"); // BR-16: không trả lại chữ gốc
+
+        UUID id = UUID.fromString(json.readTree(body).get("id").asText());
+        // tác giả xem ảnh gốc; bản che nằm riêng
+        assertThat(json.readTree(body).at("/images/0/thumbUrl").asText()).endsWith(id + "/0_thumb.jpg");
+        assertThat(storage.file("items/" + id + "/0.jpg")).isEqualTo(JPEG);
+        assertThat(storage.file("items/" + id + "/0_cover.jpg")).isEqualTo(COVER);
+        assertThat(storage.file("items/" + id + "/0_cover_thumb.jpg")).isEqualTo(COVER);
+        assertThat(jdbc.queryForMap("select cover_full_path, cover_thumb_path from refound.item_images where item_id = ?", id))
+                .containsEntry("cover_full_path", "items/" + id + "/0_cover.jpg")
+                .containsEntry("cover_thumb_path", "items/" + id + "/0_cover_thumb.jpg");
+
+        Map<String, Object> ids = jdbc.queryForMap(
+                "select name_hmac, suffix_hmac from refound.item_identifiers where item_id = ?", id);
+        assertThat((byte[]) ids.get("name_hmac")).hasSize(32)
+                .isNotEqualTo("NGUYEN DUC KIEN".getBytes(StandardCharsets.UTF_8));
+        assertThat((byte[]) ids.get("suffix_hmac")).hasSize(32);
+    }
+
+    /** Cùng họ tên, 4 ký tự cuối gõ khác cách phải ra cùng HMAC thì G02 mới khớp được. */
+    @Test
+    void sameIdentityTypedDifferentlyGivesSameHmac() throws Exception {
+        Map<String, Object> mine = lost();
+        mine.put("category", "student_card");
+        mine.put("identity", Map.of("fullName", "  nguyễn   đức KIÊN ", "suffix", "b21-dccn-123"));
+        String body = create(users.b(), mine, 0).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.idHint").value("N*** Đ*** K***"))
+                .andReturn().getResponse().getContentAsString();
+        UUID lostId = UUID.fromString(json.readTree(body).get("id").asText());
+
+        Map<String, Object> card = found();
+        card.put("category", "student_card");
+        card.put("identity", Map.of("fullName", "Nguyễn Đức Kiên", "suffix", "B21DCCN123"));
+        body = create(users.a(), card, 1).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.publicImages").value(false))
+                .andReturn().getResponse().getContentAsString();
+        UUID foundId = UUID.fromString(json.readTree(body).get("id").asText());
+
+        Integer same = jdbc.queryForObject("""
+                select count(*) from refound.item_identifiers l join refound.item_identifiers f
+                  on f.name_hmac = l.name_hmac and f.suffix_hmac = l.suffix_hmac
+                where l.item_id = ? and f.item_id = ?
+                """, Integer.class, lostId, foundId);
+        assertThat(same).isEqualTo(1);
+    }
+
+    /** PATCH (13.5): bản che chỉ tắt được; đổi khỏi danh mục giấy tờ thì bỏ nhận diện; gửi hai ô trống là xóa. */
+    @Test
+    void editPublicImagesAndIdentity() throws Exception {
+        TestUser a = users.a();
+        Map<String, Object> card = found();
+        card.put("category", "id_card");
+        card.put("publicImages", true);
+        card.put("identity", Map.of("fullName", "Trần Thị Ánh", "suffix", "0790 1234 5678"));
+        MockMultipartHttpServletRequestBuilder req = request(a, card);
+        req.file(new MockMultipartFile("full", "f.jpg", "image/jpeg", JPEG));
+        req.file(new MockMultipartFile("thumb", "t.jpg", "image/jpeg", JPEG));
+        req.file(new MockMultipartFile("coverFull", "c.jpg", "image/jpeg", COVER));
+        req.file(new MockMultipartFile("coverThumb", "ct.jpg", "image/jpeg", COVER));
+        String body = mvc.perform(req).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String url = "/api/v1/items/" + json.readTree(body).get("id").asText();
+        UUID id = UUID.fromString(json.readTree(body).get("id").asText());
+
+        mvc.perform(patch(url).header("Authorization", a.bearer()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"publicImages\": false}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.publicImages").value(false));
+        mvc.perform(patch(url).header("Authorization", a.bearer()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"publicImages\": true}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors[0].field").value("publicImages"));
+
+        mvc.perform(patch(url).header("Authorization", a.bearer()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"identity\": {\"fullName\": \"Lê\"}}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.idHint").value("L***")).andExpect(jsonPath("$.hasIdentity").value(true));
+        assertThat(jdbc.queryForObject("select suffix_hmac is null from refound.item_identifiers where item_id = ?",
+                Boolean.class, id)).isTrue(); // gửi identity là thay toàn bộ
+
+        mvc.perform(patch(url).header("Authorization", a.bearer()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"identity\": {\"fullName\": \" \", \"suffix\": null}}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.idHint").doesNotExist()).andExpect(jsonPath("$.hasIdentity").value(false));
+
+        mvc.perform(patch(url).header("Authorization", a.bearer()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"identity\": {\"suffix\": \"5678\"}}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.hasIdentity").value(true));
+        mvc.perform(patch(url).header("Authorization", a.bearer()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"category\": \"wallet\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.hasIdentity").value(false));
+        assertThat(jdbc.queryForObject("select count(*) from refound.item_identifiers where item_id = ?",
+                Integer.class, id)).isZero();
+    }
+
+    @Test
+    void sensitiveRulesAre400() throws Exception {
+        Map<String, Object> wallet = found();
+        wallet.put("publicImages", true); // ví không phải giấy tờ
+        create(users.a(), wallet, 1).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("publicImages"));
+
+        Map<String, Object> card = found();
+        card.put("category", "student_card");
+        card.put("publicImages", true);
+        create(users.a(), card, 1).andExpect(status().isBadRequest()) // thiếu bản che
+                .andExpect(jsonPath("$.errors[0].field").value("coverFull"));
+
+        Map<String, Object> named = found();
+        named.put("identity", Map.of("fullName", "Lan"));
+        create(users.a(), named, 1).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("identity"));
+
+        Map<String, Object> shortSuffix = found();
+        shortSuffix.put("category", "id_card");
+        shortSuffix.put("identity", Map.of("suffix", "12"));
+        create(users.a(), shortSuffix, 1).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("identity.suffix"));
+
+        assertThat(count(users.a().id())).isZero();
     }
 
     // --- hỗ trợ ---

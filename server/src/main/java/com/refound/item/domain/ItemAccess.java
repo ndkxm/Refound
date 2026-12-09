@@ -61,9 +61,22 @@ public final class ItemAccess {
         }
     }
 
-    /** BR-08, FR-ITEM-07: bản công khai của tin nhạy cảm không có ảnh; bản đầy đủ luôn có. */
-    public static boolean imagesVisible(View view, boolean sensitive) {
-        return view == View.FULL || (view == View.PUBLIC && !sensitive);
+    /** Bản ảnh người xem được ký URL: không có, bản đã vẽ che (13.2), ảnh gốc. */
+    public enum ImageVariant {
+        NONE,
+        COVER,
+        ORIGINAL
+    }
+
+    /**
+     * BR-08, FR-ITEM-07, FR-ITEM-08: bản đầy đủ luôn có ảnh gốc; bản công khai của tin nhạy cảm chỉ có bản đã vẽ che,
+     * và chỉ khi người nhặt chọn hiện ({@code publicImages}).
+     */
+    public static ImageVariant images(View view, boolean sensitive, boolean publicImages) {
+        if (view == View.FULL || (view == View.PUBLIC && !sensitive)) {
+            return ImageVariant.ORIGINAL;
+        }
+        return view == View.PUBLIC && publicImages ? ImageVariant.COVER : ImageVariant.NONE;
     }
 
     private static ApiException notFound() {
