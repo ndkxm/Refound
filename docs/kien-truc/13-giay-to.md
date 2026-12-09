@@ -1,17 +1,17 @@
 # 13. Tin giấy tờ: hiện ảnh tùy chọn và nhận diện kín (D15)
 
-Quyết định D15 (`docs/tien-do.md`), lý do ở ADR-19. Áp dụng cho danh mục `sensitive` (thẻ sinh viên, CCCD / hộ chiếu, thẻ ngân hàng). Việc G01–G03 trong `docs/tien-do.md`.
+Quyết định D15 (`docs/tien-do.md`), lý do ở ADR-19. Áp dụng cho danh mục `sensitive` (thẻ sinh viên, CCCD / hộ chiếu, thẻ ngân hàng). Việc G01–G04 trong `docs/tien-do.md`.
 
 **Vấn đề.** Ảnh giấy tờ bị ẩn (BR-08) nên người mất khó nhận ra món của mình, và tin nhạy cảm chỉ có vector chữ nên đối chiếu nền kém. Che ảnh không giúp được nhiều: thẻ cùng loại in cùng một mẫu, thứ phân biệt được chính là tên, số và ảnh mặt, cũng là thứ phải che.
 
 **Hướng giải.** Người nhặt chọn một trong hai cách cho mỗi tin:
 
-| Cách                     | Mặc định | Người khác thấy                                 | Đối chiếu                                |
-| ------------------------ | -------- | ----------------------------------------------- | ---------------------------------------- |
-| A. Hiện ảnh (13.2)       | Không    | Ảnh người nhặt đã tự cắt + gợi ý che bớt (13.3) | Như hiện tại + nhận diện kín nếu có nhập |
-| B. Ẩn ảnh, nhận diện kín | **Có**   | Chỉ gợi ý che bớt (13.3)                        | Như hiện tại + nhận diện kín (13.4)      |
+| Cách                     | Mặc định | Người khác thấy                                     | Đối chiếu                                |
+| ------------------------ | -------- | --------------------------------------------------- | ---------------------------------------- |
+| A. Hiện ảnh (13.2)       | Không    | Bản ảnh người nhặt đã vẽ che + gợi ý che bớt (13.3) | Như hiện tại + nhận diện kín nếu có nhập |
+| B. Ẩn ảnh, nhận diện kín | **Có**   | Chỉ gợi ý che bớt (13.3)                            | Như hiện tại + nhận diện kín (13.4)      |
 
-Hai cách dùng chung phần nhận diện kín; khác nhau chỉ ở việc ảnh có được ký URL cho người khác hay không.
+Hai cách dùng chung phần nhận diện kín; khác nhau ở việc người khác có được xem bản ảnh đã che hay không. Ảnh gốc luôn kín.
 
 ## 13.1 Không đổi
 
@@ -20,16 +20,36 @@ Hai cách dùng chung phần nhận diện kín; khác nhau chỉ ở việc ả
 - Người nhặt vẫn quyết định chấp nhận claim (BR-03), câu hỏi kín vẫn bắt buộc với tin `found`. Hệ thống không tự so câu trả lời.
 - Claimant được chấp nhận vẫn thấy ảnh gốc qua `ClaimDto.images` (P1-11).
 
-## 13.2 Cách A: hiện ảnh
+## 13.2 Cách A: hiện ảnh đã vẽ che
 
-- Chỉ cho tin `found`. Cột mới `items.public_images boolean not null default false`.
-- App: khi chọn danh mục nhạy cảm, form hiện lựa chọn "Ẩn ảnh (khuyên dùng)" / "Hiện ảnh". Chọn "Hiện ảnh" thì:
-  - hiện `Banner` cảnh báo: "Cắt bỏ phần có họ tên, số thẻ, khuôn mặt, mã vạch. Ảnh này ai cũng xem được.";
-  - chọn ảnh bằng `expo-image-picker` với `allowsEditing: true` (cắt từng ảnh; trên Android chế độ cắt không đi cùng chọn nhiều ảnh, nên chọn từng ảnh một);
-  - nút Đăng chỉ bật khi người dùng tick "Tôi đã cắt bỏ họ tên, số thẻ và khuôn mặt". Tick là việc của app; server chỉ nhận `publicImages`.
-- Server: `ItemAccess.imagesVisible` trả `true` khi danh mục không nhạy cảm **hoặc** `public_images = true` (ngoài các trường hợp tác giả, admin như cũ).
-- Tác giả tắt được bất cứ lúc nào bằng `PATCH /items/{id}` `{publicImages: false}`. Ảnh lộ thông tin thì người khác báo cáo (FR-ITEM-06), admin gỡ tin như mọi tin vi phạm.
-- Đổi danh mục sang không nhạy cảm thì `public_images` không còn ý nghĩa (ảnh vốn hiện); đổi sang nhạy cảm thì đặt lại `false`.
+Chỉ cho tin `found`, chỉ chọn được **lúc đăng** (sau đó tác giả chỉ tắt được). Mỗi ảnh có hai bản: **gốc** (kín như hiện tại) và **đã che** (công khai). Bản che làm ngay trên máy, server không xử lý ảnh.
+
+### Màn vẽ che (app)
+
+Thư viện mới `@shopify/react-native-skia` (Expo SDK 58 hỗ trợ, bản khuyên dùng 2.14.0, cài bằng `npx expo install`). Đây là thư viện native: báo nhóm trước khi thêm (AGENTS.md), cả nhóm build lại development build một lần (việc G04).
+
+- Khi chọn danh mục nhạy cảm, form hiện lựa chọn "Ẩn ảnh (khuyên dùng)" / "Hiện ảnh". Chọn "Hiện ảnh" thì mỗi ảnh đã chọn mở màn vẽ che, kèm `Banner`: "Tô kín họ tên, số thẻ, khuôn mặt, mã vạch. Ảnh này ai cũng xem được."
+- Công cụ:
+
+| Công cụ           | Hành vi                                                                                                                                       |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bút (mặc định)    | Vẽ tay như Messenger: kéo ngón tay thành nét `Skia.Path`, màu đen đặc, đầu nét tròn. Độ dày 3 mức, **mỏng nhất 3% cạnh dài ảnh**, mặc định 5% |
+| Ô chữ nhật        | Kéo một góc sang góc đối diện thành ô đen đặc, để che nhanh một dòng số                                                                       |
+| Hoàn tác, xóa hết | Bỏ nét/ô cuối, bỏ mọi nét                                                                                                                     |
+
+- Nét đen **đặc**, không trong suốt, không có làm mờ: chữ bị làm mờ nhẹ vẫn có thể đọc được, nét mảnh để lại khe hở.
+- Nét lưu theo tọa độ ảnh (không theo tọa độ màn hình), để phóng to/thu nhỏ khi vẽ không làm lệch và bản xuất đúng 1024 px.
+- Xuất: vẽ ảnh gốc + các nét lên surface offscreen `Skia.Surface.MakeOffscreen(w, h)` đúng kích thước bản lớn, `makeImageSnapshot()`, rồi mã hóa. Tài liệu Skia hiện có `encodeToBase64()` nhưng chưa xác nhận được tham số JPEG + chất lượng: G04 thử trước; nếu không có thì xuất PNG rồi cho qua `prepareUpload` như ảnh thường. Bản nhỏ 512 px tạo từ bản che, **không** từ ảnh gốc.
+- Xem lại "Ảnh mọi người sẽ thấy" ở kích thước thật, rồi nút Đăng chỉ bật khi tick "Tôi đã tô kín họ tên, số thẻ và khuôn mặt". Tick là việc của app; server chỉ nhận `publicImages` và các bản che.
+- Không làm: chèn chữ, sticker, bảng màu, làm mờ.
+
+### Server
+
+- Cột mới `items.public_images boolean not null default false`; `item_images` thêm `cover_full_path`, `cover_thumb_path` (null khi không có bản che).
+- `ItemAccess` trả **bản nào** được xem thay vì đúng/sai: `ORIGINAL` (tin thường; tác giả, admin; claimant được chấp nhận qua `ClaimDto`), `COVER` (tin nhạy cảm có `public_images = true`, người khác), `NONE` (tin nhạy cảm còn lại, như X5). `ItemViews` ký URL theo bản đó.
+- Tác giả tắt được bất cứ lúc nào bằng `PATCH /items/{id}` `{publicImages: false}`; không bật lại được bằng `PATCH` (không có bản che mới). Ảnh lộ thông tin thì người khác báo cáo (FR-ITEM-06), admin gỡ tin như mọi tin vi phạm.
+- Đổi danh mục sang không nhạy cảm: ảnh gốc vốn hiện, bản che không dùng nữa. Đổi sang nhạy cảm: đặt `public_images = false`.
+- Xóa tin, xóa tài khoản: xóa cả bản che khỏi Storage cùng ảnh gốc.
 
 ## 13.3 Gợi ý che bớt (công khai)
 
@@ -93,31 +113,34 @@ Không thêm luồng mới. Khi người nhặt chọn danh mục nhạy cảm, 
 
 ## 13.5 API
 
-| Thay đổi                                          | Chi tiết                                                                                                                                                                           |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /items` (`data`)                            | Thêm `publicImages?` (bool, chỉ `found` nhạy cảm, khác → 400), `identity?: {fullName?, suffix?}` (chỉ danh mục nhạy cảm, khác → 400; `suffix` < 4 ký tự → 400)                     |
-| `PATCH /items/{id}`                               | Thêm `publicImages?`, `identity?`. `identity` gửi lên thay toàn bộ giá trị cũ; `identity: null` xóa. Đổi sang danh mục không nhạy cảm thì xóa dòng `item_identifiers` và `id_hint` |
-| `ItemSummaryDto`, `ItemPublicDto`, `ItemOwnerDto` | Thêm `idHint` (null nếu không có), `publicImages`. `ItemOwnerDto` thêm `hasIdentity` (bool) để form sửa biết đã nhập chưa                                                          |
+| Thay đổi                                          | Chi tiết                                                                                                                                                                                              |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /items` (`data`)                            | Thêm `publicImages?` (bool, chỉ `found` nhạy cảm, khác → 400), `identity?: {fullName?, suffix?}` (chỉ danh mục nhạy cảm, khác → 400; `suffix` < 4 ký tự → 400)                                        |
+| `POST /items` (phần ảnh)                          | Khi `publicImages = true`: thêm phần `coverFull`, `coverThumb` lặp lại đúng bằng số cặp `full`/`thumb` (cặp thứ i là bản che của ảnh i), kiểm như ảnh thường (JPEG ≤ 1 MB); thiếu hoặc thừa → 400     |
+| `PATCH /items/{id}`                               | Thêm `publicImages?` (chỉ nhận `false`), `identity?`. `identity` gửi lên thay toàn bộ giá trị cũ; `identity: null` xóa. Đổi sang danh mục không nhạy cảm thì xóa dòng `item_identifiers` và `id_hint` |
+| `ItemSummaryDto`, `ItemPublicDto`, `ItemOwnerDto` | Thêm `idHint` (null nếu không có), `publicImages`. `ItemOwnerDto` thêm `hasIdentity` (bool) để form sửa biết đã nhập chưa                                                                             |
 
 **Không** endpoint nào trả họ tên, số hay HMAC, kể cả cho tác giả và admin.
 
 ## 13.6 Quyền và test
 
-| Test                                   | Nội dung                                                                                                                     |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `IdentityNormalizerTest`, `IdHintTest` | Các ví dụ tính tay ở 13.3, 13.4                                                                                              |
-| `ItemAccessRulesTest` (thêm ca)        | Tin nhạy cảm `public_images = true`: người lạ thấy ảnh; `false`: không (X5 giữ nguyên)                                       |
-| `CreateItemIT` (thêm ca)               | `identity` với danh mục thường → 400; `publicImages` với tin `lost` → 400; response không có trường nào chứa họ tên / số     |
-| `IdentityMatchIT` (mới)                | Trùng cả hai ở cách nhau 5 km, 10 ngày → báo cả hai; chỉ trùng số → lưu, không push; hai người chặn nhau → không có ứng viên |
-| `EmbeddingJobIT` (giữ)                 | Tin nhạy cảm `public_images = true` vẫn không gửi ảnh cho AI                                                                 |
-| App `item-form-schema.test.ts`         | `identity` chỉ khi nhạy cảm; `suffix` ≥ 4 ký tự; "Hiện ảnh" bắt buộc tick xác nhận                                           |
+| Test                                   | Nội dung                                                                                                                                                                                                     |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `IdentityNormalizerTest`, `IdHintTest` | Các ví dụ tính tay ở 13.3, 13.4                                                                                                                                                                              |
+| `ItemAccessRulesTest` (thêm ca)        | Tin nhạy cảm `public_images = true`: người lạ được `COVER`, tác giả `ORIGINAL`; `false`: người lạ `NONE` (X5 giữ nguyên)                                                                                     |
+| `CreateItemIT` (thêm ca)               | `identity` với danh mục thường → 400; `publicImages` với tin `lost` → 400; số bản che khác số ảnh → 400; người lạ nhận URL bản che, không bao giờ URL ảnh gốc; response không có trường nào chứa họ tên / số |
+| `IdentityMatchIT` (mới)                | Trùng cả hai ở cách nhau 5 km, 10 ngày → báo cả hai; chỉ trùng số → lưu, không push; hai người chặn nhau → không có ứng viên                                                                                 |
+| `EmbeddingJobIT` (giữ)                 | Tin nhạy cảm `public_images = true` vẫn không gửi ảnh cho AI                                                                                                                                                 |
+| App `item-form-schema.test.ts`         | `identity` chỉ khi nhạy cảm; `suffix` ≥ 4 ký tự; "Hiện ảnh" bắt buộc tick xác nhận và mỗi ảnh có bản che                                                                                                     |
+| App `cover-strokes.test.ts` (mới)      | Hàm thuần đổi tọa độ màn hình sang tọa độ ảnh và độ dày nét theo cạnh dài (không nhỏ hơn 3%); ví dụ tính tay                                                                                                 |
 
 Lạm dụng đã xét: người mạo nhận phải biết cả họ tên lẫn 4 số; đoán đúng thì chính họ đã biết chủ thẻ là ai, và vẫn phải qua câu hỏi kín, giới hạn thử (BR-05). Đăng hàng loạt tin mất để dò bị chặn bởi BR-09.
 
 ## 13.7 Ngoài phạm vi
 
 - Tự làm mờ bằng AI (gửi ảnh ra ngoài trái BR-08; chạy trên máy cần thư viện native và che sót là lộ).
-- Công cụ vẽ ô che trên ảnh (cần thư viện mới); chỉ cho cắt ảnh.
+- Server tô ô che theo tọa độ app gửi lên: vẽ lại nét bằng Java dễ lệch độ dày, khử răng cưa so với lúc người dùng thấy, để lại khe hở.
+- Chèn chữ, sticker, bảng màu, làm mờ trong màn vẽ che.
 - Người mất tự tra "thẻ của tôi" bằng họ tên + số mà không đăng tin (mở đường dò thông tin).
 
 ## 13.8 Việc kèm theo

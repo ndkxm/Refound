@@ -19,7 +19,7 @@ Cột "Thành phần" ghi lớp server (`module.lớp`) và feature app. "Thiế
 | FR-ITEM-05  | P0  | `ItemStateMachine`, `ItemAccess`                                                     | 5.1 I2, I7, I13           | X1, X2                                 | ✅                     |
 | FR-ITEM-06  | P1  | `moderation`, `reports`                                                              | 5.1 I10–I12               | IT                                     | ◐ (V4)                 |
 | FR-ITEM-07  | P1  | `ItemDto` ký URL theo quyền                                                          | 3.2, ADR-06               | X5                                     | ◐ (V13)                |
-| FR-ITEM-08  | P1  | `items.public_images`, `ItemAccess.imagesVisible`; app form đăng tin                 | 13.2, ADR-19              | `ItemAccessRulesTest`                  | ⬜ (G01, G03)          |
+| FR-ITEM-08  | P1  | `items.public_images`, `item_images.cover_*`, `ItemAccess`; app màn vẽ che (Skia)    | 13.2, ADR-19              | `ItemAccessRulesTest`                  | ⬜ (G01, G03, G04)     |
 | FR-ITEM-09  | P1  | `item_identifiers`, `IdentityNormalizer`, `IdHint`; app form đăng tin                | 13.3, 13.4, ADR-19        | `IdentityNormalizerTest`, `IdHintTest` | ⬜ (G01, G03)          |
 | FR-MATCH-01 | P0  | `matching.SearchService`, `embedding_cache`                                          | 4.3                       | IT, eval                               | ✅                     |
 | FR-MATCH-02 | P0  | `matching.domain.MatchScorer`, `MatchReasons`                                        | 4.2                       | `MatchScorerTest`                      | ✅                     |
