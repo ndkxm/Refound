@@ -92,23 +92,35 @@ public final class ItemRules {
 
     static final int MAX_NAME = 100;
     static final int MAX_SUFFIX_INPUT = 40;
+    static final int MAX_COVER_MARKS = 200;
+
+    /** Mỗi ảnh hiện ra phải có ít nhất một nét che. */
+    private static boolean validCover(List<CoverMark> marks) {
+        return marks != null && !marks.isEmpty() && marks.size() <= MAX_COVER_MARKS
+                && marks.stream().allMatch(m -> m != null && m.valid());
+    }
 
     /**
      * Luật D15 cho tin giấy tờ (13.2, 13.4), tách khỏi {@link #validate} vì chỉ tạo tin mới gửi bản che.
      *
      * @param publicImages người nhặt chọn hiện bản đã vẽ che
-     * @param coverCount số bản che gửi kèm (cặp lớn/nhỏ)
+     * @param covers nét che của từng ảnh, phần tử thứ i ứng với ảnh i; rỗng là không gửi, {@code null} khi sửa tin
+     *     (bản che đã có từ lúc tạo, không kiểm lại)
      * @param identity null là không gửi
      */
     public static List<FieldError> validateSensitive(ItemType type, boolean sensitive, boolean publicImages,
-            int imageCount, int coverCount, Identity identity) {
+            int imageCount, List<List<CoverMark>> covers, Identity identity) {
         List<FieldError> errors = new ArrayList<>();
         if (publicImages && (type != ItemType.FOUND || !sensitive)) {
             errors.add(new FieldError("publicImages", "Chỉ tin nhặt được giấy tờ, thẻ mới chọn hiện ảnh"));
-        } else if (publicImages && coverCount != imageCount) {
-            errors.add(new FieldError("coverFull", "Mỗi ảnh cần đủ một bản đã che"));
-        } else if (!publicImages && coverCount > 0) {
-            errors.add(new FieldError("coverFull", "Chỉ gửi bản đã che khi chọn hiện ảnh"));
+        } else if (covers == null) {
+            // sửa tin: không gửi lại nét che
+        } else if (publicImages && covers.size() != imageCount) {
+            errors.add(new FieldError("covers", "Mỗi ảnh cần được vẽ che"));
+        } else if (!publicImages && !covers.isEmpty()) {
+            errors.add(new FieldError("covers", "Chỉ gửi nét che khi chọn hiện ảnh"));
+        } else if (!covers.stream().allMatch(ItemRules::validCover)) {
+            errors.add(new FieldError("covers", "Nét che không hợp lệ"));
         }
         if (identity == null || identity.isEmpty()) {
             return errors;

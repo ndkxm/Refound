@@ -13,7 +13,12 @@ import com.refound.support.FakeStorage;
 import com.refound.support.IntegrationTest;
 import com.refound.support.TestUsers;
 import com.refound.support.TestUsers.TestUser;
+import java.awt.Color;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -21,8 +26,10 @@ import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -282,19 +289,40 @@ class CreateItemIT {
 
     // --- D15: tin giấy tờ (13-giay-to.md 13.2–13.5). Quyền xem bản che của người khác: test truy cập chéo riêng. ---
 
-    static final byte[] COVER = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 9, 9, 9};
+    /** Ảnh trắng thật 64×48 để server giải mã và vẽ che được. */
+    static final byte[] PHOTO = whitePhoto();
+    /** Che nửa trái ảnh thứ nhất. */
+    static final List<List<Map<String, Object>>> LEFT_HALF =
+            List.of(List.of(Map.of("kind", "rect", "x", 0, "y", 0, "width", 0.5, "height", 1)));
+
+    static byte[] whitePhoto() {
+        BufferedImage img = new BufferedImage(64, 48, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = img.createGraphics();
+        g.setColor(Color.WHITE);
+        g.fillRect(0, 0, 64, 48);
+        g.dispose();
+        try {
+            return ImageHashTest.jpeg(img, 0.9f);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    static int gray(byte[] jpeg, int x, int y) throws IOException {
+        int rgb = ImageIO.read(new ByteArrayInputStream(jpeg)).getRGB(x, y);
+        return ((rgb >> 16 & 0xFF) + (rgb >> 8 & 0xFF) + (rgb & 0xFF)) / 3;
+    }
 
     @Test
     void cardWithCoverStoresBothVersionsAndOnlyHmacOfIdentity() throws Exception {
         Map<String, Object> card = found();
         card.put("category", "student_card");
         card.put("publicImages", true);
+        card.put("covers", LEFT_HALF);
         card.put("identity", Map.of("fullName", "Nguyễn Đức Kiên", "suffix", "B21DCCN123"));
         MockMultipartHttpServletRequestBuilder req = request(users.a(), card);
-        req.file(new MockMultipartFile("full", "f.jpg", "image/jpeg", JPEG));
-        req.file(new MockMultipartFile("thumb", "t.jpg", "image/jpeg", JPEG));
-        req.file(new MockMultipartFile("coverFull", "c.jpg", "image/jpeg", COVER));
-        req.file(new MockMultipartFile("coverThumb", "ct.jpg", "image/jpeg", COVER));
+        req.file(new MockMultipartFile("full", "f.jpg", "image/jpeg", PHOTO));
+        req.file(new MockMultipartFile("thumb", "t.jpg", "image/jpeg", PHOTO));
         String body = mvc.perform(req)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.idHint").value("N*** Đ*** K***"))
@@ -307,9 +335,13 @@ class CreateItemIT {
         UUID id = UUID.fromString(json.readTree(body).get("id").asText());
         // tác giả xem ảnh gốc; bản che nằm riêng
         assertThat(json.readTree(body).at("/images/0/thumbUrl").asText()).endsWith(id + "/0_thumb.jpg");
-        assertThat(storage.file("items/" + id + "/0.jpg")).isEqualTo(JPEG);
-        assertThat(storage.file("items/" + id + "/0_cover.jpg")).isEqualTo(COVER);
-        assertThat(storage.file("items/" + id + "/0_cover_thumb.jpg")).isEqualTo(COVER);
+        assertThat(storage.file("items/" + id + "/0.jpg")).isEqualTo(PHOTO);
+        // server tự vẽ bản che từ ảnh gốc: nửa trái đen, nửa phải giữ nguyên
+        for (String cover : List.of("/0_cover.jpg", "/0_cover_thumb.jpg")) {
+            byte[] painted = storage.file("items/" + id + cover);
+            assertThat(gray(painted, 8, 24)).isLessThan(40);
+            assertThat(gray(painted, 56, 24)).isGreaterThan(215);
+        }
         assertThat(jdbc.queryForMap("select cover_full_path, cover_thumb_path from refound.item_images where item_id = ?", id))
                 .containsEntry("cover_full_path", "items/" + id + "/0_cover.jpg")
                 .containsEntry("cover_thumb_path", "items/" + id + "/0_cover_thumb.jpg");
@@ -355,12 +387,11 @@ class CreateItemIT {
         Map<String, Object> card = found();
         card.put("category", "id_card");
         card.put("publicImages", true);
+        card.put("covers", LEFT_HALF);
         card.put("identity", Map.of("fullName", "Trần Thị Ánh", "suffix", "0790 1234 5678"));
         MockMultipartHttpServletRequestBuilder req = request(a, card);
-        req.file(new MockMultipartFile("full", "f.jpg", "image/jpeg", JPEG));
-        req.file(new MockMultipartFile("thumb", "t.jpg", "image/jpeg", JPEG));
-        req.file(new MockMultipartFile("coverFull", "c.jpg", "image/jpeg", COVER));
-        req.file(new MockMultipartFile("coverThumb", "ct.jpg", "image/jpeg", COVER));
+        req.file(new MockMultipartFile("full", "f.jpg", "image/jpeg", PHOTO));
+        req.file(new MockMultipartFile("thumb", "t.jpg", "image/jpeg", PHOTO));
         String body = mvc.perform(req).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         String url = "/api/v1/items/" + json.readTree(body).get("id").asText();
         UUID id = UUID.fromString(json.readTree(body).get("id").asText());
@@ -404,8 +435,11 @@ class CreateItemIT {
         Map<String, Object> card = found();
         card.put("category", "student_card");
         card.put("publicImages", true);
-        create(users.a(), card, 1).andExpect(status().isBadRequest()) // thiếu bản che
-                .andExpect(jsonPath("$.errors[0].field").value("coverFull"));
+        create(users.a(), card, 1).andExpect(status().isBadRequest()) // thiếu nét che
+                .andExpect(jsonPath("$.errors[0].field").value("covers"));
+        card.put("covers", List.of(List.of(Map.of("kind", "rect", "x", 0.8, "y", 0, "width", 0.5, "height", 1))));
+        create(users.a(), card, 1).andExpect(status().isBadRequest()) // tràn ra ngoài ảnh
+                .andExpect(jsonPath("$.errors[0].field").value("covers"));
 
         Map<String, Object> named = found();
         named.put("identity", Map.of("fullName", "Lan"));

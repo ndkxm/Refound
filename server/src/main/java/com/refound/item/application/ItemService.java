@@ -8,6 +8,8 @@ import com.refound.common.Viewer;
 import com.refound.common.storage.StorageClient;
 import com.refound.item.application.ItemDtos.ItemOwnerDto;
 import com.refound.item.domain.Category;
+import com.refound.item.domain.CoverMark;
+import com.refound.item.domain.CoverPainter;
 import com.refound.item.domain.DuplicateRule;
 import com.refound.item.domain.IdHint;
 import com.refound.item.domain.IdentityNormalizer;
@@ -75,10 +77,10 @@ public class ItemService {
     public record ImageUpload(byte[] full, byte[] thumb) {}
 
     /**
-     * Phần D15 của tin giấy tờ (13-giay-to.md): {@code covers} là bản đã vẽ che, cặp thứ i ứng với ảnh i, chỉ có khi
+     * Phần D15 của tin giấy tờ (13-giay-to.md): {@code covers} là nét che, phần tử thứ i ứng với ảnh i, chỉ có khi
      * {@code publicImages}; {@code identity} null là không gửi.
      */
-    public record Sensitive(boolean publicImages, List<ImageUpload> covers, Identity identity) {
+    public record Sensitive(boolean publicImages, List<List<CoverMark>> covers, Identity identity) {
 
         public static final Sensitive NONE = new Sensitive(false, List.of(), null);
     }
@@ -94,9 +96,8 @@ public class ItemService {
         List<FieldError> errors = new ArrayList<>(ItemRules.validate(
                 draft, category != null, sensitive, images.size(), now));
         errors.addAll(ItemRules.validateSensitive(draft.type(), sensitive, extra.publicImages(), images.size(),
-                extra.covers().size(), extra.identity()));
+                extra.covers(), extra.identity()));
         errors.addAll(imageErrors(images, "full", "thumb"));
-        errors.addAll(imageErrors(extra.covers(), "coverFull", "coverThumb"));
         if (!errors.isEmpty()) {
             throw ApiException.validation(errors);
         }
@@ -106,8 +107,9 @@ public class ItemService {
             requireNotDuplicate(me, draft, hashes.stream().filter(Objects::nonNull).toList());
         }
 
+        List<ImageUpload> covers = paintCovers(images, extra.covers());
         UUID id = UUID.randomUUID();
-        List<ItemImage> stored = upload(id, images, extra.covers(), hashes);
+        List<ItemImage> stored = upload(id, images, covers, hashes);
         Identity identity = sensitive && extra.identity() != null && !extra.identity().isEmpty() ? extra.identity() : null;
         Item item = new Item(id, me.id(), draft.type(), ItemStatus.OPEN, category.code(), category.sensitive(),
                 draft.description(), draft.happenedAt(), draft.location(),
@@ -182,7 +184,7 @@ public class ItemService {
             errors.add(new FieldError("publicImages", "Chỉ chọn hiện ảnh được lúc đăng tin"));
         }
         errors.addAll(ItemRules.validateSensitive(item.type(), sensitive, publicImages, imageCount,
-                publicImages ? imageCount : 0, edit.identity()));
+                null, edit.identity()));
         if (!errors.isEmpty()) {
             throw ApiException.validation(errors);
         }
@@ -378,6 +380,20 @@ public class ItemService {
         if (!Jpeg.isJpeg(b)) {
             errors.add(new FieldError(field, "Ảnh phải là JPEG"));
         }
+    }
+
+    /** Bản che lớn/nhỏ vẽ từ chính ảnh i; {@code marks} rỗng hoặc đủ một phần tử cho mỗi ảnh (đã kiểm ở rules). */
+    private static List<ImageUpload> paintCovers(List<ImageUpload> images, List<List<CoverMark>> marks) {
+        List<ImageUpload> covers = new ArrayList<>();
+        for (int i = 0; i < marks.size(); i++) {
+            byte[] full = CoverPainter.paint(images.get(i).full(), marks.get(i), 0.8f);
+            byte[] thumb = CoverPainter.paint(images.get(i).thumb(), marks.get(i), 0.7f);
+            if (full == null || thumb == null) {
+                throw ApiException.validation(List.of(new FieldError("full[" + i + "]", "Không đọc được ảnh để vẽ che")));
+            }
+            covers.add(new ImageUpload(full, thumb));
+        }
+        return covers;
     }
 
     /** {@code covers} rỗng hoặc cùng số phần tử với {@code images} (đã kiểm ở {@link ItemRules#validateSensitive}). */
