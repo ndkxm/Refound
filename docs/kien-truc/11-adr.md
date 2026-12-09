@@ -152,3 +152,12 @@ Mỗi ADR: bối cảnh → quyết định → hệ quả → phương án đã
 **Chốt ngày 22/11/2026** FR-MATCH-04. Lý do ở 4.5: trùng thực tế là cùng người đăng lại; luật đồng bộ, không tốn token, cảnh báo được **trước khi lưu** đúng như AC (embedding chạy nền nên không kịp).
 
 **Bổ sung 29/11/2026:** luật chỉ xét danh mục, vị trí, thời gian thì lách được bằng cách đổi danh mục hoặc kéo ghim. Thêm điều kiện ảnh gần giống bằng dHash (4.5): vẫn là luật đồng bộ, không gọi AI, không thêm thư viện. Không dùng cosine của embedding ảnh vì vector chỉ có sau khi lưu.
+
+### ADR-19. Tin giấy tờ: mặc định ẩn ảnh, đối chiếu bằng họ tên + 4 số cuối đã băm; người nhặt được chọn hiện ảnh đã cắt (D15)
+
+**Chốt ngày 09/12/2026 (Kiên)** BR-08, FR-ITEM-07–09, FR-MATCH-07. Thiết kế ở `13-giay-to.md`.
+
+- **Bối cảnh:** ảnh giấy tờ bị ẩn nên người mất khó nhận ra món của mình; tin nhạy cảm chỉ có vector chữ nên đối chiếu nền yếu. Thẻ cùng loại in cùng một mẫu: thứ phân biệt được (tên, số, ảnh mặt) cũng là thứ phải che, nên làm mờ ảnh giúp nhận ra rất ít.
+- **Quyết định:** người đăng nhập họ tên trên thẻ và 4 ký tự cuối của số trên thẻ vào ô kín. Server lưu `HmacSHA256` với khóa riêng (`IDENTITY_HMAC_KEY`), không lưu chữ gốc; công khai chỉ chữ cái đầu của họ tên (`N*** Đ*** K***`). Trùng cả hai giữa tin mất và tin nhặt → báo ngay cả hai bên, bỏ qua lọc khoảng cách và thời gian. Người nhặt được chọn hiện ảnh (mặc định ẩn), phải tick xác nhận đã cắt bỏ thông tin; ảnh vẫn không gửi AI.
+- **Hệ quả:** đối chiếu giấy tờ không còn phụ thuộc ảnh hay mô tả. Lộ CSDL không lộ tên hay số (thiếu khóa thì không dò ngược được, dù 4 số chỉ có 10.000 khả năng). Đổi khóa làm tin cũ mất khả năng đối chiếu. Cách hiện ảnh dựa vào ý thức người đăng; bù lại bằng cảnh báo, báo cáo vi phạm và admin gỡ tin.
+- **Đã loại:** tự làm mờ bằng AI (gửi ảnh ra ngoài trái BR-08; chạy trên máy cần thư viện native, che sót là lộ); công cụ vẽ ô che (thêm thư viện); lưu số đầy đủ hoặc SHA-256 không khóa (dò ngược được); hiện 2 số cuối trong gợi ý công khai (người mạo nhận chỉ còn đoán 2 số); server tự so câu trả lời claim với số đã băm (trái BR-03, người nhặt đã cầm thẻ thật để so).

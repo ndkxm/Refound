@@ -16,8 +16,9 @@ Tài liệu kiến trúc theo mục 15 của `docs/yeu-cau-nghiep-vu.md`. Phiên
 | 8   | [08-cau-truc-code.md](08-cau-truc-code.md)       | Thư mục app và server, hàm thuần cần test, thư viện cần thêm                                    |
 | 9   | [09-kiem-thu.md](09-kiem-thu.md)                 | Tầng test, quy ước, kịch bản demo                                                               |
 | 10  | [10-ke-hoach-3-tuan.md](10-ke-hoach-3-tuan.md)   | Nguyên tắc nhận việc, phụ thuộc, lịch, điểm cắt P2                                              |
-| 11  | [11-adr.md](11-adr.md)                           | 18 ADR                                                                                          |
+| 11  | [11-adr.md](11-adr.md)                           | 19 ADR                                                                                          |
 | 12  | [12-dieu-chua-chac.md](12-dieu-chua-chac.md)     | 18 giả định chưa kiểm chứng và cách kiểm tra                                                    |
+| 13  | [13-giay-to.md](13-giay-to.md)                   | Tin giấy tờ: hiện ảnh tùy chọn, gợi ý che bớt, đối chiếu bằng họ tên + 4 số cuối đã băm (D15)   |
 | +   | [truy-vet.md](truy-vet.md)                       | Mã yêu cầu → thành phần → test                                                                  |
 | +   | [van-de-phat-hien.md](van-de-phat-hien.md)       | 24 vấn đề trong yêu cầu và cấu hình, đề xuất xử lý                                              |
 

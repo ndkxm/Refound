@@ -113,15 +113,17 @@ Một người dùng có thể vừa là Owner vừa là Finder, ở các tin kh
 
 ### 7.2 Đăng và quản lý tin (ITEM)
 
-| Mã         | Ưu  | Yêu cầu                                                                  | AC                                                               |
-| ---------- | --- | ------------------------------------------------------------------------ | ---------------------------------------------------------------- |
-| FR-ITEM-01 | P0  | Đăng tin **nhặt được** với ảnh (1–4), danh mục, mô tả, vị trí, thời gian | Đăng xong trong dưới 1 phút trên mạng bình thường                |
-| FR-ITEM-02 | P0  | Đăng tin **mất** với cùng thông tin, vị trí là khu vực kèm bán kính      | Có thể đăng không có ảnh                                         |
-| FR-ITEM-03 | P0  | Danh sách và bản đồ các tin đang mở, lọc theo loại, danh mục, thời gian  | Đủ ba trạng thái: đang tải, lỗi (có nút thử lại), rỗng           |
-| FR-ITEM-04 | P0  | Màn chi tiết tin                                                         | Không bao giờ hiển thị đáp án xác minh hay thông tin liên lạc    |
-| FR-ITEM-05 | P0  | Sửa, đóng, xóa tin của chính mình                                        | Chỉ chủ tin mới thao tác được                                    |
-| FR-ITEM-06 | P1  | Báo cáo tin vi phạm                                                      | Tin bị báo nhiều lần chuyển sang chờ duyệt                       |
-| FR-ITEM-07 | P1  | Tin thuộc danh mục nhạy cảm (giấy tờ, thẻ) **ẩn ảnh công khai**          | Ảnh chỉ hiện sau khi xác minh xong; danh sách chỉ hiện mô tả chữ |
+| Mã         | Ưu  | Yêu cầu                                                                                 | AC                                                                                                                                           |
+| ---------- | --- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| FR-ITEM-01 | P0  | Đăng tin **nhặt được** với ảnh (1–4), danh mục, mô tả, vị trí, thời gian                | Đăng xong trong dưới 1 phút trên mạng bình thường                                                                                            |
+| FR-ITEM-02 | P0  | Đăng tin **mất** với cùng thông tin, vị trí là khu vực kèm bán kính                     | Có thể đăng không có ảnh                                                                                                                     |
+| FR-ITEM-03 | P0  | Danh sách và bản đồ các tin đang mở, lọc theo loại, danh mục, thời gian                 | Đủ ba trạng thái: đang tải, lỗi (có nút thử lại), rỗng                                                                                       |
+| FR-ITEM-04 | P0  | Màn chi tiết tin                                                                        | Không bao giờ hiển thị đáp án xác minh hay thông tin liên lạc                                                                                |
+| FR-ITEM-05 | P0  | Sửa, đóng, xóa tin của chính mình                                                       | Chỉ chủ tin mới thao tác được                                                                                                                |
+| FR-ITEM-06 | P1  | Báo cáo tin vi phạm                                                                     | Tin bị báo nhiều lần chuyển sang chờ duyệt                                                                                                   |
+| FR-ITEM-07 | P1  | Tin thuộc danh mục nhạy cảm (giấy tờ, thẻ) **ẩn ảnh công khai** theo mặc định           | Ảnh chỉ hiện sau khi xác minh xong; danh sách chỉ hiện mô tả chữ và gợi ý che bớt (FR-ITEM-09). Người nhặt có thể chọn hiện ảnh (FR-ITEM-08) |
+| FR-ITEM-08 | P1  | Người nhặt **chọn hiện ảnh** giấy tờ đã tự cắt (D15)                                    | Mặc định ẩn; phải tick xác nhận đã cắt bỏ họ tên, số thẻ, khuôn mặt; tắt lại được; ảnh vẫn không gửi AI                                      |
+| FR-ITEM-09 | P1  | **Nhận diện kín** cho tin giấy tờ: họ tên trên thẻ + 4 ký tự cuối của số trên thẻ (D15) | Không bắt buộc; công khai chỉ chữ cái đầu của họ tên (`N*** Đ*** K***`); không API nào trả lại họ tên hay số (BR-16)                         |
 
 ### 7.3 Tìm kiếm và đối chiếu (MATCH)
 
@@ -133,6 +135,7 @@ Một người dùng có thể vừa là Owner vừa là Finder, ở các tin kh
 | FR-MATCH-04 | P1  | Chống trùng: phát hiện cùng một món bị đăng hai lần                                                                                                   | Cảnh báo người đăng trước khi lưu                                                                      |
 | FR-MATCH-05 | P0  | Bộ dữ liệu mẫu có đáp án và kịch bản đo độ chính xác                                                                                                  | Chạy được một lệnh, in ra tỉ lệ top-5                                                                  |
 | FR-MATCH-06 | P1  | **Người nhặt chủ động báo khớp:** từ một tin "mất" công khai, người nhặt bấm "Tôi nhặt được món này", chọn hoặc tạo tin nhặt được của mình để gắn vào | Chủ tin mất nhận thông báo kèm tin đó và đi theo luồng xác minh (FR-CLAIM); không bỏ qua bước xác minh |
+| FR-MATCH-07 | P1  | **Khớp theo nhận diện kín** (D15): tin mất và tin nhặt giấy tờ trùng họ tên và 4 ký tự cuối                                                           | Báo ngay cả hai bên, không phụ thuộc ảnh, khoảng cách hay thời gian; vẫn đi qua xác minh (BR-14)       |
 
 ### 7.4 Xác minh và bàn giao (CLAIM)
 
@@ -164,23 +167,24 @@ Một người dùng có thể vừa là Owner vừa là Finder, ở các tin kh
 
 ## 8. Quy tắc nghiệp vụ
 
-| Mã    | Quy tắc                                                                                                                                                                                                                   |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| BR-01 | Một tin có đúng một loại: `lost` (mất) hoặc `found` (nhặt được). Chỉ đối chiếu giữa hai loại khác nhau.                                                                                                                   |
-| BR-02 | Đáp án câu hỏi xác minh chỉ Finder đọc được. Không được trả về qua bất kỳ API hay truy vấn nào dành cho người khác.                                                                                                       |
-| BR-03 | **Finder là người quyết định cuối cùng** việc chấp nhận một yêu cầu nhận. Hệ thống không tự động so khớp câu trả lời.                                                                                                     |
-| BR-04 | Thông tin liên lạc (email, số điện thoại) không bao giờ lộ giữa người dùng. Mọi liên lạc qua chat trong app. Server không lưu email; người dùng được định danh bằng mã tài khoản Firebase.                                |
-| BR-05 | Giới hạn thử nhận một tin: người điểm uy tín thấp bị giới hạn nhiều hơn _(đề xuất: tối đa 3 lần cho mỗi tin, mỗi người)_.                                                                                                 |
-| BR-06 | Một tin chỉ đóng thành "đã trả" khi quét QR bàn giao thành công, hoặc khi Finder tự xác nhận kèm lý do.                                                                                                                   |
-| BR-07 | Tin hết hạn sau _(đề xuất)_ 30 ngày không hoạt động; có thông báo trước 3 ngày; tin hết hạn không bị xóa mà chuyển trạng thái.                                                                                            |
-| BR-08 | Tin thuộc danh mục nhạy cảm (thẻ sinh viên, CCCD, thẻ ngân hàng, hộ chiếu) không hiện ảnh công khai và không được gửi ảnh đó cho dịch vụ AI bên ngoài.                                                                    |
-| BR-09 | Giới hạn tần suất đăng: _(đề xuất)_ tối đa 10 tin mỗi người mỗi ngày, để chống spam.                                                                                                                                      |
-| BR-10 | Tin bị báo cáo hợp lệ ba lần chuyển sang chờ duyệt, ẩn khỏi danh sách công khai.                                                                                                                                          |
-| BR-11 | Vị trí của tin "nhặt được" hiển thị ở mức chính xác tới tòa nhà _(đề xuất: làm tròn tọa độ)_ để tránh bị lợi dụng; vị trí chính xác chỉ lộ cho người đã được chấp nhận.                                                   |
-| BR-12 | Mọi thời điểm lưu `timestamptz`, hiển thị theo múi giờ `Asia/Ho_Chi_Minh`.                                                                                                                                                |
-| BR-13 | Tin "mất" **công khai** cho mọi người dùng đã đăng nhập, nên không được chứa thông tin liên lạc; vị trí hiển thị là khu vực kèm bán kính (không phải điểm chính xác); không có câu hỏi xác minh (chỉ tin "nhặt được" có). |
-| BR-14 | Một bàn giao luôn phải đi qua xác minh của người nhặt (BR-03), kể cả khi người nhặt là người chủ động báo khớp (FR-MATCH-06).                                                                                             |
-| BR-15 | Chặn có hiệu lực hai chiều: khi A chặn B, cả A và B đều không thấy tin, hồ sơ của người kia và không tạo được claim, báo khớp với tin của người kia; claim đang mở giữa hai người bị hủy. Quản trị không bị ảnh hưởng.    |
+| Mã    | Quy tắc                                                                                                                                                                                                                            |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| BR-01 | Một tin có đúng một loại: `lost` (mất) hoặc `found` (nhặt được). Chỉ đối chiếu giữa hai loại khác nhau.                                                                                                                            |
+| BR-02 | Đáp án câu hỏi xác minh chỉ Finder đọc được. Không được trả về qua bất kỳ API hay truy vấn nào dành cho người khác.                                                                                                                |
+| BR-03 | **Finder là người quyết định cuối cùng** việc chấp nhận một yêu cầu nhận. Hệ thống không tự động so khớp câu trả lời.                                                                                                              |
+| BR-04 | Thông tin liên lạc (email, số điện thoại) không bao giờ lộ giữa người dùng. Mọi liên lạc qua chat trong app. Server không lưu email; người dùng được định danh bằng mã tài khoản Firebase.                                         |
+| BR-05 | Giới hạn thử nhận một tin: người điểm uy tín thấp bị giới hạn nhiều hơn _(đề xuất: tối đa 3 lần cho mỗi tin, mỗi người)_.                                                                                                          |
+| BR-06 | Một tin chỉ đóng thành "đã trả" khi quét QR bàn giao thành công, hoặc khi Finder tự xác nhận kèm lý do.                                                                                                                            |
+| BR-07 | Tin hết hạn sau _(đề xuất)_ 30 ngày không hoạt động; có thông báo trước 3 ngày; tin hết hạn không bị xóa mà chuyển trạng thái.                                                                                                     |
+| BR-08 | Tin thuộc danh mục nhạy cảm (thẻ sinh viên, CCCD, thẻ ngân hàng, hộ chiếu) không hiện ảnh công khai, trừ khi người nhặt chủ động chọn hiện ảnh đã cắt (FR-ITEM-08), và **không bao giờ** được gửi ảnh đó cho dịch vụ AI bên ngoài. |
+| BR-09 | Giới hạn tần suất đăng: _(đề xuất)_ tối đa 10 tin mỗi người mỗi ngày, để chống spam.                                                                                                                                               |
+| BR-10 | Tin bị báo cáo hợp lệ ba lần chuyển sang chờ duyệt, ẩn khỏi danh sách công khai.                                                                                                                                                   |
+| BR-11 | Vị trí của tin "nhặt được" hiển thị ở mức chính xác tới tòa nhà _(đề xuất: làm tròn tọa độ)_ để tránh bị lợi dụng; vị trí chính xác chỉ lộ cho người đã được chấp nhận.                                                            |
+| BR-12 | Mọi thời điểm lưu `timestamptz`, hiển thị theo múi giờ `Asia/Ho_Chi_Minh`.                                                                                                                                                         |
+| BR-13 | Tin "mất" **công khai** cho mọi người dùng đã đăng nhập, nên không được chứa thông tin liên lạc; vị trí hiển thị là khu vực kèm bán kính (không phải điểm chính xác); không có câu hỏi xác minh (chỉ tin "nhặt được" có).          |
+| BR-14 | Một bàn giao luôn phải đi qua xác minh của người nhặt (BR-03), kể cả khi người nhặt là người chủ động báo khớp (FR-MATCH-06).                                                                                                      |
+| BR-15 | Chặn có hiệu lực hai chiều: khi A chặn B, cả A và B đều không thấy tin, hồ sơ của người kia và không tạo được claim, báo khớp với tin của người kia; claim đang mở giữa hai người bị hủy. Quản trị không bị ảnh hưởng.             |
+| BR-16 | Thông tin nhận diện trên giấy tờ (FR-ITEM-09) chỉ lưu dạng băm có khóa, không lưu chữ gốc và không trả về qua bất kỳ API nào, kể cả cho người đăng và quản trị. Không bao giờ hỏi số thẻ ngân hàng, số CCCD đầy đủ.                |
 
 ## 9. Vòng đời trạng thái
 
