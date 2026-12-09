@@ -1,16 +1,16 @@
-import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Icon, Segmented, useThemeColors } from '@/components/ui';
 
-import { bytesToBase64 } from '../utils/base64';
+import type { CoverMark } from '../utils/cover-strokes';
 import type { Photo } from '../utils/item-form-schema';
-import { CoverEditor, type CoverResult } from './cover-editor';
+import { CoverEditor } from './cover-editor';
+import { CoveredImage } from './covered-image';
 
-/** Bản che theo `uri` của ảnh gốc: bỏ hoặc thêm ảnh không làm lệch cặp ảnh – bản che. */
-export type Covers = Record<string, CoverResult>;
+/** Nét che theo `uri` của ảnh gốc: bỏ hoặc thêm ảnh không làm lệch cặp ảnh – nét che. */
+export type Covers = Record<string, CoverMark[]>;
 
 type Mode = 'hide' | 'show';
 const MODES: { value: Mode; label: string }[] = [
@@ -74,14 +74,16 @@ export function CoverSection(props: Props) {
                 return (
                   <View key={`${p.uri}-${i}`} className="gap-2">
                     {cover ? (
-                      <Image
-                        source={{ uri: `data:image/jpeg;base64,${bytesToBase64(cover.full)}` }}
-                        contentFit="contain"
+                      <CoveredImage
+                        uri={p.uri}
+                        marks={cover}
+                        size={{ width: p.width || 4, height: p.height || 3 }}
                         accessibilityLabel={`Bản đã che của ảnh ${i + 1}`}
                         style={{
                           width: '100%',
                           aspectRatio: p.width && p.height ? p.width / p.height : 4 / 3,
                           borderRadius: 12,
+                          overflow: 'hidden',
                           backgroundColor: theme.border,
                         }}
                       />
@@ -137,6 +139,7 @@ export function CoverSection(props: Props) {
           {editing ? (
             <CoverEditor
               photo={editing}
+              initial={covers[editing.uri]}
               onCancel={() => setEditing(null)}
               onDone={(cover) => {
                 props.onCoversChange({ ...covers, [editing.uri]: cover });

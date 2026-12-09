@@ -76,24 +76,14 @@ export const jpegPart = (bytes: Uint8Array, name: string) =>
 
 /**
  * `POST /items` multipart (hợp đồng ở ghi chú P0-05): phần `data` là chuỗi JSON, ảnh gửi bằng các phần
- * `full` và `thumb` lặp lại theo thứ tự vị trí; tin giấy tờ hiện ảnh thêm `coverFull`, `coverThumb`.
+ * `full` và `thumb` lặp lại theo thứ tự vị trí. Tin giấy tờ hiện ảnh gửi nét che trong `data.covers`.
  */
-export function createItem(
-  data: Record<string, unknown>,
-  images: UploadImage[],
-  force = false,
-  covers: UploadImage[] = [],
-) {
+export function createItem(data: Record<string, unknown>, images: UploadImage[], force = false) {
   const form = new FormData();
   form.append('data', JSON.stringify(data));
   images.forEach((img, i) => {
     form.append('full', jpegPart(img.full, `${i}.jpg`));
     form.append('thumb', jpegPart(img.thumb, `${i}_thumb.jpg`));
-  });
-  // Bản đã vẽ che (13.2): cặp thứ i là bản che của ảnh i, chỉ khi `publicImages`.
-  covers.forEach((img, i) => {
-    form.append('coverFull', jpegPart(img.full, `${i}_cover.jpg`));
-    form.append('coverThumb', jpegPart(img.thumb, `${i}_cover_thumb.jpg`));
   });
   return api<ItemOwner>(`/items${force ? '?force=true' : ''}`, {
     method: 'POST',

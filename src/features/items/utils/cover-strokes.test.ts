@@ -1,13 +1,12 @@
-import { fitContain, normalizeRect, penWidth, toImagePoint } from './cover-strokes';
+import { fitContain, normalizeRect, penWidth, toImagePoint, toWire } from './cover-strokes';
 
 describe('penWidth', () => {
-  it('tính theo cạnh dài ảnh: 4000 × 3% = 120, 4000 × 5% = 200', () => {
-    expect(penWidth(4000, 3000, 0.03)).toBeCloseTo(120);
-    expect(penWidth(3000, 4000, 0.05)).toBeCloseTo(200);
+  it('giữ tỉ lệ theo cạnh dài: 5% → 0,05', () => {
+    expect(penWidth(0.05)).toBe(0.05);
   });
 
-  it('không mỏng hơn 3% cạnh dài dù truyền tỉ lệ nhỏ hơn: 1000 × 3% = 30', () => {
-    expect(penWidth(1000, 500, 0.01)).toBeCloseTo(30);
+  it('không mỏng hơn 3% dù truyền tỉ lệ nhỏ hơn', () => {
+    expect(penWidth(0.01)).toBe(0.03);
   });
 });
 
@@ -24,21 +23,21 @@ describe('fitContain', () => {
 describe('toImagePoint', () => {
   const fit = { scale: 0.1, dx: 0, dy: 150 };
 
-  it('đổi tọa độ màn hình sang tọa độ ảnh: (200, 300) → (2000, 1500)', () => {
+  it('đổi tọa độ màn hình sang tỉ lệ ảnh 4000×3000: (200, 300) → ảnh (2000, 1500) → (0,5; 0,5)', () => {
     const p = toImagePoint({ x: 200, y: 300 }, fit, 4000, 3000);
-    expect(p.x).toBeCloseTo(2000);
-    expect(p.y).toBeCloseTo(1500);
+    expect(p.x).toBeCloseTo(0.5);
+    expect(p.y).toBeCloseTo(0.5);
   });
 
-  it('góc dưới phải của ảnh trên màn (400, 450) → (4000, 3000)', () => {
+  it('góc dưới phải của ảnh trên màn (400, 450) → (1, 1)', () => {
     const p = toImagePoint({ x: 400, y: 450 }, fit, 4000, 3000);
-    expect(p.x).toBeCloseTo(4000);
-    expect(p.y).toBeCloseTo(3000);
+    expect(p.x).toBeCloseTo(1);
+    expect(p.y).toBeCloseTo(1);
   });
 
-  it('chạm ra ngoài ảnh thì kẹp về mép: (-10, 100) → (0, 0), (500, 600) → (4000, 3000)', () => {
+  it('chạm ra ngoài ảnh thì kẹp về mép: (-10, 100) → (0, 0), (500, 600) → (1, 1)', () => {
     expect(toImagePoint({ x: -10, y: 100 }, fit, 4000, 3000)).toEqual({ x: 0, y: 0 });
-    expect(toImagePoint({ x: 500, y: 600 }, fit, 4000, 3000)).toEqual({ x: 4000, y: 3000 });
+    expect(toImagePoint({ x: 500, y: 600 }, fit, 4000, 3000)).toEqual({ x: 1, y: 1 });
   });
 });
 
@@ -68,5 +67,33 @@ describe('normalizeRect', () => {
       width: 200,
       height: 150,
     });
+  });
+});
+
+describe('toWire', () => {
+  it('điểm của bút thành cặp [x, y], ô chữ nhật giữ nguyên', () => {
+    expect(
+      toWire([
+        {
+          kind: 'pen',
+          width: 0.05,
+          points: [
+            { x: 0.1, y: 0.2 },
+            { x: 0.3, y: 0.4 },
+          ],
+        },
+        { kind: 'rect', x: 0, y: 0.5, width: 0.5, height: 0.25 },
+      ]),
+    ).toEqual([
+      {
+        kind: 'pen',
+        width: 0.05,
+        points: [
+          [0.1, 0.2],
+          [0.3, 0.4],
+        ],
+      },
+      { kind: 'rect', x: 0, y: 0.5, width: 0.5, height: 0.25 },
+    ]);
   });
 });

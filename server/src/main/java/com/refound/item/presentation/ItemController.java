@@ -17,6 +17,7 @@ import com.refound.item.application.ItemService.Edit;
 import com.refound.item.application.ItemService.ImageUpload;
 import com.refound.item.application.ItemService.Sensitive;
 import com.refound.item.domain.Bbox;
+import com.refound.item.domain.CoverMark;
 import com.refound.item.domain.ItemRules;
 import com.refound.item.domain.ItemRules.Draft;
 import com.refound.item.domain.ItemRules.Identity;
@@ -64,7 +65,7 @@ public class ItemController {
     /**
      * FR-ITEM-01, 02. Multipart: {@code data} là chuỗi JSON (nhận cả khi phần này không có Content-Type, vì FormData
      * của React Native gửi chuỗi như text), {@code full} và {@code thumb} lặp lại 0–4 lần, cặp thứ i là ảnh vị trí i.
-     * Tin giấy tờ chọn hiện ảnh (13.2, 13.5): {@code coverFull}, {@code coverThumb} là bản đã vẽ che của ảnh i.
+     * Tin giấy tờ chọn hiện ảnh (13.2, 13.5): {@code data.covers[i]} là nét che của ảnh i, server tự vẽ bản che.
      */
     @PostMapping(path = "/api/v1/items", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
@@ -73,13 +74,11 @@ public class ItemController {
             @RequestPart("data") String data,
             @RequestPart(name = "full", required = false) List<MultipartFile> full,
             @RequestPart(name = "thumb", required = false) List<MultipartFile> thumb,
-            @RequestPart(name = "coverFull", required = false) List<MultipartFile> coverFull,
-            @RequestPart(name = "coverThumb", required = false) List<MultipartFile> coverThumb,
             @RequestParam(defaultValue = "false") boolean force)
             throws IOException {
         CreateItemRequest req = parse(data);
         Sensitive extra = new Sensitive(Boolean.TRUE.equals(req.publicImages()),
-                pairs(coverFull, coverThumb, "coverFull", "coverThumb"),
+                req.covers() == null ? List.of() : req.covers(),
                 req.identity() == null ? null : req.identity().toIdentity());
         return service.create(CurrentUser.viewer(auth), req.toDraft(), pairs(full, thumb, "full", "thumb"), extra,
                 force);
@@ -239,6 +238,7 @@ public class ItemController {
             String question,
             String answer,
             Boolean publicImages,
+            List<List<CoverMark>> covers,
             IdentityRequest identity) {
 
         Draft toDraft() {

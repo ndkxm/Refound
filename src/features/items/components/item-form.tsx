@@ -12,6 +12,7 @@ import type { ItemType } from '@/types/api';
 
 import { prepareUpload } from '../api/prepare-upload';
 import { useCreateItem } from '../hooks/use-items';
+import { toWire } from '../utils/cover-strokes';
 import { formatDistance } from '../utils/format-distance';
 import {
   ID_ANSWER,
@@ -45,7 +46,7 @@ const fieldName: Partial<Record<Field, string>> = {
   idSuffix: '4 ký tự cuối',
 };
 
-/** Tên trường lỗi của server → ô trong form (`full[1]`, `thumb`, `coverFull` là phần ảnh). */
+/** Tên trường lỗi của server → ô trong form (`full[1]`, `thumb`, `covers` là phần ảnh). */
 function toField(serverField: string): Field | null {
   if (/^(full|thumb|cover)/.test(serverField) || serverField === 'publicImages') return 'photos';
   if (serverField === 'identity.fullName') return 'idName';
@@ -133,9 +134,10 @@ export function ItemForm({ type }: { type: ItemType }) {
     }
 
     setPhase('sending');
-    const coverParts = showCovers ? form.photos.map((p) => covers[p.uri]) : [];
+    const data = toCreatePayload(form);
+    if (showCovers) data.covers = form.photos.map((p) => toWire(covers[p.uri]));
     create.mutate(
-      { data: toCreatePayload(form), images, force, covers: coverParts },
+      { data, images, force },
       {
         onSuccess: (item) => {
           useDraftStore.getState().clear(type);

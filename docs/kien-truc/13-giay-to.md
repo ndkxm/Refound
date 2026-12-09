@@ -22,25 +22,25 @@ Hai cách dùng chung phần nhận diện kín; khác nhau ở việc người 
 
 ## 13.2 Cách A: hiện ảnh đã vẽ che
 
-Chỉ cho tin `found`, chỉ chọn được **lúc đăng** (sau đó tác giả chỉ tắt được). Mỗi ảnh có hai bản: **gốc** (kín như hiện tại) và **đã che** (công khai). Bản che làm ngay trên máy, server không xử lý ảnh.
+Chỉ cho tin `found`, chỉ chọn được **lúc đăng** (sau đó tác giả chỉ tắt được). Mỗi ảnh có hai bản: **gốc** (kín như hiện tại) và **đã che** (công khai). App chỉ vẽ và gửi **nét che**; server tự vẽ các nét lên chính ảnh gốc để ra bản che (sửa 09/12/2026: bỏ Skia vì build EAS gói miễn phí hết RAM khi biên dịch C++ của Skia).
 
 ### Màn vẽ che (app)
 
-Thư viện mới `@shopify/react-native-skia` (Expo SDK 58 hỗ trợ, bản khuyên dùng 2.14.0, cài bằng `npx expo install`). Đây là thư viện native: báo nhóm trước khi thêm (AGENTS.md), cả nhóm build lại development build một lần (việc G04).
+Không thêm thư viện: ảnh hiện bằng `expo-image`, nét vẽ bằng `react-native-svg` đè lên (`viewBox` theo kích thước ảnh, `preserveAspectRatio` `meet` khớp với `contentFit="contain"`).
 
 - Khi chọn danh mục nhạy cảm, form hiện lựa chọn "Ẩn ảnh (khuyên dùng)" / "Hiện ảnh". Chọn "Hiện ảnh" thì mỗi ảnh đã chọn mở màn vẽ che, kèm `Banner`: "Tô kín họ tên, số thẻ, khuôn mặt, mã vạch. Ảnh này ai cũng xem được."
 - Công cụ:
 
-| Công cụ           | Hành vi                                                                                                                                       |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bút (mặc định)    | Vẽ tay như Messenger: kéo ngón tay thành nét `Skia.Path`, màu đen đặc, đầu nét tròn. Độ dày 3 mức, **mỏng nhất 3% cạnh dài ảnh**, mặc định 5% |
-| Ô chữ nhật        | Kéo một góc sang góc đối diện thành ô đen đặc, để che nhanh một dòng số                                                                       |
-| Hoàn tác, xóa hết | Bỏ nét/ô cuối, bỏ mọi nét                                                                                                                     |
+| Công cụ           | Hành vi                                                                                                                                      |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bút (mặc định)    | Vẽ tay như Messenger: kéo ngón tay thành nét SVG `Path`, màu đen đặc, đầu nét tròn. Độ dày 3 mức, **mỏng nhất 3% cạnh dài ảnh**, mặc định 5% |
+| Ô chữ nhật        | Kéo một góc sang góc đối diện thành ô đen đặc, để che nhanh một dòng số                                                                      |
+| Hoàn tác, xóa hết | Bỏ nét/ô cuối, bỏ mọi nét                                                                                                                    |
 
 - Nét đen **đặc**, không trong suốt, không có làm mờ: chữ bị làm mờ nhẹ vẫn có thể đọc được, nét mảnh để lại khe hở.
-- Nét lưu theo tọa độ ảnh (không theo tọa độ màn hình), để phóng to/thu nhỏ khi vẽ không làm lệch và bản xuất đúng 1024 px.
-- Xuất: vẽ ảnh gốc + các nét lên surface offscreen `Skia.Surface.MakeOffscreen(w, h)` đúng kích thước bản lớn, `makeImageSnapshot()`, rồi mã hóa. Tài liệu Skia hiện có `encodeToBase64()` nhưng chưa xác nhận được tham số JPEG + chất lượng: G04 thử trước; nếu không có thì xuất PNG rồi cho qua `prepareUpload` như ảnh thường. Bản nhỏ 512 px tạo từ bản che, **không** từ ảnh gốc.
-- Xem lại "Ảnh mọi người sẽ thấy" ở kích thước thật, rồi nút Đăng chỉ bật khi tick "Tôi đã tô kín họ tên, số thẻ và khuôn mặt". Tick là việc của app; server chỉ nhận `publicImages` và các bản che.
+- Nét lưu theo tỉ lệ 0–1 của ảnh (không theo tọa độ màn hình), độ dày bút theo cạnh dài ảnh, để cùng một nét vẽ đúng chỗ trên màn hình, trên bản lớn 1024 px và bản nhỏ 512 px.
+- Gửi: `data.covers[i]` là danh sách nét của ảnh i (xem 13.5). Server vẽ nét đen đặc (đầu tròn) lên bản lớn và bản nhỏ của chính ảnh đó bằng Java AWT, lưu thành `_cover.jpg`, `_cover_thumb.jpg`. App không tự tạo được một tấm "bản che" khác hẳn ảnh gốc.
+- Xem lại "Ảnh mọi người sẽ thấy" ở kích thước thật, rồi nút Đăng chỉ bật khi tick "Tôi đã tô kín họ tên, số thẻ và khuôn mặt". Tick là việc của app; server chỉ nhận `publicImages` và các nét che.
 - Không làm: chèn chữ, sticker, bảng màu, làm mờ.
 
 ### Server
@@ -113,12 +113,12 @@ Không thêm luồng mới. Khi người nhặt chọn danh mục nhạy cảm, 
 
 ## 13.5 API
 
-| Thay đổi                                          | Chi tiết                                                                                                                                                                                                                                                                          |
-| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /items` (`data`)                            | Thêm `publicImages?` (bool, chỉ `found` nhạy cảm, khác → 400), `identity?: {fullName?, suffix?}` (chỉ danh mục nhạy cảm, khác → 400; `suffix` < 4 ký tự → 400)                                                                                                                    |
-| `POST /items` (phần ảnh)                          | Khi `publicImages = true`: thêm phần `coverFull`, `coverThumb` lặp lại đúng bằng số cặp `full`/`thumb` (cặp thứ i là bản che của ảnh i), kiểm như ảnh thường (JPEG ≤ 1 MB); thiếu hoặc thừa → 400                                                                                 |
-| `PATCH /items/{id}`                               | Thêm `publicImages?` (chỉ nhận `false`), `identity?`. `identity` gửi lên thay toàn bộ giá trị cũ; gửi cả hai ô trống (`{fullName: null, suffix: null}`) là xóa, không gửi `identity` là giữ nguyên. Đổi sang danh mục không nhạy cảm thì xóa dòng `item_identifiers` và `id_hint` |
-| `ItemSummaryDto`, `ItemPublicDto`, `ItemOwnerDto` | Thêm `idHint` (null nếu không có), `publicImages`. `ItemOwnerDto` thêm `hasIdentity` (bool) để form sửa biết đã nhập chưa                                                                                                                                                         |
+| Thay đổi                                          | Chi tiết                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /items` (`data`)                            | Thêm `publicImages?` (bool, chỉ `found` nhạy cảm, khác → 400), `identity?: {fullName?, suffix?}` (chỉ danh mục nhạy cảm, khác → 400; `suffix` < 4 ký tự → 400)                                                                                                                                           |
+| `POST /items` (`data.covers`)                     | Khi `publicImages = true`: mảng đúng bằng số ảnh, phần tử thứ i là nét che của ảnh i (1–200 nét). Nét `{kind: "pen", width, points: [[x, y], …]}` (`width` 0,03–0,2 theo cạnh dài, ≤ 2000 điểm) hoặc `{kind: "rect", x, y, width, height}`; mọi tọa độ trong 0–1. Thiếu, thừa, sai → 400 trường `covers` |
+| `PATCH /items/{id}`                               | Thêm `publicImages?` (chỉ nhận `false`), `identity?`. `identity` gửi lên thay toàn bộ giá trị cũ; gửi cả hai ô trống (`{fullName: null, suffix: null}`) là xóa, không gửi `identity` là giữ nguyên. Đổi sang danh mục không nhạy cảm thì xóa dòng `item_identifiers` và `id_hint`                        |
+| `ItemSummaryDto`, `ItemPublicDto`, `ItemOwnerDto` | Thêm `idHint` (null nếu không có), `publicImages`. `ItemOwnerDto` thêm `hasIdentity` (bool) để form sửa biết đã nhập chưa                                                                                                                                                                                |
 
 **Không** endpoint nào trả họ tên, số hay HMAC, kể cả cho tác giả và admin.
 

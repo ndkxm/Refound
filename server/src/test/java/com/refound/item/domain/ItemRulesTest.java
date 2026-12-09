@@ -7,6 +7,7 @@ import com.refound.common.GeoPoint;
 import com.refound.item.domain.ItemRules.Draft;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -104,19 +105,33 @@ class ItemRulesTest {
 
     // --- D15: hiện bản che, nhận diện kín (13-giay-to.md 13.2, 13.4) ---
 
+    static final List<CoverMark> BOX = List.of(CoverMark.rect(0.1, 0.1, 0.5, 0.2));
+
     static List<String> sensitive(ItemType type, boolean sensitive, boolean publicImages, int images, int covers,
             ItemRules.Identity identity) {
+        return sensitive(type, sensitive, publicImages, images, Collections.nCopies(covers, BOX), identity);
+    }
+
+    static List<String> sensitive(ItemType type, boolean sensitive, boolean publicImages, int images,
+            List<List<CoverMark>> covers, ItemRules.Identity identity) {
         return fields(ItemRules.validateSensitive(type, sensitive, publicImages, images, covers, identity));
     }
 
     @Test
-    void publicImagesOnlyForFoundSensitiveWithOneCoverPerImage() {
+    void publicImagesOnlyForFoundSensitiveWithMarksForEveryImage() {
         assertThat(sensitive(ItemType.FOUND, true, true, 2, 2, null)).isEmpty();
         assertThat(sensitive(ItemType.FOUND, true, false, 2, 0, null)).isEmpty();
         assertThat(sensitive(ItemType.FOUND, false, true, 2, 2, null)).containsExactly("publicImages");
         assertThat(sensitive(ItemType.LOST, true, true, 0, 0, null)).containsExactly("publicImages");
-        assertThat(sensitive(ItemType.FOUND, true, true, 2, 1, null)).containsExactly("coverFull");
-        assertThat(sensitive(ItemType.FOUND, true, false, 2, 2, null)).containsExactly("coverFull");
+        assertThat(sensitive(ItemType.FOUND, true, true, 2, 1, null)).containsExactly("covers");
+        assertThat(sensitive(ItemType.FOUND, true, false, 2, 2, null)).containsExactly("covers");
+        // ảnh nào hiện ra cũng phải có ít nhất một nét, và nét phải hợp lệ
+        assertThat(sensitive(ItemType.FOUND, true, true, 1, List.of(List.of()), null)).containsExactly("covers");
+        assertThat(sensitive(ItemType.FOUND, true, true, 1, List.of(List.of(CoverMark.rect(0, 0, 0, 1))), null))
+                .containsExactly("covers");
+        assertThat(sensitive(ItemType.FOUND, true, true, 1,
+                List.of(Collections.nCopies(ItemRules.MAX_COVER_MARKS + 1, BOX.get(0))), null))
+                .containsExactly("covers");
     }
 
     @Test
