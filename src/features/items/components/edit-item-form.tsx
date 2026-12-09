@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Text, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,13 +14,26 @@ import { formatDistance } from '../utils/format-distance';
 import {
   editFormSchema,
   RADIUS_OPTIONS,
+  suffixLabel,
   toEditPayload,
   type EditFormValues,
 } from '../utils/item-form-schema';
 import { CategoryPicker } from './category-picker';
 
 type Field = keyof EditFormValues;
-const fields: Field[] = ['category', 'description', 'radiusM', 'question', 'answer'];
+const fields: Field[] = [
+  'category',
+  'description',
+  'radiusM',
+  'question',
+  'answer',
+  'idName',
+  'idSuffix',
+];
+
+/** Lỗi server `identity.*` → ô nhận diện. */
+const toField = (f: string): string =>
+  f === 'identity.fullName' ? 'idName' : f.startsWith('identity') ? 'idSuffix' : f;
 
 /**
  * Sửa tin đang mở (FR-ITEM-05): loại đồ, mô tả, bán kính (tin mất), câu hỏi và đáp án (tin nhặt được).
@@ -39,22 +52,29 @@ export function EditItemForm({ item, secret }: { item: ItemOwner; secret: ItemSe
     radiusM: item.radiusM,
     question: secret?.question ?? '',
     answer: secret?.answer ?? '',
+    idName: '',
+    idSuffix: '',
+    clearIdentity: false,
+    publicImages: item.publicImages,
   };
-  const { control, getValues, setError, clearErrors, formState } = useForm<EditFormValues>({
-    defaultValues: initial,
+  const { control, getValues, setValue, setError, clearErrors, formState } =
+    useForm<EditFormValues>({ defaultValues: initial });
+  const [clearIdentity, publicImages, category] = useWatch({
+    control,
+    name: ['clearIdentity', 'publicImages', 'category'],
   });
 
   const save = () => {
     setTopError(null);
     clearErrors();
     const values = getValues();
-    const parsed = editFormSchema(item.type).safeParse(values);
+    const parsed = editFormSchema(item.type, sensitive).safeParse(values);
     if (!parsed.success) {
       for (const issue of parsed.error.issues)
         setError(issue.path[0] as Field, { message: issue.message });
       return;
     }
-    const patch = toEditPayload(item.type, initial, values);
+    const patch = toEditPayload(item.type, initial, values, sensitive);
     if (Object.keys(patch).length === 0) {
       router.back();
       return;
@@ -63,7 +83,11 @@ export function EditItemForm({ item, secret }: { item: ItemOwner; secret: ItemSe
       onSuccess: () => router.back(),
       onError: (e) => {
         const mapped =
-          e instanceof ApiError ? e.errors.filter((x) => fields.includes(x.field as Field)) : [];
+          e instanceof ApiError
+            ? e.errors
+                .map((x) => ({ ...x, field: toField(x.field) }))
+                .filter((x) => fields.includes(x.field as Field))
+            : [];
         for (const err of mapped) setError(err.field as Field, { message: err.message });
         if (mapped.length === 0) setTopError(e.message);
       },
@@ -186,6 +210,82 @@ export function EditItemForm({ item, secret }: { item: ItemOwner; secret: ItemSe
               />
             </View>
           )}
+
+          {sensitive ? (
+            <View className="gap-3">
+              <View className="gap-1">
+                <Text
+                  accessibilityRole="header"
+                  className="text-body font-semibold text-stone-900 dark:text-stone-100"
+                >
+                  Thông tin trên thẻ
+                </Text>
+                <Text className="text-label text-stone-500 dark:text-stone-400">
+                  {clearIdentity
+                    ? 'Sẽ xóa họ tên và 4 ký tự cuối khi lưu.'
+                    : item.hasIdentity
+                      ? 'Đã nhập trước đó (không hiện lại để giữ kín). Nhập lại cả hai ô để thay.'
+                      : 'Không ai xem được, chỉ dùng để tìm đúng chủ.'}
+                </Text>
+              </View>
+              {clearIdentity ? null : (
+                <>
+                  <Controller
+                    control={control}
+                    name="idName"
+                    render={({ field, fieldState }) => (
+                      <TextField
+                        label={category === 'bank_card' ? 'Tên in trên thẻ' : 'Họ tên trên thẻ'}
+                        autoCapitalize="words"
+                        value={field.value}
+                        onChangeText={field.onChange}
+                        onBlur={field.onBlur}
+                        error={fieldState.error?.message}
+                        maxLength={100}
+                      />
+                    )}
+                  />
+                  <Controller
+                    control={control}
+                    name="idSuffix"
+                    render={({ field, fieldState }) => (
+                      <TextField
+                        label={suffixLabel(category)}
+                        autoCapitalize="characters"
+                        value={field.value}
+                        onChangeText={field.onChange}
+                        onBlur={field.onBlur}
+                        error={fieldState.error?.message}
+                        maxLength={40}
+                      />
+                    )}
+                  />
+                </>
+              )}
+              {item.hasIdentity ? (
+                <Button
+                  title={clearIdentity ? 'Giữ thông tin trên thẻ' : 'Xóa thông tin trên thẻ'}
+                  variant="ghost"
+                  onPress={() => setValue('clearIdentity', !clearIdentity)}
+                />
+              ) : null}
+            </View>
+          ) : null}
+
+          {item.publicImages && sensitive ? (
+            <View className="gap-2">
+              <Text className="text-label text-stone-700 dark:text-stone-300">
+                {publicImages
+                  ? 'Mọi người đang xem được ảnh đã che của tin này.'
+                  : 'Sẽ ẩn ảnh khi lưu. Sau đó không hiện lại được.'}
+              </Text>
+              <Button
+                title={publicImages ? 'Ẩn ảnh với mọi người' : 'Vẫn hiện ảnh đã che'}
+                variant="secondary"
+                onPress={() => setValue('publicImages', !publicImages)}
+              />
+            </View>
+          ) : null}
 
           <Text className="text-caption text-stone-500 dark:text-stone-400">
             Ảnh, vị trí và thời điểm chưa sửa được. Nếu sai, hãy xóa tin rồi đăng lại.

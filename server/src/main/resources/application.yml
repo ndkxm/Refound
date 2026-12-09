@@ -56,6 +56,9 @@ refound:
       url: https://api.groq.com/openai/v1
       key: ${GROQ_API_KEY:} # để trống thì tắt mô tả ảnh (ADR-02)
       model: ${GROQ_VISION_MODEL:qwen/qwen3.8-27b}
+  identity:
+    # D15: băm họ tên, 4 ký tự cuối trên giấy tờ (13.4). Đặt một lần, không đổi sau khi chạy thật.
+    hmac-key: ${IDENTITY_HMAC_KEY:}
   notification:
     expo-push-url: https://exp.host/--/api/v2/push/send # ADR-08
   embedding:

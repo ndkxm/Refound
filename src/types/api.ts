@@ -50,6 +50,10 @@ export type ItemSummary = {
   radiusM: number | null;
   thumbUrl: string | null;
   createdAt: string;
+  /** Gợi ý che bớt họ tên trên giấy tờ, ví dụ `N*** Đ*** K***` (13.3); null nếu không có. */
+  idHint: string | null;
+  /** Tin giấy tờ hiện ảnh đã vẽ che (13.2). */
+  publicImages: boolean;
 };
 
 /** `ItemPublicDto`: chi tiết cho người khác, chỉ vị trí công khai (BR-11). */
@@ -66,6 +70,8 @@ export type ItemPublic = {
   radiusM: number | null;
   images: ItemImage[];
   createdAt: string;
+  idHint: string | null;
+  publicImages: boolean;
 };
 
 /** `ItemOwnerDto`: tác giả và admin, có vị trí chính xác. */
@@ -75,6 +81,8 @@ export type ItemOwner = ItemPublic & {
   closedReason: string | null;
   updatedAt: string;
   lastActivityAt: string;
+  /** Đã nhập họ tên / 4 ký tự cuối (server không trả lại chữ gốc). */
+  hasIdentity: boolean;
 };
 
 /** `GET /items/{id}` trả một trong hai, phân biệt bằng `exactLocation`. */

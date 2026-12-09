@@ -34,9 +34,12 @@ public final class ItemDtos {
             String closedReason,
             OffsetDateTime createdAt,
             OffsetDateTime updatedAt,
-            OffsetDateTime lastActivityAt) {}
+            OffsetDateTime lastActivityAt,
+            String idHint,
+            boolean publicImages,
+            boolean hasIdentity) {}
 
-    /** Người khác: chỉ vị trí công khai (BR-11); tin nhạy cảm không có ảnh (BR-08, X5). */
+    /** Người khác: chỉ vị trí công khai (BR-11); tin nhạy cảm không có ảnh, hoặc chỉ bản đã vẽ che (BR-08, X5, 13.2). */
     public record ItemPublicDto(
             UUID id,
             UUID authorId,
@@ -49,9 +52,14 @@ public final class ItemDtos {
             GeoPoint publicLocation,
             Integer radiusM,
             List<ImageDto> images,
-            OffsetDateTime createdAt) {}
+            OffsetDateTime createdAt,
+            String idHint,
+            boolean publicImages) {}
 
-    /** Một dòng danh sách, bản đồ, kết quả tìm kiếm: ảnh nhỏ đầu tiên, null nếu không có ảnh hoặc tin nhạy cảm. */
+    /**
+     * Một dòng danh sách, bản đồ, kết quả tìm kiếm: ảnh nhỏ đầu tiên (tin nhạy cảm: bản đã vẽ che nếu người nhặt
+     * chọn hiện), null nếu không có.
+     */
     public record ItemSummaryDto(
             UUID id,
             String type,
@@ -63,7 +71,9 @@ public final class ItemDtos {
             GeoPoint publicLocation,
             Integer radiusM,
             String thumbUrl,
-            OffsetDateTime createdAt) {}
+            OffsetDateTime createdAt,
+            String idHint,
+            boolean publicImages) {}
 
     /** {@code GET /items/{id}/secret}: chỉ tác giả tin {@code found} (BR-02, X6). */
     public record SecretDto(String question, String answer) {}

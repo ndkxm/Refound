@@ -80,6 +80,55 @@ public final class ItemRules {
         return errors;
     }
 
+    /**
+     * Họ tên và số trên giấy tờ người dùng nhập (13.4), đã qua {@link #clean}. Cả hai null là xóa nhận diện đã lưu.
+     */
+    public record Identity(String fullName, String suffix) {
+
+        public boolean isEmpty() {
+            return fullName == null && suffix == null;
+        }
+    }
+
+    static final int MAX_NAME = 100;
+    static final int MAX_SUFFIX_INPUT = 40;
+
+    /**
+     * Luật D15 cho tin giấy tờ (13.2, 13.4), tách khỏi {@link #validate} vì chỉ tạo tin mới gửi bản che.
+     *
+     * @param publicImages người nhặt chọn hiện bản đã vẽ che
+     * @param coverCount số bản che gửi kèm (cặp lớn/nhỏ)
+     * @param identity null là không gửi
+     */
+    public static List<FieldError> validateSensitive(ItemType type, boolean sensitive, boolean publicImages,
+            int imageCount, int coverCount, Identity identity) {
+        List<FieldError> errors = new ArrayList<>();
+        if (publicImages && (type != ItemType.FOUND || !sensitive)) {
+            errors.add(new FieldError("publicImages", "Chỉ tin nhặt được giấy tờ, thẻ mới chọn hiện ảnh"));
+        } else if (publicImages && coverCount != imageCount) {
+            errors.add(new FieldError("coverFull", "Mỗi ảnh cần đủ một bản đã che"));
+        } else if (!publicImages && coverCount > 0) {
+            errors.add(new FieldError("coverFull", "Chỉ gửi bản đã che khi chọn hiện ảnh"));
+        }
+        if (identity == null || identity.isEmpty()) {
+            return errors;
+        }
+        if (!sensitive) {
+            errors.add(new FieldError("identity", "Chỉ tin giấy tờ, thẻ mới có thông tin nhận diện"));
+            return errors;
+        }
+        String name = identity.fullName();
+        if (name != null && (name.codePointCount(0, name.length()) > MAX_NAME || IdentityNormalizer.name(name) == null)) {
+            errors.add(new FieldError("identity.fullName", "Họ tên tối đa " + MAX_NAME + " ký tự và cần có chữ cái"));
+        }
+        String suffix = identity.suffix();
+        if (suffix != null && (suffix.length() > MAX_SUFFIX_INPUT || IdentityNormalizer.suffix(suffix) == null)) {
+            errors.add(new FieldError("identity.suffix", "Cần ít nhất " + IdentityNormalizer.SUFFIX_LENGTH
+                    + " chữ hoặc số cuối trên thẻ"));
+        }
+        return errors;
+    }
+
     /** Bỏ khoảng trắng đầu cuối và ký tự NUL (Postgres từ chối U+0000 trong text); chuỗi rỗng coi như không gửi. */
     public static String clean(String s) {
         if (s == null) {

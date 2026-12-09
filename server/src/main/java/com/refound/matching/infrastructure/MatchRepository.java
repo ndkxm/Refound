@@ -97,7 +97,8 @@ public class MatchRepository {
     }
 
     /**
-     * Ghi/cập nhật điểm; dòng đã {@code dismissed} giữ nguyên trạng thái, nguồn {@code finder_report} giữ nguyên.
+     * Ghi/cập nhật điểm; dòng đã {@code dismissed} giữ nguyên trạng thái, nguồn {@code finder_report} giữ nguyên. Cặp
+     * {@code identity} (13.4) giữ nguồn, lý do và điểm cao hơn.
      *
      * @param components JSON {@code {v, d, t, c, distanceM, radiusM, deltaHours}}
      */
@@ -106,8 +107,70 @@ public class MatchRepository {
                 insert into refound.match_candidates (lost_item_id, found_item_id, score, components)
                 values (?, ?, ?, cast(? as jsonb))
                 on conflict (lost_item_id, found_item_id) do update
-                  set score = excluded.score, components = excluded.components
-                """, lostId, foundId, score, components);    }
+                  set score = case when refound.match_candidates.source = 'identity'
+                                then greatest(refound.match_candidates.score, excluded.score) else excluded.score end,
+                      components = case when refound.match_candidates.source = 'identity'
+                                then refound.match_candidates.components else excluded.components end
+                """, lostId, foundId, score, components);
+    }
+
+    /** Cặp trùng 4 ký tự cuối trên giấy tờ (13.4); {@code sameName} khi cả hai có họ tên và trùng. */
+    public record IdentityPair(UUID lostId, UUID foundId, boolean sameName) {}
+
+    /**
+     * 13.4: tin đối ứng của {@code itemId} trùng HMAC 4 ký tự cuối, cả hai danh mục nhạy cảm, đang {@code open}, khác
+     * tác giả, không chặn nhau. Không lọc khoảng cách và thời gian như {@link #pairsOf}, không cần vector.
+     */
+    public List<IdentityPair> identityPairsOf(UUID itemId) {
+        return jdbc.query("""
+                select l.id as lost_id, f.id as found_id, coalesce(li.name_hmac = fi.name_hmac, false) as same_name
+                from refound.items l join refound.items f on l.type = 'lost' and f.type = 'found'
+                  join refound.categories lc on lc.code = l.category and lc.sensitive
+                  join refound.categories fc on fc.code = f.category and fc.sensitive
+                  join refound.item_identifiers li on li.item_id = l.id
+                  join refound.item_identifiers fi on fi.item_id = f.id and fi.suffix_hmac = li.suffix_hmac
+                where (l.id = ? or f.id = ?)
+                  and l.status = 'open' and f.status = 'open' and l.deleted_at is null and f.deleted_at is null
+                  and l.author_id <> f.author_id
+                  and not exists (select 1 from refound.user_blocks b
+                                  where (b.blocker_id = l.author_id and b.blocked_id = f.author_id)
+                                     or (b.blocker_id = f.author_id and b.blocked_id = l.author_id))
+                """, (rs, i) -> new IdentityPair(rs.getObject("lost_id", UUID.class), rs.getObject("found_id", UUID.class),
+                rs.getBoolean("same_name")), itemId, itemId);
+    }
+
+    /**
+     * Ghi cặp {@code identity} bất kể ngưỡng. Cặp {@code finder_report} giữ nguồn; cặp từ nguồn khác giữ điểm cao hơn;
+     * cặp {@code identity} cũ lấy điểm mới (nhận diện vừa đổi). Dòng {@code dismissed} giữ nguyên trạng thái.
+     */
+    public void upsertIdentity(UUID lostId, UUID foundId, double score, String components) {
+        jdbc.update("""
+                insert into refound.match_candidates (lost_item_id, found_item_id, score, components, source)
+                values (?, ?, ?, cast(? as jsonb), 'identity')
+                on conflict (lost_item_id, found_item_id) do update
+                  set score = case when refound.match_candidates.source = 'identity' then excluded.score
+                                else greatest(refound.match_candidates.score, excluded.score) end,
+                      components = excluded.components,
+                      source = case when refound.match_candidates.source = 'finder_report' then 'finder_report'
+                                else 'identity' end
+                """, lostId, foundId, score, components);
+    }
+
+    /** Ứng viên {@code identity} của tin không còn trùng (vừa sửa nhận diện); tin bên kia còn mở mới xóa, như {@link #deleteStaleAuto}. */
+    public void deleteStaleIdentity(UUID itemId, List<UUID> keepPairsWith) {
+        jdbc.update("""
+                delete from refound.match_candidates m using refound.items o
+                where (m.lost_item_id = ? or m.found_item_id = ?) and m.source = 'identity'
+                  and o.id = case when m.lost_item_id = ? then m.found_item_id else m.lost_item_id end
+                  and o.status = 'open' and o.deleted_at is null
+                  and not (o.id = any(?))
+                """, ps -> {
+            ps.setObject(1, itemId);
+            ps.setObject(2, itemId);
+            ps.setObject(3, itemId);
+            ps.setArray(4, ps.getConnection().createArrayOf("uuid", keepPairsWith.toArray()));
+        });
+    }
 
     /**
      * Ứng viên {@code auto} còn {@code active} của tin mà lượt chấm mới không còn qua ngưỡng. Chỉ xóa khi tin bên kia đã

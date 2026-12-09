@@ -15,9 +15,11 @@ import com.refound.item.application.ItemQueryService;
 import com.refound.item.application.ItemService;
 import com.refound.item.application.ItemService.Edit;
 import com.refound.item.application.ItemService.ImageUpload;
+import com.refound.item.application.ItemService.Sensitive;
 import com.refound.item.domain.Bbox;
 import com.refound.item.domain.ItemRules;
 import com.refound.item.domain.ItemRules.Draft;
+import com.refound.item.domain.ItemRules.Identity;
 import com.refound.item.domain.ItemStatus;
 import com.refound.item.domain.ItemType;
 import com.refound.item.infrastructure.ItemRepository.PublicFilter;
@@ -62,6 +64,7 @@ public class ItemController {
     /**
      * FR-ITEM-01, 02. Multipart: {@code data} là chuỗi JSON (nhận cả khi phần này không có Content-Type, vì FormData
      * của React Native gửi chuỗi như text), {@code full} và {@code thumb} lặp lại 0–4 lần, cặp thứ i là ảnh vị trí i.
+     * Tin giấy tờ chọn hiện ảnh (13.2, 13.5): {@code coverFull}, {@code coverThumb} là bản đã vẽ che của ảnh i.
      */
     @PostMapping(path = "/api/v1/items", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
@@ -70,10 +73,16 @@ public class ItemController {
             @RequestPart("data") String data,
             @RequestPart(name = "full", required = false) List<MultipartFile> full,
             @RequestPart(name = "thumb", required = false) List<MultipartFile> thumb,
+            @RequestPart(name = "coverFull", required = false) List<MultipartFile> coverFull,
+            @RequestPart(name = "coverThumb", required = false) List<MultipartFile> coverThumb,
             @RequestParam(defaultValue = "false") boolean force)
             throws IOException {
         CreateItemRequest req = parse(data);
-        return service.create(CurrentUser.viewer(auth), req.toDraft(), pairs(full, thumb), force);
+        Sensitive extra = new Sensitive(Boolean.TRUE.equals(req.publicImages()),
+                pairs(coverFull, coverThumb, "coverFull", "coverThumb"),
+                req.identity() == null ? null : req.identity().toIdentity());
+        return service.create(CurrentUser.viewer(auth), req.toDraft(), pairs(full, thumb, "full", "thumb"), extra,
+                force);
     }
 
     /**
@@ -165,14 +174,15 @@ public class ItemController {
         }
     }
 
-    private static List<ImageUpload> pairs(List<MultipartFile> full, List<MultipartFile> thumb) throws IOException {
+    private static List<ImageUpload> pairs(List<MultipartFile> full, List<MultipartFile> thumb, String fullField,
+            String thumbField) throws IOException {
         List<MultipartFile> f = full == null ? List.of() : full;
         List<MultipartFile> t = thumb == null ? List.of() : thumb;
         if (f.size() != t.size()) {
-            throw invalid("thumb", "Mỗi ảnh cần đủ bản lớn và bản nhỏ");
+            throw invalid(thumbField, "Mỗi ảnh cần đủ bản lớn và bản nhỏ");
         }
         if (f.size() > ItemRules.MAX_IMAGES) { // không đọc byte của 9 ảnh chỉ để báo lỗi
-            throw invalid("full", "Tối đa " + ItemRules.MAX_IMAGES + " ảnh");
+            throw invalid(fullField, "Tối đa " + ItemRules.MAX_IMAGES + " ảnh");
         }
         List<ImageUpload> images = new ArrayList<>();
         for (int i = 0; i < f.size(); i++) {
@@ -210,6 +220,14 @@ public class ItemController {
         return ApiException.validation(List.of(new FieldError(field, message)));
     }
 
+    /** Họ tên, số trên giấy tờ (13.4): chỉ vào, không bao giờ trả ra. */
+    record IdentityRequest(String fullName, String suffix) {
+
+        Identity toIdentity() {
+            return new Identity(ItemRules.clean(fullName), ItemRules.clean(suffix));
+        }
+    }
+
     /** Phần {@code data} của {@code POST /items}. Số không gửi là null, không thành 0. */
     record CreateItemRequest(
             String type,
@@ -219,7 +237,9 @@ public class ItemController {
             LatLng location,
             Integer radiusM,
             String question,
-            String answer) {
+            String answer,
+            Boolean publicImages,
+            IdentityRequest identity) {
 
         Draft toDraft() {
             return new Draft(parseType(type), ItemRules.clean(category), ItemRules.clean(description),
@@ -228,7 +248,10 @@ public class ItemController {
         }
     }
 
-    /** {@code PATCH /items/{id}}: trường không gửi là giữ nguyên. Không đổi được loại tin và ảnh. */
+    /**
+     * {@code PATCH /items/{id}}: trường không gửi là giữ nguyên. Không đổi được loại tin và ảnh. {@code identity} gửi
+     * lên thay toàn bộ, gửi cả hai trống là xóa (13.5).
+     */
     record EditItemRequest(
             String description,
             String category,
@@ -236,7 +259,9 @@ public class ItemController {
             LatLng location,
             Integer radiusM,
             String question,
-            String answer) {
+            String answer,
+            Boolean publicImages,
+            IdentityRequest identity) {
 
         Edit toEdit() {
             GeoPoint point = null;
@@ -248,7 +273,8 @@ public class ItemController {
             }
             return new Edit(ItemRules.normalize(description), ItemRules.normalize(category),
                     happenedAt == null ? null : happenedAt.toInstant(), point, radiusM,
-                    ItemRules.normalize(question), ItemRules.normalize(answer));
+                    ItemRules.normalize(question), ItemRules.normalize(answer), publicImages,
+                    identity == null ? null : identity.toIdentity());
         }
     }
 

@@ -20,6 +20,8 @@ export type ItemRowData = {
   happenedAt: string;
   publicLocation: GeoPoint;
   thumbUrl: string | null;
+  /** Gợi ý họ tên đã che của tin giấy tờ (13.3). */
+  idHint?: string | null;
 };
 
 type Props = {
@@ -38,7 +40,9 @@ export function ItemRow({ item, from, showStatus, onPress, pressHint }: Props) {
   const categoryName = useCategoryName();
   const when = formatRelative(item.happenedAt);
   const distance = from ? formatDistance(distanceMeters(from, item.publicLocation)) : null;
-  const name = categoryName(item.category);
+  const name = item.idHint
+    ? `${categoryName(item.category)} · ${item.idHint}`
+    : categoryName(item.category);
 
   return (
     <Pressable

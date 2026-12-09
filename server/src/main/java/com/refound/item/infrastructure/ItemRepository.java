@@ -34,7 +34,9 @@ public class ItemRepository {
             i.id, i.author_id, i.type, i.status, i.category, c.sensitive, i.description, i.happened_at,
             st_y(i.location::geometry) as lat, st_x(i.location::geometry) as lng,
             st_y(i.public_location::geometry) as public_lat, st_x(i.public_location::geometry) as public_lng,
-            i.radius_m, i.embedding_status, i.closed_reason, i.created_at, i.updated_at, i.last_activity_at, i.deleted_at
+            i.radius_m, i.embedding_status, i.closed_reason, i.created_at, i.updated_at, i.last_activity_at, i.deleted_at,
+            i.public_images, i.id_hint,
+            exists(select 1 from refound.item_identifiers ii where ii.item_id = i.id) as has_identity
             """;
     static final String FROM = " from refound.items i join refound.categories c on c.code = i.category ";
 
@@ -62,12 +64,14 @@ public class ItemRepository {
             return List.of();
         }
         return jdbc.query(
-                "select id, item_id, position, full_path, thumb_path, dhash from refound.item_images "
+                "select id, item_id, position, full_path, thumb_path, dhash, cover_full_path, cover_thumb_path"
+                        + " from refound.item_images "
                         + "where item_id = any(?) order by item_id, position",
                 ps -> ps.setArray(1, ps.getConnection().createArrayOf("uuid", itemIds.toArray())),
                 (rs, i) -> new ItemImage(rs.getObject("id", UUID.class), rs.getObject("item_id", UUID.class),
                         rs.getInt("position"), rs.getString("full_path"), rs.getString("thumb_path"),
-                        rs.getObject("dhash", Long.class)));
+                        rs.getObject("dhash", Long.class), rs.getString("cover_full_path"),
+                        rs.getString("cover_thumb_path")));
     }
 
     /**
@@ -110,22 +114,40 @@ public class ItemRepository {
     public void insert(Item item) {
         jdbc.update("""
                 insert into refound.items (id, author_id, type, status, category, description, happened_at,
-                  location, public_location, radius_m, next_embed_at, last_activity_at, created_at, updated_at)
+                  location, public_location, radius_m, next_embed_at, last_activity_at, created_at, updated_at,
+                  public_images, id_hint)
                 values (?, ?, ?, ?, ?, ?, ?,
                   st_setsrid(st_makepoint(?, ?), 4326)::geography, st_setsrid(st_makepoint(?, ?), 4326)::geography,
-                  ?, ?, ?, ?, ?)
+                  ?, ?, ?, ?, ?, ?, ?)
                 """,
                 item.id(), item.authorId(), item.type().db(), item.status().db(), item.category(), item.description(),
                 utc(item.happenedAt()),
                 item.location().lng(), item.location().lat(),
                 item.publicLocation().lng(), item.publicLocation().lat(),
                 item.radiusM(), utc(item.createdAt()), utc(item.lastActivityAt()), utc(item.createdAt()),
-                utc(item.updatedAt()));
+                utc(item.updatedAt()), item.publicImages(), item.idHint());
     }
 
     public void insertImage(ItemImage image) {
-        jdbc.update("insert into refound.item_images (id, item_id, position, full_path, thumb_path, dhash) values (?, ?, ?, ?, ?, ?)",
-                image.id(), image.itemId(), image.position(), image.fullPath(), image.thumbPath(), image.dhash());
+        jdbc.update("insert into refound.item_images (id, item_id, position, full_path, thumb_path, dhash,"
+                + " cover_full_path, cover_thumb_path) values (?, ?, ?, ?, ?, ?, ?, ?)",
+                image.id(), image.itemId(), image.position(), image.fullPath(), image.thumbPath(), image.dhash(),
+                image.coverFullPath(), image.coverThumbPath());
+    }
+
+    /**
+     * Ghi HMAC họ tên, 4 ký tự cuối (13.4, BR-16); cả hai null thì xóa dòng. Không có hàm đọc lại giá trị: chỉ
+     * đối chiếu (G02) so sánh trong SQL.
+     */
+    public void replaceIdentifiers(UUID itemId, byte[] nameHmac, byte[] suffixHmac) {
+        if (nameHmac == null && suffixHmac == null) {
+            jdbc.update("delete from refound.item_identifiers where item_id = ?", itemId);
+            return;
+        }
+        jdbc.update("""
+                insert into refound.item_identifiers (item_id, name_hmac, suffix_hmac) values (?, ?, ?)
+                on conflict (item_id) do update set name_hmac = excluded.name_hmac, suffix_hmac = excluded.suffix_hmac
+                """, itemId, nameHmac, suffixHmac);
     }
 
     public void upsertSecret(UUID itemId, String question, String answer) {
@@ -219,6 +241,8 @@ public class ItemRepository {
         args.add(next.radiusM());
         args.add(utc(now));
         args.add(utc(now));
+        args.add(next.publicImages());
+        args.add(next.idHint());
         if (reembed) {
             args.add(utc(now));
         }
@@ -227,7 +251,8 @@ public class ItemRepository {
                 update refound.items set description = ?, category = ?, happened_at = ?,
                   location = st_setsrid(st_makepoint(?, ?), 4326)::geography,
                   public_location = st_setsrid(st_makepoint(?, ?), 4326)::geography,
-                  radius_m = ?, updated_at = ?, last_activity_at = ?, expiry_warned_at = null"""
+                  radius_m = ?, updated_at = ?, last_activity_at = ?, expiry_warned_at = null,
+                  public_images = ?, id_hint = ?"""
                 + embedding + (clearCaption ? ", ai_caption = null" : "")
                 + " where id = ? and status = 'open' and deleted_at is null", args.toArray()) == 1;
     }
@@ -307,7 +332,10 @@ public class ItemRepository {
                 instant(rs, "created_at"),
                 instant(rs, "updated_at"),
                 instant(rs, "last_activity_at"),
-                instant(rs, "deleted_at"));
+                instant(rs, "deleted_at"),
+                rs.getBoolean("public_images"),
+                rs.getString("id_hint"),
+                rs.getBoolean("has_identity"));
     }
 
     static Instant instant(ResultSet rs, String column) throws SQLException {

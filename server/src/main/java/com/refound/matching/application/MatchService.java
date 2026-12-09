@@ -41,7 +41,12 @@ public class MatchService {
 
 
     /** Thành phần điểm và giá trị thô, lưu ở {@code match_candidates.components} để dựng lại lý do khớp. */
-    record Stored(double v, double d, double t, double c, double distanceM, Integer radiusM, double deltaHours) {}
+    record Stored(double v, double d, double t, double c, double distanceM, Integer radiusM, double deltaHours,
+            String identity) {}
+
+    /** {@code Stored.identity}: cặp trùng giấy tờ (13.4); null với cặp thường. */
+    static final String IDENTITY_FULL = "full";
+    static final String IDENTITY_SUFFIX = "suffix";
 
     public record MatchDto(UUID matchId, ItemSummaryDto otherItem, double score, List<String> reasons, String source) {}
 
@@ -78,7 +83,7 @@ public class MatchService {
                     continue;
                 }
                 kept.add(p.lostId().equals(itemId) ? p.foundId() : p.lostId());
-                repo.upsert(p.lostId(), p.foundId(), round(score.total()), write(score.components(), in));
+                repo.upsert(p.lostId(), p.foundId(), round(score.total()), write(score.components(), in, null));
                 // Ai đăng trước cũng vậy: cặp chỉ được chấm khi tin sau có vector, lúc đó báo cả hai chủ tin.
                 if (MatchScorer.shouldNotify(score, weights)
                         && repo.markNotified(p.lostId(), p.foundId(), clock.instant())) {
@@ -88,6 +93,28 @@ public class MatchService {
             }
             repo.deleteStaleAuto(itemId, kept);
         });
+    }
+
+    /**
+     * Đối chiếu theo nhận diện kín (13.4, FR-MATCH-07): mọi tin đối ứng trùng 4 ký tự cuối trên giấy tờ, bất kể khoảng
+     * cách, thời gian và vector. Trùng cả họ tên thì điểm 1 và báo ngay cả hai tác giả (một lần mỗi cặp); chỉ trùng số thì
+     * lưu với điểm thường, không báo. Ứng viên {@code identity} cũ không còn trùng thì bỏ. Gọi trong transaction.
+     */
+    public void matchIdentity(UUID itemId) {
+        List<UUID> kept = new ArrayList<>();
+        for (MatchRepository.IdentityPair ip : repo.identityPairsOf(itemId)) {
+            Pair p = repo.pair(ip.lostId(), ip.foundId(), embeddings.model()).orElseThrow();
+            Input in = input(p);
+            Score score = MatchScorer.score(in, weights);
+            kept.add(p.lostId().equals(itemId) ? p.foundId() : p.lostId());
+            repo.upsertIdentity(p.lostId(), p.foundId(), ip.sameName() ? 1 : round(score.total()),
+                    write(score.components(), in, ip.sameName() ? IDENTITY_FULL : IDENTITY_SUFFIX));
+            if (ip.sameName() && repo.markNotified(p.lostId(), p.foundId(), clock.instant())) {
+                notifications.notify(p.lostAuthorId(), NotificationType.MATCH_FOUND, p.lostId());
+                notifications.notify(p.foundAuthorId(), NotificationType.MATCH_FOUND_FINDER, p.foundId());
+            }
+        }
+        repo.deleteStaleIdentity(itemId, kept);
     }
 
     /**
@@ -118,7 +145,7 @@ public class MatchService {
         Score score = MatchScorer.score(in, weights);
         return tx.execute(s -> {
             MatchRepository.Reported r = repo.upsertReport(lostId, foundId, round(score.total()),
-                    write(score.components(), in), clock.instant());
+                    write(score.components(), in, null), clock.instant());
             if (!"finder_report".equals(r.previousSource())) {
                 notifications.notify(lost.authorId(), NotificationType.FOUND_REPORTED, lostId);
             }
@@ -139,8 +166,14 @@ public class MatchService {
             if (other != null) {
                 Stored s = read(r.components());
                 Input raw = new Input(null, s.distanceM(), s.radiusM(), s.deltaHours(), null, null);
-                out.add(new MatchDto(r.matchId(), other, r.score(),
-                        MatchReasons.of(new Components(s.v(), s.d(), s.t(), s.c()), raw, true), r.source()));
+                List<String> reasons = new ArrayList<>();
+                if (IDENTITY_FULL.equals(s.identity())) {
+                    reasons.add("Trùng họ tên và 4 số cuối trên thẻ");
+                } else if (IDENTITY_SUFFIX.equals(s.identity())) {
+                    reasons.add("Trùng 4 số cuối trên thẻ");
+                }
+                reasons.addAll(MatchReasons.of(new Components(s.v(), s.d(), s.t(), s.c()), raw, true));
+                out.add(new MatchDto(r.matchId(), other, r.score(), reasons, r.source()));
             }
         }
         return out;
@@ -160,10 +193,10 @@ public class MatchService {
                 new MatchScorer.Category(p.foundCategory(), p.foundGroup()));
     }
 
-    private String write(Components c, Input in) {
+    private String write(Components c, Input in, String identity) {
         try {
             return json.writeValueAsString(new Stored(round(c.v()), round(c.d()), round(c.t()), round(c.c()),
-                    Math.round(in.distanceM()), in.radiusM(), round(in.deltaHours())));
+                    Math.round(in.distanceM()), in.radiusM(), round(in.deltaHours()), identity));
         } catch (JsonProcessingException e) {
             throw new IllegalStateException(e);
         }

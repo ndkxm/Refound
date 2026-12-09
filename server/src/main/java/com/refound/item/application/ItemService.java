@@ -9,6 +9,8 @@ import com.refound.common.storage.StorageClient;
 import com.refound.item.application.ItemDtos.ItemOwnerDto;
 import com.refound.item.domain.Category;
 import com.refound.item.domain.DuplicateRule;
+import com.refound.item.domain.IdHint;
+import com.refound.item.domain.IdentityNormalizer;
 import com.refound.item.domain.Item;
 import com.refound.item.domain.ItemAccess;
 import com.refound.item.domain.ItemAction;
@@ -16,6 +18,7 @@ import com.refound.item.domain.ImageHash;
 import com.refound.item.domain.ItemImage;
 import com.refound.item.domain.ItemRules;
 import com.refound.item.domain.ItemRules.Draft;
+import com.refound.item.domain.ItemRules.Identity;
 import com.refound.item.domain.ItemStateMachine;
 import com.refound.item.domain.ItemStatus;
 import com.refound.item.domain.ItemType;
@@ -54,9 +57,10 @@ public class ItemService {
     private final TransactionTemplate tx;
     private final ApplicationEventPublisher events;
     private final Clock clock;
+    private final IdentityHasher hasher;
 
     public ItemService(ItemRepository items, CategoryRepository categories, StorageClient storage, ItemViews views,
-            TransactionTemplate tx, ApplicationEventPublisher events, Clock clock) {
+            TransactionTemplate tx, ApplicationEventPublisher events, Clock clock, IdentityHasher hasher) {
         this.items = items;
         this.categories = categories;
         this.storage = storage;
@@ -64,21 +68,35 @@ public class ItemService {
         this.tx = tx;
         this.events = events;
         this.clock = clock;
+        this.hasher = hasher;
     }
 
     /** Ảnh của một vị trí: bản lớn 1024px và bản nhỏ 512px, đều JPEG do app resize (ADR-06). */
     public record ImageUpload(byte[] full, byte[] thumb) {}
 
     /**
+     * Phần D15 của tin giấy tờ (13-giay-to.md): {@code covers} là bản đã vẽ che, cặp thứ i ứng với ảnh i, chỉ có khi
+     * {@code publicImages}; {@code identity} null là không gửi.
+     */
+    public record Sensitive(boolean publicImages, List<ImageUpload> covers, Identity identity) {
+
+        public static final Sensitive NONE = new Sensitive(false, List.of(), null);
+    }
+
+    /**
      * Kiểm dữ liệu → kiểm BR-09 → nghi trùng (bỏ qua khi {@code force}, FR-MATCH-04) → upload ảnh → một transaction ghi tin, ảnh, câu hỏi kín. Ảnh lên Storage trước
      * transaction: Storage lỗi thì 503 và DB không có gì (7.3).
      */
-    public ItemOwnerDto create(Viewer me, Draft draft, List<ImageUpload> images, boolean force) {
+    public ItemOwnerDto create(Viewer me, Draft draft, List<ImageUpload> images, Sensitive extra, boolean force) {
         Instant now = clock.instant();
         Category category = categories.find(draft.category()).orElse(null);
+        boolean sensitive = category != null && category.sensitive();
         List<FieldError> errors = new ArrayList<>(ItemRules.validate(
-                draft, category != null, category != null && category.sensitive(), images.size(), now));
-        errors.addAll(imageErrors(images));
+                draft, category != null, sensitive, images.size(), now));
+        errors.addAll(ItemRules.validateSensitive(draft.type(), sensitive, extra.publicImages(), images.size(),
+                extra.covers().size(), extra.identity()));
+        errors.addAll(imageErrors(images, "full", "thumb"));
+        errors.addAll(imageErrors(extra.covers(), "coverFull", "coverThumb"));
         if (!errors.isEmpty()) {
             throw ApiException.validation(errors);
         }
@@ -89,11 +107,13 @@ public class ItemService {
         }
 
         UUID id = UUID.randomUUID();
-        List<ItemImage> stored = upload(id, images, hashes);
+        List<ItemImage> stored = upload(id, images, extra.covers(), hashes);
+        Identity identity = sensitive && extra.identity() != null && !extra.identity().isEmpty() ? extra.identity() : null;
         Item item = new Item(id, me.id(), draft.type(), ItemStatus.OPEN, category.code(), category.sensitive(),
                 draft.description(), draft.happenedAt(), draft.location(),
                 LocationRounding.publicLocation(draft.type(), draft.location()), draft.radiusM(), "pending", null,
-                now, now, now, null);
+                now, now, now, null, extra.publicImages(), identity == null ? null : IdHint.of(identity.fullName()),
+                identity != null);
 
         tx.executeWithoutResult(status -> {
             items.lockAuthor(me.id());
@@ -105,12 +125,19 @@ public class ItemService {
             if (draft.type() == ItemType.FOUND) {
                 items.upsertSecret(id, draft.question(), draft.answer());
             }
+            if (identity != null) {
+                saveIdentity(id, identity);
+                events.publishEvent(new IdentityChanged(id)); // đối chiếu theo nhận diện sau commit (13.4)
+            }
             events.publishEvent(new ItemContentChanged(id)); // job embedding chạy sau commit (I1)
         });
         return views.owner(item, stored);
     }
 
-    /** Phần {@code PATCH /items/{id}}: trường null là giữ nguyên; chuỗi đã bỏ khoảng trắng (rỗng thì bị báo lỗi độ dài). */
+    /**
+     * Phần {@code PATCH /items/{id}}: trường null là giữ nguyên; chuỗi đã bỏ khoảng trắng (rỗng thì bị báo lỗi độ dài).
+     * {@code publicImages} chỉ tắt được (bản che chỉ gửi lúc tạo); {@code identity} thay toàn bộ, cả hai trống là xóa.
+     */
     public record Edit(
             String description,
             String category,
@@ -118,7 +145,9 @@ public class ItemService {
             GeoPoint location,
             Integer radiusM,
             String question,
-            String answer) {}
+            String answer,
+            Boolean publicImages,
+            Identity identity) {}
 
     /**
      * I2: tác giả sửa tin {@code open}. Kiểm lại toàn bộ tin sau khi gộp (đổi sang danh mục nhạy cảm mà tin mất có
@@ -143,17 +172,29 @@ public class ItemService {
                 item.type() == ItemType.FOUND
                         ? or(edit.answer(), secret == null ? null : secret.answer()) : ItemRules.clean(edit.answer()));
         int imageCount = items.findImages(List.of(id)).size();
+        boolean sensitive = category != null && category.sensitive();
+        // 13.2: bản che chỉ có lúc tạo nên không bật lại được; đổi khỏi danh mục giấy tờ thì tắt luôn
+        boolean publicImages = sensitive && item.publicImages() && !Boolean.FALSE.equals(edit.publicImages());
         // thời điểm cũ không đổi thì vốn đã qua kiểm "không ở tương lai" lúc tạo
-        List<FieldError> errors = ItemRules.validate(merged, category != null,
-                category != null && category.sensitive(), imageCount, now);
+        List<FieldError> errors = new ArrayList<>(ItemRules.validate(merged, category != null, sensitive, imageCount,
+                now));
+        if (Boolean.TRUE.equals(edit.publicImages()) && !item.publicImages()) {
+            errors.add(new FieldError("publicImages", "Chỉ chọn hiện ảnh được lúc đăng tin"));
+        }
+        errors.addAll(ItemRules.validateSensitive(item.type(), sensitive, publicImages, imageCount,
+                publicImages ? imageCount : 0, edit.identity()));
         if (!errors.isEmpty()) {
             throw ApiException.validation(errors);
         }
 
+        // 13.5: đổi sang danh mục không nhạy cảm thì bỏ nhận diện; gửi identity thì thay toàn bộ (trống là xóa)
+        Identity identity = !sensitive ? new Identity(null, null) : edit.identity();
+        String idHint = identity == null ? item.idHint() : IdHint.of(identity.fullName());
+        boolean hasIdentity = identity == null ? item.hasIdentity() : !identity.isEmpty();
         Item next = new Item(id, item.authorId(), item.type(), item.status(), category.code(), category.sensitive(),
                 merged.description(), merged.happenedAt(), location,
                 LocationRounding.publicLocation(item.type(), location), merged.radiusM(), item.embeddingStatus(),
-                item.closedReason(), item.createdAt(), now, now, null);
+                item.closedReason(), item.createdAt(), now, now, null, publicImages, idHint, hasIdentity);
         boolean reembed = !next.description().equals(item.description()) || !next.category().equals(item.category());
         tx.executeWithoutResult(status -> {
             if (!items.update(next, reembed, category.sensitive(), now)) {
@@ -167,8 +208,21 @@ public class ItemService {
                     && (secret == null || !merged.question().equals(secret.question()) || !merged.answer().equals(secret.answer()))) {
                 items.upsertSecret(id, merged.question(), merged.answer());
             }
+            boolean identitySaved = identity != null && (item.hasIdentity() || !identity.isEmpty());
+            if (identitySaved) {
+                saveIdentity(id, identity);
+            }
+            if (identitySaved || (hasIdentity && !next.category().equals(item.category()))) {
+                events.publishEvent(new IdentityChanged(id)); // 13.4: chạy lại để thêm hoặc bỏ ứng viên
+            }
         });
         return ownerView(id);
+    }
+
+    /** Chỉ HMAC vào DB (BR-16); chữ gốc dừng ở đây, không ghi log. */
+    private void saveIdentity(UUID id, Identity identity) {
+        items.replaceIdentifiers(id, hasher.hash(IdentityNormalizer.name(identity.fullName())),
+                hasher.hash(IdentityNormalizer.suffix(identity.suffix())));
     }
 
     /** I7: đóng tin kèm lý do ngắn; claim {@code submitted} → {@code rejected} qua {@link ItemWithdrawn} (C4b). */
@@ -308,11 +362,11 @@ public class ItemService {
      * JPEG thật (byte đầu), ≤ 1 MB. Tomcat đã chặn > 1 MB trước ({@code max-file-size}); đây là lớp thứ hai và trả
      * cùng mã 413 {@code PAYLOAD_TOO_LARGE} như lớp đầu.
      */
-    static List<FieldError> imageErrors(List<ImageUpload> images) {
+    static List<FieldError> imageErrors(List<ImageUpload> images, String fullField, String thumbField) {
         List<FieldError> errors = new ArrayList<>();
         for (int i = 0; i < images.size(); i++) {
-            check(errors, "full[" + i + "]", images.get(i).full());
-            check(errors, "thumb[" + i + "]", images.get(i).thumb());
+            check(errors, fullField + "[" + i + "]", images.get(i).full());
+            check(errors, thumbField + "[" + i + "]", images.get(i).thumb());
         }
         return errors;
     }
@@ -326,7 +380,8 @@ public class ItemService {
         }
     }
 
-    private List<ItemImage> upload(UUID itemId, List<ImageUpload> images, List<Long> hashes) {
+    /** {@code covers} rỗng hoặc cùng số phần tử với {@code images} (đã kiểm ở {@link ItemRules#validateSensitive}). */
+    private List<ItemImage> upload(UUID itemId, List<ImageUpload> images, List<ImageUpload> covers, List<Long> hashes) {
         List<ItemImage> stored = new ArrayList<>();
         try {
             for (int pos = 0; pos < images.size(); pos++) {
@@ -334,7 +389,16 @@ public class ItemService {
                 String thumb = "items/" + itemId + "/" + pos + "_thumb.jpg";
                 storage.upload(full, images.get(pos).full(), "image/jpeg");
                 storage.upload(thumb, images.get(pos).thumb(), "image/jpeg");
-                stored.add(new ItemImage(UUID.randomUUID(), itemId, pos, full, thumb, hashes.get(pos)));
+                String coverFull = null;
+                String coverThumb = null;
+                if (!covers.isEmpty()) {
+                    coverFull = "items/" + itemId + "/" + pos + "_cover.jpg";
+                    coverThumb = "items/" + itemId + "/" + pos + "_cover_thumb.jpg";
+                    storage.upload(coverFull, covers.get(pos).full(), "image/jpeg");
+                    storage.upload(coverThumb, covers.get(pos).thumb(), "image/jpeg");
+                }
+                stored.add(new ItemImage(UUID.randomUUID(), itemId, pos, full, thumb, hashes.get(pos), coverFull,
+                        coverThumb));
             }
         } catch (RestClientException e) {
             log.warn("Upload ảnh tin {} thất bại", itemId, e);
