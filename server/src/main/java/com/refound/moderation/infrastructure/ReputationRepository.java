@@ -31,6 +31,14 @@ public class ReputationRepository {
                 userId, limit);
     }
 
+    /** {@code finderId} đã từng được cộng điểm bàn giao QR cho một claim của {@code claimantId}. */
+    public boolean qrRewardedFor(UUID finderId, UUID claimantId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                select exists (select 1 from refound.reputation_events e join refound.claims c on c.id = e.claim_id
+                               where e.user_id = ? and e.reason = 'handover_qr' and c.claimant_id = ?)
+                """, Boolean.class, finderId, claimantId));
+    }
+
     public void add(UUID userId, int delta, String reason, UUID claimId, Instant now) {
         jdbc.update("""
                 insert into refound.reputation_events (user_id, delta, reason, claim_id, created_at)

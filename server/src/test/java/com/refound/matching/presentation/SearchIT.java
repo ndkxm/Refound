@@ -170,6 +170,23 @@ class SearchIT {
         assertThat(res.get("degraded").asBoolean()).isFalse();
     }
 
+    /** Mỗi người tối đa 30 lần phải gọi Gemini trong 10 phút; câu đã có trong cache và người khác vẫn tìm được. */
+    @Test
+    void geminiCallsPerUserAreLimited() throws Exception {
+        search(b, query("found")).andExpect(status().isOk()); // lần 1, câu QUERY vào cache
+        for (int i = 2; i <= 30; i++) {
+            Map<String, Object> q = query("found");
+            q.put("text", "Tìm món số " + i);
+            search(b, q).andExpect(status().isOk());
+        }
+        Map<String, Object> over = query("found");
+        over.put("text", "Tìm món số 31");
+        search(b, over).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("RATE_LIMITED"));
+        search(b, query("found")).andExpect(status().isOk()); // có trong cache: không gọi Gemini
+        search(a, over).andExpect(status().isOk());
+        assertThat(gemini.calls).hasSize(31);
+    }
+
     /** 4.3: Gemini lỗi → lọc từ khóa trên mô tả, {@code degraded=true}. */
     @Test
     void geminiFailureDegradesToKeywords() throws Exception {

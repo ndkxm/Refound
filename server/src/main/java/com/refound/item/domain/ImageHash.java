@@ -1,5 +1,6 @@
 package com.refound.item.domain;
 
+import com.refound.common.Jpeg;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -21,6 +22,9 @@ public final class ImageHash {
 
     /** Hash của một ảnh JPEG, {@code null} nếu không giải mã được (ảnh hỏng thì chỉ không so được, không chặn đăng). */
     public static Long dhash(byte[] jpeg) {
+        if (Jpeg.tooLarge(jpeg)) { // lớp thứ hai sau kiểm ở ItemService: không giải nén ảnh khổng lồ
+            return null;
+        }
         BufferedImage img;
         try {
             img = ImageIO.read(new ByteArrayInputStream(jpeg));

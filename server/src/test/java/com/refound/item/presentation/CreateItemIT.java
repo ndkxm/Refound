@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.refound.common.JpegTest;
 import com.refound.item.domain.ImageHashTest;
 import com.refound.support.FakeStorage;
 import com.refound.support.IntegrationTest;
@@ -167,6 +168,12 @@ class CreateItemIT {
         mvc.perform(unpaired).andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors[0].field").value("thumb"));
 
         create(a, found(), 5).andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors[0].field").value("full"));
+
+        // ảnh nhỏ hơn 1 MB nhưng khai 3000 px: không giải nén, báo lỗi đúng ảnh
+        MockMultipartHttpServletRequestBuilder huge = request(a, found());
+        huge.file(new MockMultipartFile("full", "a.jpg", "image/jpeg", JPEG));
+        huge.file(new MockMultipartFile("thumb", "a.jpg", "image/jpeg", JpegTest.blank(3000, 10)));
+        mvc.perform(huge).andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors[0].field").value("thumb[0]"));
     }
 
     @Test
@@ -423,6 +430,47 @@ class CreateItemIT {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.hasIdentity").value(false));
         assertThat(jdbc.queryForObject("select count(*) from refound.item_identifiers where item_id = ?",
                 Integer.class, id)).isZero();
+    }
+
+    /**
+     * 13.4: gửi nhận diện kín tối đa 10 lần / 24 giờ mỗi người, để không dò được số trên giấy tờ người khác qua lý do
+     * khớp. Sửa phần khác và xóa nhận diện không bị đếm.
+     */
+    @Test
+    void identitySubmissionsAreRateLimited() throws Exception {
+        TestUser a = users.a();
+        Map<String, Object> card = found();
+        card.put("category", "id_card");
+        String body = create(a, card, 1).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String url = "/api/v1/items/" + json.readTree(body).get("id").asText();
+        jdbc.update("insert into refound.identity_submissions (user_id, created_at) values (?, now() - interval '25 hours')",
+                a.id()); // ngoài cửa sổ
+        for (int i = 0; i < 9; i++) {
+            jdbc.update("insert into refound.identity_submissions (user_id, created_at) values (?, now() - interval '1 hour')",
+                    a.id());
+        }
+
+        mvc.perform(patch(url).header("Authorization", a.bearer()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"identity\": {\"suffix\": \"5678\"}}"))
+                .andExpect(status().isOk()); // lần thứ 10
+        mvc.perform(patch(url).header("Authorization", a.bearer()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"identity\": {\"suffix\": \"5679\"}}"))
+                .andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("RATE_LIMITED"))
+                .andExpect(jsonPath("$.retryAfterSeconds").isNumber());
+        mvc.perform(patch(url).header("Authorization", a.bearer()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"description\": \"Thẻ căn cước nhặt ở thư viện\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(patch(url).header("Authorization", a.bearer()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"identity\": {\"fullName\": null, \"suffix\": null}}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.hasIdentity").value(false));
+
+        Map<String, Object> another = found();
+        another.put("category", "id_card");
+        another.put("identity", Map.of("suffix", "1234"));
+        create(a, another, 1).andExpect(status().isTooManyRequests());
+
+        assertThat(jdbc.queryForObject("select count(*) from refound.identity_submissions where user_id = ?",
+                Integer.class, a.id())).isEqualTo(11); // 1 cũ + 9 + lần thứ 10; lần bị chặn không được ghi
     }
 
     @Test

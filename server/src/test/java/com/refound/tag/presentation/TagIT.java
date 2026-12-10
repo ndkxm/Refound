@@ -109,6 +109,35 @@ class TagIT {
         send(b, chat, " ").andExpect(status().isBadRequest());
     }
 
+    /**
+     * Chủ không biết người quét là ai nên không chặn được: người quét gửi tối đa 5 tin khi chủ chưa trả lời, gộp cả
+     * lời nhắn lúc quét lại; chủ trả lời thì đếm lại từ đầu. Chủ nhắn không bị giới hạn.
+     */
+    @Test
+    void scannerCannotFloodOwnerWithoutReply() throws Exception {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        String code = tree(create(a, "Balo").andReturn().getResponse().getContentAsString()).get("code").asText();
+        long scanId = tree(scan(b, code, "Tin 1", null).andReturn().getResponse().getContentAsString())
+                .get("scanId").asLong();
+        String chat = "/api/v1/tags/scans/" + scanId + "/messages";
+        for (int i = 2; i <= 5; i++) {
+            send(b, chat, "Tin " + i).andExpect(status().isCreated());
+        }
+        send(b, chat, "Tin 6").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("RATE_LIMITED"));
+
+        // quét lại sau 10 phút cũng tính vào cùng số tin chưa được trả lời
+        jdbc.update("update refound.tag_scans set created_at = ? where scanner_id = ?",
+                java.sql.Timestamp.from(Instant.now().minus(TagRules.RESCAN_WINDOW).minusSeconds(5)), b.id());
+        scan(b, code, "Quét lại", null).andExpect(status().isTooManyRequests());
+
+        send(a, chat, "Mình đây").andExpect(status().isCreated());
+        send(a, chat, "Bạn để ở đâu?").andExpect(status().isCreated());
+        send(b, chat, "Ở căn tin").andExpect(status().isCreated());
+        assertThat(jdbc.queryForObject("select count(*) from refound.chat_messages where scan_id = ?", Integer.class,
+                scanId)).isEqualTo(8);
+    }
+
     @Test
     void deletingTagClosesItsChats() throws Exception {
         TestUser a = users.a();

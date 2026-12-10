@@ -18,6 +18,11 @@ public final class TagRules {
     public static final int MAX_TAGS = 20;
     /** Một người quét lại cùng một nhãn phải cách lần trước ngần này, chặn spam chủ nhãn. */
     public static final Duration RESCAN_WINDOW = Duration.ofMinutes(10);
+    /**
+     * Người quét gửi tối đa ngần này tin (kể cả lời nhắn lúc quét) khi chủ chưa trả lời. Chủ không thấy người quét là
+     * ai nên không chặn được; không giới hạn thì người quét nhắn quấy rối mãi.
+     */
+    public static final int MAX_UNANSWERED = 5;
 
     private TagRules() {}
 

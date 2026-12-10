@@ -148,6 +148,29 @@ public class ClaimRepository {
                 returning\s""" + COLUMNS, ClaimRepository::map, reason, utc(now), foundItemId);
     }
 
+    /** Xóa tài khoản: mọi claim {@code submitted} người này gửi → {@code cancelled} như tự rút (C4). */
+    public List<Claim> cancelSubmittedByClaimant(UUID claimantId, String reason, Instant now) {
+        return jdbc.query("""
+                update refound.claims set status = 'cancelled', cancel_reason = ?, updated_at = ?
+                where claimant_id = ? and status = 'submitted'
+                returning\s""" + COLUMNS, ClaimRepository::map, reason, utc(now), claimantId);
+    }
+
+    /** Xóa tài khoản: mọi claim {@code submitted} trên tin người này nhặt được → {@code rejected} như C4b. */
+    public List<Claim> rejectSubmittedOfFinder(UUID finderId, String reason, Instant now) {
+        return jdbc.query("""
+                update refound.claims set status = 'rejected', reject_reason = ?, updated_at = ?
+                where finder_id = ? and status = 'submitted'
+                returning\s""" + COLUMNS, ClaimRepository::map, reason, utc(now), finderId);
+    }
+
+    /** Người này còn là một bên của claim {@code accepted} (bàn giao chưa xong). */
+    public boolean hasAccepted(UUID userId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "select exists (select 1 from refound.claims where status = 'accepted' and (claimant_id = ? or finder_id = ?))",
+                Boolean.class, userId, userId));
+    }
+
     /** Claim vừa tự hủy (C9) kèm trạng thái trước đó. */
     public record Expired(Claim claim, ClaimStatus before) {}
 

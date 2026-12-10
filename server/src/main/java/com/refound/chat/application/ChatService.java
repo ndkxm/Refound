@@ -147,6 +147,9 @@ public class ChatService {
         if (!Jpeg.isJpeg(jpeg)) {
             throw ApiException.validation(List.of(new FieldError("image", "Ảnh phải là JPEG")));
         }
+        if (Jpeg.tooLarge(jpeg)) { // người kia giải nén ảnh này trên điện thoại
+            throw ApiException.validation(List.of(new FieldError("image", "Ảnh tối đa " + Jpeg.MAX_SIDE + " px mỗi cạnh")));
+        }
     }
 
     /** Tải ảnh lên {@code chat/<folder>/<uuid>.jpg}, trả đường dẫn để lưu vào tin. */

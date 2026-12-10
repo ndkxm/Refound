@@ -115,6 +115,46 @@ class ExpiryIT {
         assertThat(claimStatus(chatty)).isEqualTo("accepted"); // có tin nhắn 2 ngày trước
     }
 
+    /**
+     * Dữ liệu cũ: người nhặt xóa tài khoản khi đang bàn giao (trước khi bị chặn), tin {@code claimed} bị xóa mềm.
+     * Claim đó vẫn tự hủy, và không kéo cả lô rollback làm claim khác không bao giờ hết hạn.
+     */
+    @Test
+    void acceptedClaimOnDeletedItemStillExpiresWithoutBlockingOthers() throws Exception {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        UUID orphanItem = testItems.found(a).insert();
+        UUID orphan = submit(b, orphanItem);
+        call(a, "/api/v1/claims/" + orphan + "/accept");
+        jdbc.update("update refound.items set deleted_at = now() where id = ?", orphanItem);
+        UUID item = testItems.found(a).insert();
+        UUID other = submit(b, item);
+        call(a, "/api/v1/claims/" + other + "/accept");
+        jdbc.update("update refound.claims set updated_at = ? where id in (?, ?)", ago(8), orphan, other);
+
+        assertThat(claims.expireStale(now)).isEqualTo(2);
+
+        assertThat(claimStatus(orphan)).isEqualTo("cancelled");
+        assertThat(claimStatus(other)).isEqualTo("cancelled");
+        assertThat(itemStatus(item)).isEqualTo("open");
+    }
+
+    /** Cùng dữ liệu cũ: bên còn lại hủy được ngay, không phải chờ 7 ngày. */
+    @Test
+    void acceptedClaimOnDeletedItemCanBeCancelled() throws Exception {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        UUID item = testItems.found(a).insert();
+        UUID claim = submit(b, item);
+        call(a, "/api/v1/claims/" + claim + "/accept");
+        jdbc.update("update refound.items set deleted_at = now() where id = ?", item);
+
+        mvc.perform(post("/api/v1/claims/" + claim + "/cancel").header("Authorization", b.bearer())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Người nhặt đã rời đi\"}"))
+                .andExpect(status().isOk());
+        assertThat(claimStatus(claim)).isEqualTo("cancelled");
+    }
+
     @Test
     void itemBackToOpenAfterLongPauseDoesNotExpireAtOnce() throws Exception {
         TestUser a = users.a();

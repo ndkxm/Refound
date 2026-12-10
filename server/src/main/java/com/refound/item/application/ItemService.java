@@ -102,6 +102,10 @@ public class ItemService {
             throw ApiException.validation(errors);
         }
         requireUnderLimit(items.createdSince(me.id(), now.minus(PostingLimit.WINDOW)), now); // chặn sớm, trước upload
+        boolean sendsIdentity = sensitive && extra.identity() != null && !extra.identity().isEmpty();
+        if (sendsIdentity) {
+            requireIdentityUnderLimit(me, now);
+        }
         List<Long> hashes = images.stream().map(im -> ImageHash.dhash(im.thumb())).toList(); // có thể có null
         if (!force) {
             requireNotDuplicate(me, draft, hashes.stream().filter(Objects::nonNull).toList());
@@ -110,7 +114,7 @@ public class ItemService {
         List<ImageUpload> covers = paintCovers(images, extra.covers());
         UUID id = UUID.randomUUID();
         List<ItemImage> stored = upload(id, images, covers, hashes);
-        Identity identity = sensitive && extra.identity() != null && !extra.identity().isEmpty() ? extra.identity() : null;
+        Identity identity = sendsIdentity ? extra.identity() : null;
         Item item = new Item(id, me.id(), draft.type(), ItemStatus.OPEN, category.code(), category.sensitive(),
                 draft.description(), draft.happenedAt(), draft.location(),
                 LocationRounding.publicLocation(draft.type(), draft.location()), draft.radiusM(), "pending", null,
@@ -128,6 +132,8 @@ public class ItemService {
                 items.upsertSecret(id, draft.question(), draft.answer());
             }
             if (identity != null) {
+                requireIdentityUnderLimit(me, now); // đếm lại trong khóa như BR-09
+                items.recordIdentitySubmission(me.id(), now);
                 saveIdentity(id, identity);
                 events.publishEvent(new IdentityChanged(id)); // đối chiếu theo nhận diện sau commit (13.4)
             }
@@ -198,7 +204,13 @@ public class ItemService {
                 LocationRounding.publicLocation(item.type(), location), merged.radiusM(), item.embeddingStatus(),
                 item.closedReason(), item.createdAt(), now, now, null, publicImages, idHint, hasIdentity);
         boolean reembed = !next.description().equals(item.description()) || !next.category().equals(item.category());
+        boolean sendsIdentity = identity != null && !identity.isEmpty();
         tx.executeWithoutResult(status -> {
+            if (sendsIdentity) {
+                items.lockAuthor(me.id());
+                requireIdentityUnderLimit(me, now);
+                items.recordIdentitySubmission(me.id(), now);
+            }
             if (!items.update(next, reembed, category.sensitive(), now)) {
                 throw changedMeanwhile();
             }
@@ -356,6 +368,20 @@ public class ItemService {
         });
     }
 
+    /**
+     * 13.4: gửi nhận diện kín tối đa 10 lần / 24 giờ (cùng con số với BR-09 nên dùng lại {@link PostingLimit}).
+     * Không giới hạn thì sửa tin mất liên tục rồi đọc lý do khớp là dò ra số trên giấy tờ người khác.
+     */
+    private void requireIdentityUnderLimit(Viewer me, Instant now) {
+        PostingLimit.retryAfter(items.identitySubmittedSince(me.id(), now.minus(PostingLimit.WINDOW)), now)
+                .ifPresent(wait -> {
+                    throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED",
+                            "Bạn đã nhập thông tin giấy tờ " + PostingLimit.MAX_PER_WINDOW
+                                    + " lần trong 24 giờ qua, vui lòng thử lại sau.",
+                            Map.of("retryAfterSeconds", ceilSeconds(wait)));
+                });
+    }
+
     private static long ceilSeconds(Duration d) {
         return d.toSeconds() + (d.toNanosPart() > 0 ? 1 : 0);
     }
@@ -379,6 +405,8 @@ public class ItemService {
         }
         if (!Jpeg.isJpeg(b)) {
             errors.add(new FieldError(field, "Ảnh phải là JPEG"));
+        } else if (Jpeg.tooLarge(b)) {
+            errors.add(new FieldError(field, "Ảnh tối đa " + Jpeg.MAX_SIDE + " px mỗi cạnh"));
         }
     }
 
