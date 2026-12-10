@@ -1,5 +1,6 @@
 package com.refound.moderation.presentation;
 
+import com.refound.auth.application.UserPublicDto;
 import com.refound.claim.application.ClaimDtos.ClaimDto;
 import com.refound.claim.application.ClaimService;
 import com.refound.common.CurrentUser;
@@ -66,6 +67,17 @@ public class ModerationController {
     @PostMapping("/api/v1/admin/claims/{id}/resolve")
     public ClaimDto resolve(JwtAuthenticationToken auth, @PathVariable UUID id, @RequestBody ResolveRequest req) {
         return claims.resolveDispute(CurrentUser.viewer(auth), id, req.faultUserId());
+    }
+
+    @PostMapping("/api/v1/admin/claims/{id}/dismiss")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void dismissClaim(@PathVariable UUID id) {
+        service.dismissClaimReports(id);
+    }
+
+    @GetMapping("/api/v1/admin/users/locked")
+    public List<UserPublicDto> lockedUsers() {
+        return service.lockedUsers();
     }
 
     @PostMapping("/api/v1/admin/users/{id}/lock")

@@ -39,7 +39,8 @@ public final class ItemStateMachine {
             // tin claimed bị báo cáo vẫn giữ nguyên để không cắt ngang bàn giao (05 §5.1)
             case REPORT_THRESHOLD -> from == OPEN ? UNDER_REVIEW : null;
             case RESTORE -> from == UNDER_REVIEW ? OPEN : null;
-            case REMOVE -> from == UNDER_REVIEW ? CLOSED : null;
+            // admin gỡ được cả tin chưa đủ báo cáo để tự ẩn; tin claimed thì không, như I10
+            case REMOVE -> from == UNDER_REVIEW || from == OPEN ? CLOSED : null;
             case DELETE -> DELETABLE.contains(from) ? from : null;
         };
         if (to == null) {
