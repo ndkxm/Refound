@@ -53,7 +53,9 @@ export async function api<T>(
   }
 
   if (res.ok) {
-    return (res.status === 204 ? undefined : await res.json()) as T;
+    // Body rỗng (204, hoặc 201 của POST /items/{id}/reports) thì res.json() ném SyntaxError.
+    const text = await res.text();
+    return (text ? JSON.parse(text) : undefined) as T;
   }
 
   const problem = (await res.json().catch(() => ({}))) as {
