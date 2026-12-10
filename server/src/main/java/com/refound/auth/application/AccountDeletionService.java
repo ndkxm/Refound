@@ -9,6 +9,7 @@ import com.refound.common.storage.StorageClient;
 import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -25,11 +26,13 @@ public class AccountDeletionService {
     private final UserRepository users;
     private final StorageClient storage;
     private final TransactionTemplate tx;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
     public AccountDeletionService(IdentityVerifier verifier, UserRepository users, StorageClient storage,
-            TransactionTemplate tx, Clock clock) {
+            TransactionTemplate tx, ApplicationEventPublisher events, Clock clock) {
         this.verifier = verifier;
+        this.events = events;
         this.users = users;
         this.storage = storage;
         this.tx = tx;
@@ -52,8 +55,10 @@ public class AccountDeletionService {
             throw ApiException.forbidden("Tài khoản Google vừa chọn không phải tài khoản đang đăng nhập.");
         }
         // firebase_uid đổi sang giá trị ngẫu nhiên: đăng nhập lại bằng Google đó sẽ tạo tài khoản mới từ đầu.
-        List<String> images = tx.execute(s -> users.deleteAccount(userId, "deleted:" + UUID.randomUUID(),
-                DELETED_NAME, clock.instant()));
+        List<String> images = tx.execute(s -> {
+            events.publishEvent(new AccountDeleting(userId)); // còn bàn giao dở thì 409, không xóa gì
+            return users.deleteAccount(userId, "deleted:" + UUID.randomUUID(), DELETED_NAME, clock.instant());
+        });
         storage.delete(images); // sau commit: transaction rollback thì ảnh vẫn còn
     }
 }

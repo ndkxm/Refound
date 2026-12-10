@@ -11,6 +11,7 @@ import com.refound.common.WsEventPublisher;
 import com.refound.common.storage.StorageClient;
 import com.refound.notification.application.NotificationService;
 import com.refound.notification.domain.NotificationType;
+import com.refound.tag.application.TagService;
 import com.refound.tag.infrastructure.TagRepository;
 import com.refound.tag.infrastructure.TagRepository.Participants;
 import java.time.Clock;
@@ -69,6 +70,9 @@ public class TagChatService {
 
     private MessageDto save(Viewer me, Participants p, long scanId, Content content) {
         UUID other = me.is(p.ownerId()) ? p.scannerId() : p.ownerId();
+        if (!me.is(p.ownerId())) {
+            TagService.requireOwnerReplied(tags, p.tagId(), p.scannerId());
+        }
         Message m = tx.execute(s -> {
             Message saved = messages.insertScan(scanId, me.id(), content, clock.instant())
                     .orElseThrow(TagChatService::notFound);

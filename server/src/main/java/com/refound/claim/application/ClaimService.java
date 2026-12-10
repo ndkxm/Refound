@@ -2,6 +2,7 @@ package com.refound.claim.application;
 
 import static com.refound.common.Times.vn;
 
+import com.refound.auth.application.AccountDeleting;
 import com.refound.auth.application.ProfileService;
 import com.refound.auth.application.UserPublicDto;
 import com.refound.claim.application.ClaimDtos.ClaimDto;
@@ -212,8 +213,7 @@ public class ClaimService {
             for (ClaimRepository.Expired e : expired) {
                 Claim c = e.claim();
                 if (e.before() == ClaimStatus.ACCEPTED) {
-                    itemService.applyClaimEvent(c.foundItemId(), ItemAction.CLAIM_RELEASED);
-                    claims.clearHandoverCode(c.id());
+                    release(c);
                 }
                 announce(c, ClaimStatus.CANCELLED);
                 notifications.notify(c.claimantId(), NotificationType.CLAIM_EXPIRED, c.id());
@@ -288,7 +288,7 @@ public class ClaimService {
         }
         tx.executeWithoutResult(s -> {
             complete(c, to, "qr", null);
-            reputation.handoverByQr(c.finderId(), id);
+            reputation.handoverByQr(c.finderId(), c.claimantId(), id);
         });
         return view(me, load(id));
     }
@@ -325,6 +325,29 @@ public class ClaimService {
         for (Claim c : claims.rejectSubmitted(e.itemId(), reason, clock.instant())) {
             announce(c, ClaimStatus.REJECTED);
             notifications.notify(c.claimantId(), NotificationType.CLAIM_REJECTED, c.id());
+        }
+    }
+
+    /**
+     * FR-AUTH-04: chạy trong transaction xóa tài khoản, trước khi xóa mềm tin. Claim chờ của người này bị đóng để
+     * không ai chấp nhận được claim của người đã đi. Còn claim {@code accepted} thì 409: xóa mềm tin {@code claimed}
+     * làm bên kia không hủy hay hoàn tất được nữa. Đóng trước, kiểm sau: lần chấp nhận chạy song song hoặc thua
+     * (claim đã bị đóng) hoặc đã commit và bị thấy ở bước kiểm.
+     */
+    @EventListener
+    public void onAccountDeleting(AccountDeleting e) {
+        Instant now = clock.instant();
+        for (Claim c : claims.cancelSubmittedByClaimant(e.userId(), "Người gửi đã xóa tài khoản.", now)) {
+            announce(c, ClaimStatus.CANCELLED);
+            notifications.notify(c.finderId(), NotificationType.CLAIM_WITHDRAWN, c.id());
+        }
+        for (Claim c : claims.rejectSubmittedOfFinder(e.userId(), "Người đăng đã xóa tài khoản.", now)) {
+            announce(c, ClaimStatus.REJECTED);
+            notifications.notify(c.claimantId(), NotificationType.CLAIM_REJECTED, c.id());
+        }
+        if (claims.hasAccepted(e.userId())) {
+            throw ApiException.invalidState(
+                    "Bạn đang có một bàn giao chưa xong. Hoàn tất hoặc hủy nó trước khi xóa tài khoản.");
         }
     }
 
@@ -395,9 +418,15 @@ public class ClaimService {
         notifications.notify(c.finderId(), NotificationType.HANDOVER_DONE, c.id());
     }
 
-    /** I4 và hủy mã QR, dùng chung cho C5, C7. */
+    /**
+     * I4 và hủy mã QR, dùng chung cho C5, C7, C9. Tin đã bị xóa mềm (tài khoản người nhặt bị xóa trước bản sửa chặn
+     * việc này) thì không còn gì để mở lại: bỏ qua thay vì 409, nếu không claim kẹt mãi và job C9 rollback cả lô.
+     */
     private void release(Claim c) {
-        itemService.applyClaimEvent(c.foundItemId(), ItemAction.CLAIM_RELEASED);
+        boolean live = itemQuery.find(c.foundItemId()).filter(i -> i.deletedAt() == null).isPresent();
+        if (live) {
+            itemService.applyClaimEvent(c.foundItemId(), ItemAction.CLAIM_RELEASED);
+        }
         claims.clearHandoverCode(c.id());
     }
 

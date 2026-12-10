@@ -93,6 +93,87 @@ class DeleteAccountIT {
         mvc.perform(get("/api/v1/me").header("Authorization", a.bearer())).andExpect(status().isUnauthorized());
     }
 
+    /**
+     * Bàn giao dở (claim {@code accepted}) thì 409 và không đổi gì: xóa mềm tin {@code claimed} làm bên kia không hủy
+     * hay hoàn tất được nữa. Chặn cả khi người xóa là người nhặt lẫn người gửi.
+     */
+    @Test
+    void handoverInProgressBlocksDeletionAndChangesNothing() throws Exception {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        UUID item = items.found(a).status("claimed").insert();
+        UUID claim = jdbc.queryForObject("""
+                insert into refound.claims (found_item_id, claimant_id, finder_id, answer, status)
+                values (?, ?, ?, 'Thẻ xe', 'accepted') returning id
+                """, UUID.class, item, b.id(), a.id());
+        UUID pending = jdbc.queryForObject("""
+                insert into refound.claims (found_item_id, claimant_id, finder_id, answer)
+                values (?, ?, ?, 'Thẻ xe') returning id
+                """, UUID.class, items.found(b).insert(), a.id(), b.id());
+
+        deleteMe(a, googleToken(a)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("INVALID_STATE"));
+        deleteMe(b, googleToken(b)).andExpect(status().isConflict());
+
+        assertThat(count("select count(*) from refound.users where id in (?, ?) and status = 'active'", a.id(), b.id()))
+                .isEqualTo(2);
+        assertThat(count("select count(*) from refound.items where id = ? and deleted_at is null", item)).isOne();
+        assertThat(count("select count(*) from refound.claims where id = ? and status = 'accepted'", claim)).isOne();
+        // rollback cả phần đóng claim chờ
+        assertThat(count("select count(*) from refound.claims where id = ? and status = 'submitted'", pending)).isOne();
+    }
+
+    /** Claim chờ của người đi bị đóng: claim mình gửi → cancelled, claim trên tin mình nhặt → rejected; bên kia được báo. */
+    @Test
+    void pendingClaimsAreClosedAndOtherSideNotified() throws Exception {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        UUID mineSent = jdbc.queryForObject("""
+                insert into refound.claims (found_item_id, claimant_id, finder_id, answer)
+                values (?, ?, ?, 'Thẻ xe') returning id
+                """, UUID.class, items.found(b).insert(), a.id(), b.id());
+        UUID onMine = jdbc.queryForObject("""
+                insert into refound.claims (found_item_id, claimant_id, finder_id, answer)
+                values (?, ?, ?, 'Thẻ xe') returning id
+                """, UUID.class, items.found(a).insert(), b.id(), a.id());
+
+        deleteMe(a, googleToken(a)).andExpect(status().isNoContent());
+
+        assertThat(count("select count(*) from refound.claims where id = ? and status = 'cancelled'", mineSent)).isOne();
+        assertThat(count("select count(*) from refound.claims where id = ? and status = 'rejected'", onMine)).isOne();
+        assertThat(count("select count(*) from refound.notifications where user_id = ? and type = 'claim_withdrawn'",
+                b.id())).isOne();
+        assertThat(count("select count(*) from refound.notifications where user_id = ? and type = 'claim_rejected'",
+                b.id())).isOne();
+    }
+
+    /** Ảnh tin (kể cả bản che), nhận diện kín và câu hỏi kín đi cùng tài khoản; tin của người khác không bị đụng. */
+    @Test
+    void itemImagesAndSecretsAreRemoved() throws Exception {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        UUID card = items.found(a).images(1).insert();
+        String cover = "items/" + card + "/0_cover.jpg";
+        String coverThumb = "items/" + card + "/0_cover_thumb.jpg";
+        storage.upload(cover, new byte[] {1}, "image/jpeg");
+        storage.upload(coverThumb, new byte[] {1}, "image/jpeg");
+        jdbc.update("update refound.item_images set cover_full_path = ?, cover_thumb_path = ? where item_id = ?",
+                cover, coverThumb, card);
+        jdbc.update("insert into refound.item_identifiers (item_id, suffix_hmac) values (?, ?)", card, new byte[32]);
+        UUID others = items.found(b).images(1).insert();
+
+        deleteMe(a, googleToken(a)).andExpect(status().isNoContent());
+
+        assertThat(storage.file("items/" + card + "/0.jpg")).isNull();
+        assertThat(storage.file("items/" + card + "/0_thumb.jpg")).isNull();
+        assertThat(storage.file(cover)).isNull();
+        assertThat(storage.file(coverThumb)).isNull();
+        assertThat(count("select count(*) from refound.item_images where item_id = ?", card)).isZero();
+        assertThat(count("select count(*) from refound.item_identifiers where item_id = ?", card)).isZero();
+        assertThat(count("select count(*) from refound.verification_secrets where item_id = ?", card)).isZero();
+        assertThat(storage.file("items/" + others + "/0.jpg")).isNotNull();
+        assertThat(count("select count(*) from refound.verification_secrets where item_id = ?", others)).isOne();
+    }
+
     @Test
     void sameGoogleAccountLaterStartsFresh() throws Exception {
         TestUser a = users.a();

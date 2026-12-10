@@ -92,7 +92,17 @@ public class UserRepository {
                                  where s.scanner_id = ? or t.owner_id = ?))
                 union all
                 select avatar_path from refound.users where id = ? and avatar_path is not null
-                """, String.class, id, id, id, id);
+                union all
+                select u.path from refound.item_images im join refound.items i on i.id = im.item_id,
+                  unnest(array[im.full_path, im.thumb_path, im.cover_full_path, im.cover_thumb_path]) as u(path)
+                where i.author_id = ? and u.path is not null
+                """, String.class, id, id, id, id, id);
+        // ảnh tin (có thể là ảnh giấy tờ), nhận diện kín và câu hỏi kín đi cùng tài khoản; dòng tin giữ lại (V16)
+        // vì claim của người kia còn trỏ tới
+        jdbc.update("delete from refound.item_images where item_id in (select id from refound.items where author_id = ?)", id);
+        jdbc.update("delete from refound.item_identifiers where item_id in (select id from refound.items where author_id = ?)", id);
+        jdbc.update("delete from refound.verification_secrets where item_id in (select id from refound.items where author_id = ?)", id);
+        jdbc.update("delete from refound.identity_submissions where user_id = ?", id);
         jdbc.update("""
                 update refound.users set firebase_uid = ?, display_name = ?, avatar_path = null, status = 'deleted',
                   notification_prefs = '{}'::jsonb

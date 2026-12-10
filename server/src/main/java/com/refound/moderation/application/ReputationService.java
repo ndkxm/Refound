@@ -26,8 +26,14 @@ public class ReputationService {
         this.clock = clock;
     }
 
-    public void handoverByQr(UUID finderId, UUID claimId) {
-        reputation.add(finderId, HANDOVER_QR, "handover_qr", claimId, clock.instant());
+    /**
+     * C6: cộng một lần cho mỗi cặp người nhặt – người nhận. Hai tài khoản tự đăng, tự nhận, tự quét QR với nhau chỉ
+     * được +10 một lần; muốn cày phải có thêm tài khoản thật khác cho mỗi lần.
+     */
+    public void handoverByQr(UUID finderId, UUID claimantId, UUID claimId) {
+        if (!reputation.qrRewardedFor(finderId, claimantId)) {
+            reputation.add(finderId, HANDOVER_QR, "handover_qr", claimId, clock.instant());
+        }
     }
 
     /** C8: bên vi phạm trong tranh chấp. */

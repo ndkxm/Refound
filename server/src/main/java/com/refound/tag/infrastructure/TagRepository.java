@@ -102,14 +102,28 @@ public class TagRepository {
     }
 
     /** Hai bên của chat một lượt quét. */
-    public record Participants(UUID ownerId, UUID scannerId) {}
+    public record Participants(UUID tagId, UUID ownerId, UUID scannerId) {}
 
     public Optional<Participants> participants(long scanId) {
         return jdbc.query("""
-                select t.owner_id, s.scanner_id from refound.tag_scans s join refound.tags t on t.id = s.tag_id
+                select s.tag_id, t.owner_id, s.scanner_id from refound.tag_scans s join refound.tags t on t.id = s.tag_id
                 where s.id = ?
-                """, (rs, i) -> new Participants(rs.getObject("owner_id", UUID.class),
+                """, (rs, i) -> new Participants(rs.getObject("tag_id", UUID.class), rs.getObject("owner_id", UUID.class),
                 rs.getObject("scanner_id", UUID.class)), scanId).stream().findFirst();
+    }
+
+    /**
+     * Số tin người quét đã gửi (gộp mọi lượt quét của người đó trên nhãn này) kể từ tin trả lời cuối của chủ nhãn.
+     * Chủ chưa trả lời lần nào thì đếm mọi tin.
+     */
+    public int unansweredScannerMessages(UUID tagId, UUID scannerId) {
+        return jdbc.queryForObject("""
+                with thread as (
+                  select m.id, m.sender_id from refound.chat_messages m join refound.tag_scans s on s.id = m.scan_id
+                  where s.tag_id = ? and s.scanner_id = ?)
+                select count(*) from thread
+                where sender_id = ? and id > coalesce((select max(id) from thread where sender_id <> ?), 0)
+                """, Integer.class, tagId, scannerId, scannerId, scannerId);
     }
 
     private Tag map(ResultSet rs, int row) throws SQLException {

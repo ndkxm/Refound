@@ -314,6 +314,20 @@ class ClaimFlowIT {
         assertThat(reputation(a)).isEqualTo(10);
     }
 
+    /** Chống cày điểm bằng hai tài khoản: cùng cặp người nhặt – người nhận chỉ được +10 lần đầu; người nhận khác thì được. */
+    @Test
+    void qrRewardOnlyOncePerFinderClaimantPair() throws Exception {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        TestUser c = users.c();
+        for (TestUser claimant : java.util.List.of(b, b, c)) {
+            UUID claim = submit(claimant, items.found(a).insert(), "Thẻ xe");
+            call(a, post("/api/v1/claims/" + claim + "/accept")).andExpect(status().isOk());
+            scan(claimant, claim, code(a, claim)).andExpect(status().isOk());
+        }
+        assertThat(reputation(a)).isEqualTo(20); // b lần đầu +10, b lần hai 0, c +10
+    }
+
     @Test
     void wrongExpiredOrReplacedCodeIs409() throws Exception {
         TestUser a = users.a();

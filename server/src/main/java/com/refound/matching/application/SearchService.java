@@ -57,13 +57,15 @@ public class SearchService {
     private final SearchRepository repo;
     private final EmbeddingClient embeddings;
     private final AiCircuit circuit;
+    private final SearchQuota quota;
     private final CategoryRepository categories;
     private final ItemQueryService items;
     private final MatchWeights weights;
     private final Clock clock;
 
-    public SearchService(SearchRepository repo, EmbeddingClient embeddings, AiCircuit circuit,
+    public SearchService(SearchRepository repo, EmbeddingClient embeddings, AiCircuit circuit, SearchQuota quota,
             CategoryRepository categories, ItemQueryService items, MatchWeights weights, Clock clock) {
+        this.quota = quota;
         this.repo = repo;
         this.embeddings = embeddings;
         this.circuit = circuit;
@@ -87,12 +89,13 @@ public class SearchService {
 
     public record SearchResponse(List<Result> results, boolean degraded) {}
 
-    public SearchResponse search(SearchQuery q) {
+    /** @param userId người tìm, để giới hạn số lần gọi Gemini ({@link SearchQuota}) */
+    public SearchResponse search(UUID userId, SearchQuery q) {
         Category category = validate(q);
         List<float[]> vectors;
         boolean degraded = false;
         try {
-            vectors = queryVectors(q);
+            vectors = queryVectors(userId, q);
         } catch (AiUnavailable e) {
             if (q.text() == null) {
                 throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "AI_UNAVAILABLE",
@@ -150,7 +153,7 @@ public class SearchService {
     }
 
     /** Vector chữ và/hoặc ảnh của câu truy vấn; lấy từ cache trước, phần thiếu embed trong một lần gọi. */
-    private List<float[]> queryVectors(SearchQuery q) {
+    private List<float[]> queryVectors(UUID userId, SearchQuery q) {
         List<EmbeddingClient.Input> inputs = new ArrayList<>();
         List<String> keys = new ArrayList<>();
         String model = embeddings.model();
@@ -176,6 +179,10 @@ public class SearchService {
         if (!missing.isEmpty()) {
             if (circuit.isOpen()) {
                 throw new AiUnavailable();
+            }
+            if (!quota.tryAcquire(userId)) { // chỉ đếm lần phải gọi Gemini; câu đã có trong cache thì không tốn gì
+                throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED",
+                        "Bạn tìm kiếm quá nhiều lần trong ít phút, vui lòng chờ một lát rồi thử lại.");
             }
             try {
                 List<float[]> fresh = embeddings.embed(missing.stream().map(inputs::get).toList());
@@ -222,6 +229,8 @@ public class SearchService {
             }
             if (!Jpeg.isJpeg(q.image())) {
                 errors.add(new FieldError("image", "Ảnh phải là JPEG"));
+            } else if (Jpeg.tooLarge(q.image())) {
+                errors.add(new FieldError("image", "Ảnh tối đa " + Jpeg.MAX_SIDE + " px mỗi cạnh"));
             }
         }
         if (!errors.isEmpty()) {

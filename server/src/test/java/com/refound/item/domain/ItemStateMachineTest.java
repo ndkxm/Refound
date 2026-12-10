@@ -29,6 +29,7 @@ class ItemStateMachineTest {
         "I10,  OPEN,         REPORT_THRESHOLD, *,     UNDER_REVIEW",
         "I11,  UNDER_REVIEW, RESTORE,          *,     OPEN",
         "I12,  UNDER_REVIEW, REMOVE,           *,     CLOSED",
+        "I12,  OPEN,         REMOVE,           *,     CLOSED",
         "I13,  OPEN,         DELETE,           *,     OPEN",
         "I13,  CLOSED,       DELETE,           *,     CLOSED",
         "I13,  EXPIRED,      DELETE,           *,     EXPIRED",
@@ -71,9 +72,9 @@ class ItemStateMachineTest {
                 }
             }
         }
-        // 6 trạng thái × 13 hành động × 2 loại = 156 tổ hợp; 31 hợp lệ khi tách {@code *} thành hai loại
-        assertThat(allowed).hasSize(31);
-        assertThat(rejected).isEqualTo(156 - 31);
+        // 6 trạng thái × 13 hành động × 2 loại = 156 tổ hợp; 33 hợp lệ khi tách {@code *} thành hai loại
+        assertThat(allowed).hasSize(33);
+        assertThat(rejected).isEqualTo(156 - 33);
     }
 
     @Test
@@ -87,6 +88,7 @@ class ItemStateMachineTest {
         assertRejected(ItemStatus.CLAIMED, ItemAction.DELETE, ItemType.FOUND);
         // tin claimed bị báo cáo không tự chuyển under_review
         assertRejected(ItemStatus.CLAIMED, ItemAction.REPORT_THRESHOLD, ItemType.FOUND);
+        assertRejected(ItemStatus.CLAIMED, ItemAction.REMOVE, ItemType.FOUND);
         // trạng thái cuối và chờ admin
         assertRejected(ItemStatus.RETURNED, ItemAction.RENEW, ItemType.LOST);
         assertRejected(ItemStatus.CLOSED, ItemAction.RENEW, ItemType.LOST);

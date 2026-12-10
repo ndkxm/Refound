@@ -124,7 +124,13 @@ Tin nhắn trả `mine: true/false`, **không** trả `senderId`; server vốn k
 | GET         | `/admin/reports?status=open`                            | FR-ITEM-06  |
 | POST        | `/admin/items/{id}/restore`, `/admin/items/{id}/remove` | BR-10       |
 | POST        | `/admin/claims/{id}/resolve` `{faultUserId?}`           | FR-CLAIM-06 |
+| POST        | `/admin/claims/{id}/dismiss`                            | FR-CLAIM-06 |
 | POST        | `/admin/users/{id}/lock`, `/unlock`                     | FR-AUTH-03  |
+| GET         | `/admin/users/locked`                                   | FR-AUTH-03  |
+
+- `restore` là "báo cáo sai": báo cáo mở của tin → `invalid`; tin `under_review` trở lại `open` (I11), tin chưa bị ẩn giữ nguyên trạng thái. Không có báo cáo nào để đóng → 409.
+- `dismiss` đóng báo cáo claim không phải tranh chấp (C5 hủy có đánh dấu vi phạm) → `invalid`, không trừ điểm; claim `disputed` phải đi qua `resolve` (409).
+- Tác giả nhận thông báo `item_under_review` (I10), `item_restored` (I11), `item_removed` (I12); nhóm này luôn được push, không tắt được.
 
 ### P2 (chỉ làm nếu qua điểm cắt, `10-ke-hoach-3-tuan.md`)
 

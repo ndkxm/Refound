@@ -54,6 +54,17 @@ class NotificationTypeTest {
         assertThat(t.screen()).isEqualTo("tag-chat");
     }
 
+    /** Quyết định kiểm duyệt về tin của mình luôn được push, kể cả khi tắt hết. */
+    @Test
+    void moderationTypesAlwaysPushAndOpenItem() {
+        NotificationPrefs allOff = new NotificationPrefs(false, false, false, false);
+        for (NotificationType t : new NotificationType[] {
+                NotificationType.ITEM_UNDER_REVIEW, NotificationType.ITEM_RESTORED, NotificationType.ITEM_REMOVED}) {
+            assertThat(t.pushEnabled(allOff)).as(t.name()).isTrue();
+            assertThat(t.screen()).isEqualTo("item");
+        }
+    }
+
     @Test
     void dbCodesRoundTripAndAreUnique() {
         for (NotificationType t : NotificationType.values()) {

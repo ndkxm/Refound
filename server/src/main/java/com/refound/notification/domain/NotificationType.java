@@ -34,14 +34,22 @@ public enum NotificationType {
             "Có thể ai đó đã nhặt được đồ của bạn. Mở để đọc lời nhắn."),
     /** Tin nhắn mới trong chat của một lượt quét nhãn; {@code payload.id} là lượt quét (số). */
     TAG_MESSAGE("tag_message", Group.CHAT, "Tin nhắn mới về nhãn QR",
-            "Có tin nhắn mới về món đồ dán nhãn QR. Mở để trả lời.");
+            "Có tin nhắn mới về món đồ dán nhãn QR. Mở để trả lời."),
+    /** Tin của mình bị đủ người báo cáo nên tự ẩn (I10); {@code payload.id} là tin. */
+    ITEM_UNDER_REVIEW("item_under_review", Group.MODERATION, "Tin của bạn đang tạm ẩn",
+            "Tin bị nhiều người báo cáo nên tạm ẩn để quản trị viên xem xét."),
+    ITEM_RESTORED("item_restored", Group.MODERATION, "Tin của bạn đã hiện lại",
+            "Quản trị viên đã xem xét và cho tin hiện lại."),
+    ITEM_REMOVED("item_removed", Group.MODERATION, "Tin của bạn đã bị gỡ",
+            "Quản trị viên gỡ tin vì vi phạm quy định, bạn bị trừ 10 điểm uy tín.");
 
-    /** Nhóm bật/tắt, khớp các ô của {@link NotificationPrefs}. */
+    /** Nhóm bật/tắt, khớp các ô của {@link NotificationPrefs}; {@code MODERATION} không tắt được. */
     public enum Group {
         MATCH,
         CLAIM,
         CHAT,
-        EXPIRY
+        EXPIRY,
+        MODERATION
     }
 
     private final String db;
@@ -78,7 +86,7 @@ public enum NotificationType {
         }
         return switch (group) {
             case CLAIM, CHAT -> "claim";
-            case MATCH, EXPIRY -> "item";
+            case MATCH, EXPIRY, MODERATION -> "item";
         };
     }
 
@@ -89,6 +97,7 @@ public enum NotificationType {
             case CLAIM -> prefs.claim();
             case CHAT -> prefs.chat();
             case EXPIRY -> prefs.expiry();
+            case MODERATION -> true; // quyết định của quản trị viên về tin của mình: luôn báo
         };
     }
 

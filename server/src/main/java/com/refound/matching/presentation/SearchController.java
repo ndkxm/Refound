@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JacksonException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.refound.common.ApiException;
 import com.refound.common.ApiException.FieldError;
+import com.refound.common.CurrentUser;
 import com.refound.common.GeoPoint;
 import com.refound.common.LatLng;
 import com.refound.item.domain.ItemRules;
@@ -15,6 +16,8 @@ import java.io.IOException;
 import java.time.OffsetDateTime;
 import java.util.List;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
@@ -37,6 +40,7 @@ public class SearchController {
      */
     @PostMapping(path = "/api/v1/search", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public SearchResponse search(
+            @AuthenticationPrincipal Jwt jwt,
             @RequestPart("data") String data, @RequestPart(name = "image", required = false) MultipartFile image)
             throws IOException {
         SearchRequest req;
@@ -48,7 +52,7 @@ public class SearchController {
         if (req == null) {
             throw ApiException.validation("Thiếu dữ liệu tìm kiếm.");
         }
-        return search.search(req.toQuery(image == null || image.isEmpty() ? null : image.getBytes()));
+        return search.search(CurrentUser.id(jwt), req.toQuery(image == null || image.isEmpty() ? null : image.getBytes()));
     }
 
     record SearchRequest(

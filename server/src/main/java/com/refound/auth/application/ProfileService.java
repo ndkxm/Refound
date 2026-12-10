@@ -51,6 +51,9 @@ public class ProfileService {
         if (!Jpeg.isJpeg(jpeg)) {
             throw ApiException.validation("Ảnh đại diện phải là ảnh JPEG.");
         }
+        if (Jpeg.tooLarge(jpeg)) { // mọi người xem hồ sơ đều giải nén ảnh này
+            throw ApiException.validation("Ảnh đại diện tối đa " + Jpeg.MAX_SIDE + " px mỗi cạnh.");
+        }
         String path = "avatars/" + userId + ".jpg"; // ghi đè ảnh cũ, không để lại file rác
         storage.upload(path, jpeg, "image/jpeg");
         users.updateAvatarPath(userId, path);

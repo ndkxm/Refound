@@ -88,6 +88,16 @@ public class ItemRepository {
                 (rs, i) -> rs.getObject("created_at", OffsetDateTime.class).toInstant(), authorId, utc(since));
     }
 
+    /** Thời điểm người này gửi nhận diện kín (tạo hoặc sửa tin) sau {@code since}. */
+    public List<Instant> identitySubmittedSince(UUID userId, Instant since) {
+        return jdbc.query("select created_at from refound.identity_submissions where user_id = ? and created_at > ?",
+                (rs, i) -> rs.getObject("created_at", OffsetDateTime.class).toInstant(), userId, utc(since));
+    }
+
+    public void recordIdentitySubmission(UUID userId, Instant now) {
+        jdbc.update("insert into refound.identity_submissions (user_id, created_at) values (?, ?)", userId, utc(now));
+    }
+
     /**
      * Tin chưa xóa của một tác giả kèm khoảng cách tới {@code at} và dHash các ảnh (FR-MATCH-04). Luật đủ nằm ở
      * {@link DuplicateRule}. Không lọc theo thời gian vì ảnh giống thì trùng bất kể lúc nào; BR-09 (10 tin/24 giờ)

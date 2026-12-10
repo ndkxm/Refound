@@ -1,5 +1,6 @@
 package com.refound.item.domain;
 
+import com.refound.common.Jpeg;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -29,6 +30,9 @@ public final class CoverPainter {
 
     /** JPEG đã che với chất lượng {@code quality} (0–1), {@code null} nếu không giải mã được ảnh. */
     public static byte[] paint(byte[] jpeg, List<CoverMark> marks, float quality) {
+        if (Jpeg.tooLarge(jpeg)) { // lớp thứ hai sau kiểm ở ItemService: không giải nén ảnh khổng lồ
+            return null;
+        }
         BufferedImage src;
         try {
             src = ImageIO.read(new ByteArrayInputStream(jpeg));

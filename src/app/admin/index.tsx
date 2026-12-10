@@ -1,19 +1,38 @@
-import { router } from 'expo-router';
-import { Alert, FlatList, RefreshControl, Text, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Alert, FlatList, RefreshControl, View } from 'react-native';
 
-import { Button, Card, Header, Screen, useThemeColors } from '@/components/ui';
-import type { AdminCommand, Report } from '@/features/moderation/api/moderation-api';
-import { useAdminCommand, useReports } from '@/features/moderation/hooks/use-moderation';
-import { formatRelative } from '@/lib/format-time';
+import { Button, Header, Screen, Segmented, useThemeColors } from '@/components/ui';
+import type { AdminCommand } from '@/features/moderation/api/moderation-api';
+import { ClaimReportCard } from '@/features/moderation/components/claim-report-card';
+import { ItemReportCard } from '@/features/moderation/components/item-report-card';
+import { LockedUserRow } from '@/features/moderation/components/locked-user-row';
+import {
+  useAdminCommand,
+  useLockedUsers,
+  useReports,
+} from '@/features/moderation/hooks/use-moderation';
+import { claimReports, groupItemReports } from '@/features/moderation/utils/group-reports';
 
-/** Hàng chờ của quản trị viên (FR-ITEM-06, BR-10, FR-CLAIM-06, FR-AUTH-03). Server chặn người thường (X18). */
+type Tab = 'items' | 'claims' | 'locked';
+
+const count = (n: number | undefined) => (n ? ` (${n})` : '');
+
+/**
+ * Quản trị (FR-ITEM-06, BR-10, FR-CLAIM-06, FR-AUTH-03): tin bị báo cáo (gộp theo tin), báo cáo yêu cầu nhận
+ * (tranh chấp, hủy có báo vi phạm), tài khoản đang bị khóa. Server chặn người thường (X18).
+ */
 export default function AdminScreen() {
   const theme = useThemeColors();
+  const [tab, setTab] = useState<Tab>('items');
   const reports = useReports();
+  const locked = useLockedUsers();
   const command = useAdminCommand();
 
-  const run = (title: string, cmd: AdminCommand) =>
-    Alert.alert(title, 'Thao tác này có hiệu lực ngay.', [
+  const items = useMemo(() => groupItemReports(reports.data ?? []), [reports.data]);
+  const claims = useMemo(() => claimReports(reports.data ?? []), [reports.data]);
+
+  const run = (title: string, message: string, cmd: AdminCommand) =>
+    Alert.alert(title, message, [
       { text: 'Thôi', style: 'cancel' },
       {
         text: 'Đồng ý',
@@ -22,124 +41,88 @@ export default function AdminScreen() {
       },
     ]);
 
+  const refresh = (q: { isRefetching: boolean; refetch: () => unknown }) => (
+    <RefreshControl
+      refreshing={q.isRefetching}
+      onRefresh={() => void q.refetch()}
+      colors={[theme.spinner]}
+    />
+  );
+  const busy = command.isPending;
+  // danh sách rỗng thì không còn gì để kéo xuống tải lại
+  const reload = (q: { refetch: () => unknown }) => (
+    <Button title="Tải lại" variant="secondary" onPress={() => void q.refetch()} />
+  );
+
   return (
     <>
       <Header title="Quản trị" />
-      <Screen
-        edges={['bottom']}
-        loading={reports.isPending}
-        error={reports.error}
-        onRetry={() => void reports.refetch()}
-        empty={reports.data?.length === 0}
-        emptyIcon="check"
-        emptyTitle="Không có báo cáo nào chờ xử lý"
-      >
-        <FlatList
-          data={reports.data}
-          keyExtractor={(r) => r.id}
-          contentContainerClassName="gap-3 p-4"
-          refreshControl={
-            <RefreshControl
-              refreshing={reports.isRefetching}
-              onRefresh={() => void reports.refetch()}
-              colors={[theme.spinner]}
-            />
-          }
-          renderItem={({ item: r }) => <ReportCard report={r} busy={command.isPending} run={run} />}
-        />
-      </Screen>
-    </>
-  );
-}
+      <View className="flex-1 bg-stone-50 dark:bg-stone-950">
+        <View className="px-4 pt-3">
+          <Segmented
+            label="Hàng chờ quản trị"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'items', label: `Tin${count(reports.data && items.length)}` },
+              { value: 'claims', label: `Yêu cầu${count(reports.data && claims.length)}` },
+              { value: 'locked', label: `Bị khóa${count(locked.data?.length)}` },
+            ]}
+          />
+        </View>
 
-function ReportCard({
-  report: r,
-  busy,
-  run,
-}: {
-  report: Report;
-  busy: boolean;
-  run: (title: string, cmd: AdminCommand) => void;
-}) {
-  const itemId = r.itemId;
-  const claimId = r.claimId;
-  const authorId = r.authorId;
-  return (
-    <Card>
-      <View className="gap-1">
-        <Text className="text-label font-semibold text-stone-900 dark:text-stone-100">
-          {itemId ? `Báo cáo tin · ${r.itemStatus}` : `Báo cáo yêu cầu nhận · ${r.claimStatus}`}
-        </Text>
-        <Text className="text-body text-stone-700 dark:text-stone-300">{r.reason}</Text>
-        <Text className="text-caption text-stone-500 dark:text-stone-400">
-          {formatRelative(r.createdAt)}
-        </Text>
+        {tab === 'locked' ? (
+          <Screen
+            edges={['bottom']}
+            loading={locked.isPending}
+            error={locked.error}
+            onRetry={() => void locked.refetch()}
+            empty={locked.data?.length === 0}
+            emptyIcon="lock"
+            emptyTitle="Không có tài khoản nào bị khóa"
+            emptyAction={reload(locked)}
+          >
+            <FlatList
+              data={locked.data}
+              keyExtractor={(u) => u.id}
+              contentContainerClassName="gap-3 p-4"
+              refreshControl={refresh(locked)}
+              renderItem={({ item: u }) => <LockedUserRow user={u} busy={busy} run={run} />}
+            />
+          </Screen>
+        ) : (
+          <Screen
+            edges={['bottom']}
+            loading={reports.isPending}
+            error={reports.error}
+            onRetry={() => void reports.refetch()}
+            empty={(tab === 'items' ? items : claims).length === 0}
+            emptyIcon="check"
+            emptyTitle={
+              tab === 'items' ? 'Không có tin nào bị báo cáo' : 'Không có yêu cầu nào cần xử lý'
+            }
+            emptyAction={reload(reports)}
+          >
+            {tab === 'items' ? (
+              <FlatList
+                data={items}
+                keyExtractor={(g) => g.itemId}
+                contentContainerClassName="gap-3 p-4"
+                refreshControl={refresh(reports)}
+                renderItem={({ item: g }) => <ItemReportCard group={g} busy={busy} run={run} />}
+              />
+            ) : (
+              <FlatList
+                data={claims}
+                keyExtractor={(r) => r.id}
+                contentContainerClassName="gap-3 p-4"
+                refreshControl={refresh(reports)}
+                renderItem={({ item: r }) => <ClaimReportCard report={r} busy={busy} run={run} />}
+              />
+            )}
+          </Screen>
+        )}
       </View>
-      <View className="flex-row flex-wrap gap-2 pt-3">
-        {itemId ? (
-          <Button
-            title="Xem tin"
-            variant="secondary"
-            onPress={() => router.push({ pathname: '/items/[id]', params: { id: itemId } })}
-          />
-        ) : null}
-        {itemId && r.itemStatus === 'under_review' ? (
-          <>
-            <Button
-              title="Khôi phục"
-              variant="secondary"
-              disabled={busy}
-              onPress={() => run('Khôi phục tin?', { kind: 'restore', itemId })}
-            />
-            <Button
-              title="Gỡ tin"
-              variant="danger"
-              disabled={busy}
-              onPress={() => run('Gỡ tin? Tác giả bị trừ 10 uy tín.', { kind: 'remove', itemId })}
-            />
-          </>
-        ) : null}
-        {claimId && r.claimStatus === 'disputed' ? (
-          <>
-            <Button
-              title="Lỗi người gửi"
-              variant="secondary"
-              disabled={busy}
-              onPress={() =>
-                run('Người gửi vi phạm?', { kind: 'resolve', claimId, faultUserId: r.claimantId })
-              }
-            />
-            <Button
-              title="Lỗi người nhặt"
-              variant="secondary"
-              disabled={busy}
-              onPress={() =>
-                run('Người nhặt vi phạm?', { kind: 'resolve', claimId, faultUserId: r.finderId })
-              }
-            />
-            <Button
-              title="Không ai sai"
-              variant="ghost"
-              disabled={busy}
-              onPress={() =>
-                run('Đóng tranh chấp, không trừ điểm?', {
-                  kind: 'resolve',
-                  claimId,
-                  faultUserId: null,
-                })
-              }
-            />
-          </>
-        ) : null}
-        {authorId ? (
-          <Button
-            title="Khóa tác giả"
-            variant="ghost-danger"
-            disabled={busy}
-            onPress={() => run('Khóa tài khoản tác giả?', { kind: 'lock', userId: authorId })}
-          />
-        ) : null}
-      </View>
-    </Card>
+    </>
   );
 }

@@ -2,6 +2,8 @@ package com.refound.moderation.application;
 
 import static com.refound.common.Times.vn;
 
+import com.refound.auth.application.ProfileService;
+import com.refound.auth.application.UserPublicDto;
 import com.refound.common.ApiException;
 import com.refound.common.ApiException.FieldError;
 import com.refound.common.InvalidTransitionException;
@@ -15,6 +17,8 @@ import com.refound.item.domain.ItemStatus;
 import com.refound.moderation.infrastructure.ModerationRepository;
 import com.refound.moderation.infrastructure.ModerationRepository.Report;
 import com.refound.moderation.infrastructure.ReputationRepository;
+import com.refound.notification.application.NotificationService;
+import com.refound.notification.domain.NotificationType;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -25,7 +29,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Kiểm duyệt (FR-ITEM-06, BR-10, 05 I10–I12): người dùng báo cáo tin; đủ {@value #THRESHOLD} người khác nhau thì tin
- * tự ẩn ({@code under_review}); admin khôi phục hoặc gỡ, khóa / mở khóa tài khoản. Tranh chấp claim (C8) xử lý ở
+ * tự ẩn ({@code under_review}); admin khôi phục (hoặc bỏ qua báo cáo sai) hay gỡ, khóa / mở khóa tài khoản. Tác giả
+ * được báo khi tin bị ẩn, được khôi phục hoặc bị gỡ. Tranh chấp claim (C8) xử lý ở
  * {@code ClaimService.resolveDispute}. Quyền admin: {@code SecurityConfig} chặn {@code /admin/**} (X18).
  */
 @Service
@@ -34,8 +39,10 @@ public class ModerationService {
     public static final int THRESHOLD = 3;
 
     public record ReportDto(
-            UUID id, UUID itemId, String itemStatus, UUID authorId, UUID claimId, String claimStatus,
-            UUID claimantId, UUID finderId, UUID reporterId, String reason, String status, OffsetDateTime createdAt) {}
+            UUID id, UUID itemId, String itemStatus, String itemType, String itemCategory, String itemDescription,
+            UUID authorId, String authorName, UUID claimId, String claimStatus, UUID claimantId, String claimantName,
+            UUID finderId, String finderName, UUID reporterId, String reason, String status,
+            OffsetDateTime createdAt) {}
 
     public record ReputationEventDto(long id, int delta, String reason, UUID claimId, OffsetDateTime createdAt) {}
 
@@ -44,11 +51,15 @@ public class ModerationService {
     private final ReputationService reputation;
     private final ItemQueryService itemQuery;
     private final ItemService itemService;
+    private final NotificationService notifications;
+    private final ProfileService profiles;
     private final TransactionTemplate tx;
 
     public ModerationService(ModerationRepository reports, ReputationRepository reputationEvents,
             ReputationService reputation, ItemQueryService itemQuery, ItemService itemService,
-            TransactionTemplate tx) {
+            NotificationService notifications, ProfileService profiles, TransactionTemplate tx) {
+        this.notifications = notifications;
+        this.profiles = profiles;
         this.reports = reports;
         this.reputationEvents = reputationEvents;
         this.reputation = reputation;
@@ -75,7 +86,9 @@ public class ModerationService {
                 reports.insertItemReport(itemId, me.id(), reason);
                 if (item.status() == ItemStatus.OPEN && reports.openReporters(itemId, item.authorId()) >= THRESHOLD) {
                     try {
-                        itemService.applyModeration(itemId, ItemAction.REPORT_THRESHOLD);
+                        if (itemService.applyModeration(itemId, ItemAction.REPORT_THRESHOLD)) {
+                            notifications.notify(item.authorId(), NotificationType.ITEM_UNDER_REVIEW, itemId);
+                        }
                     } catch (InvalidTransitionException e) {
                         // tin vừa rời open (được nhận, bị đóng): vẫn giữ báo cáo, không ẩn
                     }
@@ -93,21 +106,40 @@ public class ModerationService {
         return reports.list(status, 200).stream().map(ModerationService::toDto).toList();
     }
 
-    /** I11: tin trở lại {@code open}, báo cáo → {@code invalid}. */
+    /**
+     * Báo cáo sai: mọi báo cáo đang mở của tin → {@code invalid}. Tin đang {@code under_review} thì trở lại
+     * {@code open} (I11) và tác giả được báo; tin chưa bị ẩn ({@code open}, {@code claimed}…) giữ nguyên trạng thái,
+     * chỉ rời hàng chờ. Không có gì để đóng hay khôi phục → 409.
+     */
     public void restore(UUID itemId) {
+        Item item = itemQuery.find(itemId).orElseThrow(() -> ApiException.notFound("Không tìm thấy tin."));
         tx.executeWithoutResult(s -> {
-            requireChanged(itemService.applyModeration(itemId, ItemAction.RESTORE));
-            reports.closeItemReports(itemId, "invalid");
+            int closed = reports.closeItemReports(itemId, "invalid");
+            boolean restored;
+            try {
+                restored = itemService.applyModeration(itemId, ItemAction.RESTORE);
+            } catch (InvalidTransitionException e) {
+                restored = false; // tin không bị ẩn: chỉ bỏ báo cáo
+            }
+            if (restored) {
+                notifications.notify(item.authorId(), NotificationType.ITEM_RESTORED, itemId);
+            } else if (closed == 0) {
+                throw ApiException.invalidState("Tin này không có báo cáo nào chờ xử lý.");
+            }
         });
     }
 
-    /** I12: tin → {@code closed}, báo cáo → {@code valid}, tác giả −10, claim chờ bị từ chối (C4b). */
+    /**
+     * I12: tin {@code under_review} hoặc {@code open} (chưa đủ báo cáo để tự ẩn) → {@code closed}, báo cáo →
+     * {@code valid}, tác giả −10, claim chờ bị từ chối (C4b).
+     */
     public void remove(UUID itemId) {
         Item item = itemQuery.find(itemId).orElseThrow(() -> ApiException.notFound("Không tìm thấy tin."));
         tx.executeWithoutResult(s -> {
             requireChanged(itemService.applyModeration(itemId, ItemAction.REMOVE));
             reports.closeItemReports(itemId, "valid");
             reputation.itemRemoved(item.authorId());
+            notifications.notify(item.authorId(), NotificationType.ITEM_REMOVED, itemId);
         });
     }
 
@@ -118,6 +150,22 @@ public class ModerationService {
                     ? "Không khóa được tài khoản này (không tồn tại, đã khóa hoặc là quản trị viên)."
                     : "Tài khoản này không bị khóa.");
         }
+    }
+
+    /**
+     * Đóng báo cáo claim không phải tranh chấp (C5 hủy có đánh dấu vi phạm) sau khi admin xem. Không trừ điểm: muốn
+     * xử phạt thì khóa tài khoản. Không có báo cáo mở hoặc claim đang tranh chấp → 409.
+     */
+    public void dismissClaimReports(UUID claimId) {
+        if (reports.dismissClaimReports(claimId) == 0) {
+            throw ApiException.invalidState(
+                    "Không có báo cáo nào để đóng. Tranh chấp phải chọn bên vi phạm hoặc \"Không ai sai\".");
+        }
+    }
+
+    /** Tài khoản đang bị khóa (tối đa 200), để admin mở lại. */
+    public List<UserPublicDto> lockedUsers() {
+        return reports.lockedUserIds(200).stream().map(profiles::publicProfile).toList();
     }
 
     /** X22: chỉ xem lịch sử uy tín của chính mình; admin xem được của mọi người. */
@@ -138,7 +186,8 @@ public class ModerationService {
     }
 
     private static ReportDto toDto(Report r) {
-        return new ReportDto(r.id(), r.itemId(), r.itemStatus(), r.authorId(), r.claimId(), r.claimStatus(),
-                r.claimantId(), r.finderId(), r.reporterId(), r.reason(), r.status(), vn(r.createdAt()));
+        return new ReportDto(r.id(), r.itemId(), r.itemStatus(), r.itemType(), r.itemCategory(), r.itemDescription(),
+                r.authorId(), r.authorName(), r.claimId(), r.claimStatus(), r.claimantId(), r.claimantName(),
+                r.finderId(), r.finderName(), r.reporterId(), r.reason(), r.status(), vn(r.createdAt()));
     }
 }

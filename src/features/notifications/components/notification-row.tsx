@@ -29,6 +29,9 @@ const looks: Partial<Record<string, { icon: IconName; tone: Tone }>> = {
   claim_expired: { icon: 'clock', tone: 'muted' },
   item_expiring: { icon: 'clock', tone: 'muted' },
   item_expired: { icon: 'clock', tone: 'muted' },
+  item_under_review: { icon: 'alert', tone: 'lost' },
+  item_restored: { icon: 'check', tone: 'found' },
+  item_removed: { icon: 'trash', tone: 'muted' },
 };
 
 /** Một thông báo: icon theo loại; chưa đọc thì nổi thành thẻ, chữ đậm và có chấm. */

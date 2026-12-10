@@ -117,6 +117,8 @@ public class TagService {
                     "Bạn vừa nhắn cho chủ nhãn này, vui lòng chờ ít phút rồi gửi tiếp.",
                     Map.of("retryAfterSeconds", ceilSeconds(wait)));
         });
+        // shortcut: đếm rồi ghi không khóa, hai request song song có thể vượt một tin; chặn quấy rối là đủ
+        requireOwnerReplied(tags, t.id(), me.id());
         long scanId = tx.execute(s -> {
             long id = tags.insertScan(t.id(), me.id(), message, location, now);
             messages.insertScan(id, me.id(), new ChatRepository.Content(message, null, null), now);
@@ -124,6 +126,14 @@ public class TagService {
             return id;
         });
         return new ScanResult(scanId);
+    }
+
+    /** Người quét đã gửi {@link TagRules#MAX_UNANSWERED} tin mà chủ chưa trả lời → 429. */
+    public static void requireOwnerReplied(TagRepository tags, UUID tagId, UUID scannerId) {
+        if (tags.unansweredScannerMessages(tagId, scannerId) >= TagRules.MAX_UNANSWERED) {
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED",
+                    "Bạn đã gửi " + TagRules.MAX_UNANSWERED + " tin mà chủ nhãn chưa trả lời. Chờ chủ nhãn trả lời rồi nhắn tiếp.");
+        }
     }
 
     private Tag owned(Viewer me, UUID id) {
