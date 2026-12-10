@@ -96,7 +96,11 @@ export function ExploreMap({ filter, me, onLocate, topInset, heat = false }: Pro
             id={item.id}
             lngLat={toLngLat(item.publicLocation)}
             anchor="center"
-            onPress={() => setSelectedId(item.id)}
+            onPress={(e) => {
+              // MapLibre v11: onPress của Marker lan lên Map, Map lại bỏ chọn ngay.
+              e.stopPropagation();
+              setSelectedId(item.id);
+            }}
           >
             <Pressable
               accessibilityRole="button"
