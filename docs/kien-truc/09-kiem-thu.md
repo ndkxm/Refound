@@ -25,7 +25,7 @@ Không viết test giao diện tự động (E2E): 3 tuần không đủ để g
 
 ## 9.3 Kịch bản demo (5–7 phút, máy A = Finder, máy B = Owner)
 
-Chuẩn bị: nạp dữ liệu mẫu (`./mvnw spring-boot:run -Dspring-boot.run.arguments=--seed`, nạp 60 tin kèm vector có sẵn), đánh thức server 10 phút trước, đăng nhập sẵn hai máy bằng hai tài khoản Google khác nhau.
+Chuẩn bị: nạp dữ liệu mẫu (`./mvnw spring-boot:run -Dspring-boot.run.arguments=--seed`, nạp 48 tin kèm vector có sẵn), đánh thức server 10 phút trước, đăng nhập sẵn hai máy bằng hai tài khoản Google khác nhau.
 
 | #   | Máy                       | Thao tác                                                             | Điểm cần nói                             |
 | --- | ------------------------- | -------------------------------------------------------------------- | ---------------------------------------- |

@@ -142,9 +142,9 @@ Trùng → `409 DUPLICATE_SUSPECTED` kèm id tin cũ; app hỏi "Bạn đã đă
 
 **Bộ dữ liệu mẫu** `server/src/test/resources/eval/`:
 
-- 30 tin `found` có ảnh **do nhóm tự chụp trong trường** (không lấy ảnh mạng), 30 tin `lost` dạng truy vấn, mỗi tin có đáp án `expected_found_id`.
-- Cố ý có "bẫy": 3 tai nghe đen, 3 bình nước xanh, 2 ví nâu, 2 thẻ sinh viên **giả** (không dùng thẻ thật).
-- Một nửa tin `lost` chỉ có chữ (kiểm tra chữ↔ảnh), mô tả kiểu sinh viên viết thật ("tai nghe trắng hộp sứt góc").
+- 30 tin `found` có ảnh, 18 tin `lost` dạng truy vấn, mỗi tin có đáp án `expected_found_id`. 12 tin `found` không có tin `lost` nào là nhiễu, giữ số ứng viên ở 30 để top-5 không dễ hơn thực tế (giảm từ 30 cặp ngày 11/12/2026, D16). Ảnh 18 cặp **do nhóm tự chụp trong trường**; ảnh 12 tin nhiễu lấy từ Wikimedia Commons, chỉ CC0 / public domain (`eval/nguon-anh-nhieu.md`).
+- Cố ý có "bẫy": 2 ví da đen, 2 hộp tai nghe đen (Redmi, QCY), 2 chuột gaming; tin nhiễu thêm tai nghe, ví, balo. Bộ hiện không có thẻ (danh mục nhạy cảm); nếu thêm thì chỉ dùng thẻ **giả**.
+- Mỗi tin 1 ảnh, kể cả tin `lost` (chốt 11/12/2026, D16); trường hợp tin `lost` chỉ có chữ đọc ở dòng chữ↔ảnh. Mô tả kiểu sinh viên viết thật ("tai nghe trắng hộp sứt góc").
 - Cùng file dùng làm dữ liệu demo (lệnh seed, `09-kiem-thu.md`).
 
 **Lệnh:** `./mvnw test -Dgroups=eval` → in top-1, top-5, MRR. Vector đã tính lưu ở `eval/cache-<model>.json`; xóa file để tính lại. Chạy lại khi đổi trọng số không tốn token.
@@ -157,4 +157,4 @@ Trùng → `409 DUPLICATE_SUSPECTED` kèm id tin cũ; app hỏi "Bạn đã đă
 
 Số chiều **768** cố định (U3). Hiệu chỉnh `c0, c1` từ phân bố cosine thu được. Chỉnh trọng số bằng lưới bước 0,05, chỉ đổi khi top-5 tăng ≥ 5 điểm (bộ mẫu nhỏ, tránh khớp quá mức). Mục tiêu G1: top-5 ≥ 70%. Nếu chỉ bằng cosine mà top-5 còn thấp xa mục tiêu, thử gộp chữ và ảnh của một tin thành một vector (nhiều phần trong một `content` cho ra một vector tổng hợp) trước khi tính tới đổi model.
 
-Chi phí: embedding miễn phí ở gói free; khoảng 60 ảnh + 60 đoạn chữ ≈ 120 lời gọi (hoặc ít hơn nếu gộp nhiều ảnh mỗi request), chạy lại dùng cache.
+Chi phí: embedding miễn phí ở gói free; khoảng 48 ảnh + 96 đoạn chữ ≈ 145 phần đầu vào (hoặc ít hơn nếu gộp nhiều ảnh mỗi request), chạy lại dùng cache.
