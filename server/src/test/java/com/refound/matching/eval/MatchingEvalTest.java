@@ -72,8 +72,12 @@ class MatchingEvalTest {
                 "Cache thiếu vector: đặt GEMINI_API_KEY để tính (tốn khoảng " + all.size() + " phần đầu vào)");
         EmbeddingClient gemini = complete ? null : new GeminiEmbeddingClient(RestClient.builder(),
                 "https://generativelanguage.googleapis.com/v1beta", key, MODEL);
-        cache.getOrEmbed(all, gemini);
-        cache.saveIfChanged(json);
+        try {
+            cache.getOrEmbed(all, gemini);
+        } finally {
+            // Gói free giới hạn 100 phần/phút: lỗi 429 giữa chừng vẫn giữ các lô đã xong, chạy lại chỉ tính phần còn thiếu
+            cache.saveIfChanged(json);
+        }
 
         Map<String, Vectors> v = new HashMap<>();
         inputs.forEach((id, in) -> {

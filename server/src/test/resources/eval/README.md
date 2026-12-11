@@ -6,9 +6,11 @@ Dùng cho hai việc: đo độ chính xác (`./mvnw test -Dgroups=eval`, 04 §4
 
 ## Cần chuẩn bị
 
-- 30 tin `found` có ảnh **do nhóm tự chụp trong trường** (không lấy ảnh mạng), 30 tin `lost`, mỗi tin lost chỉ ra tin found đúng.
-- "Bẫy": 3 tai nghe đen, 3 bình nước xanh, 2 ví nâu, 2 thẻ sinh viên **giả** (không dùng thẻ thật).
-- Một nửa tin `lost` chỉ có chữ, viết kiểu sinh viên thật ("tai nghe trắng hộp sứt góc").
+- 30 tin `found` có ảnh, 18 tin `lost`, mỗi tin lost chỉ ra tin found đúng.
+  12 tin found còn lại là nhiễu (không tin lost nào trỏ tới), chỉ để làm đông bộ ứng viên: top-5 trong 18 tin dễ hơn nhiều so với trong 30.
+- Ảnh 18 cặp **do nhóm tự chụp trong trường**; ảnh 12 tin nhiễu lấy từ Wikimedia Commons (CC0 / public domain), nguồn ở `nguon-anh-nhieu.md`.
+- "Bẫy": 2 ví da đen, 2 hộp tai nghe đen (Redmi, QCY), 2 chuột gaming (trắng, đen). Bộ hiện không có thẻ (danh mục nhạy cảm); thêm thì chỉ dùng thẻ **giả**.
+- Mỗi tin 1 ảnh (cả tin `lost`, chốt 11/12/2026); mô tả tin `lost` viết kiểu sinh viên thật ("tai nghe trắng hộp sứt góc").
 - Ảnh JPEG trong `images/`, **đã xoay đúng chiều** (code không đọc EXIF), cạnh dài bao nhiêu cũng được: code tự thu về 1024 và 512 px.
 
 ## `dataset.json`
@@ -52,12 +54,12 @@ Dùng cho hai việc: đo độ chính xác (`./mvnw test -Dgroups=eval`, 04 §4
 ## Chạy
 
 ```bash
-# Lần đầu: tính vector (cần key, khoảng 60 ảnh + 120 đoạn chữ, gửi theo lô 50) rồi lưu cache-gemini-embedding-2.json
+# Lần đầu: tính vector (cần key, khoảng 48 ảnh + 96 đoạn chữ, gửi theo lô 50) rồi lưu cache-gemini-embedding-2.json
 GEMINI_API_KEY=… ./mvnw test -Dgroups=eval
 # Các lần sau: đọc cache, không tốn request. Đổi ảnh/mô tả thì chỉ phần đổi được tính lại.
 ./mvnw test -Dgroups=eval
 
-# Nạp 60 tin làm dữ liệu demo (tin có đủ vector trong cache thì gắn luôn, còn lại job embedding làm)
+# Nạp 48 tin làm dữ liệu demo (tin có đủ vector trong cache thì gắn luôn, còn lại job embedding làm)
 ./mvnw spring-boot:run -Dspring-boot.run.arguments=--seed
 ```
 

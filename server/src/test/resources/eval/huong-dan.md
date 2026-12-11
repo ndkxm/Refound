@@ -23,55 +23,67 @@ Chia hai người: **A đóng vai người nhặt** (chụp ảnh tin `f..`, vi�
 
 ## Bước 1. Gom đồ
 
-`dataset.json` đã có sẵn 30 cặp theo danh sách dưới. Đồ mượn của nhau là được, miễn mỗi dòng là **một món thật**.
-Không có món nào thì thay bằng món khác cùng danh mục, sửa chữ trong `description` cho khớp.
+`dataset.json` có sẵn 30 món theo danh sách dưới: **18 cặp** (tin nhặt + tin mất) và **12 tin nhiễu** (chỉ có tin
+nhặt, 1 ảnh, không có tin mất). Đồ mượn của nhau là được, miễn mỗi dòng là **một món thật**. Không có món nào thì thay
+bằng món khác cùng danh mục, sửa chữ trong `description` cho khớp.
+
+Bộ mẫu ban đầu định 30 cặp, giảm còn 18 ngày 11/12/2026 vì chỉ gom được chừng đó (D16). Tin nhiễu giữ số tin nhặt ở 30:
+top-5 xếp hạng trong toàn bộ tin nhặt, bộ càng nhỏ càng dễ lọt top-5 (xếp ngẫu nhiên đã trúng 5/18 ≈ 28%, so với 5/30
+≈ 17%). Tin nhiễu nên cùng danh mục với các món có cặp (thêm tai nghe, bình nước, balo khác) để làm khó hệ thống.
 
 | Cặp | Món                                  | Danh mục tin nhặt | Kiểu lệch của tin mất           | Tin mất có ảnh |
 | --- | ------------------------------------ | ----------------- | ------------------------------- | -------------- |
-| 01  | tai nghe đen #1 (bẫy)                | `earphones`       | chuẩn                           | có             |
-| 02  | tai nghe đen #2 (bẫy)                | `earphones`       | hôm sau mới nhặt                | không          |
-| 03  | tai nghe đen #3 (bẫy)                | `earphones`       | nhớ sai chỗ                     | có             |
-| 04  | bình nước xanh #1 (bẫy)              | `bottle`          | chuẩn                           | không          |
-| 05  | bình nước xanh #2 (bẫy)              | `bottle`          | qua cuối tuần mới nhặt          | có             |
-| 06  | bình nước xanh #3 (bẫy)              | `bottle`          | nhặt trước giờ mất (nhớ sai giờ)| không          |
-| 07  | ví nâu #1 (bẫy)                      | `wallet`          | chuẩn                           | có             |
-| 08  | ví nâu #2 (bẫy)                      | `wallet`          | hôm sau                         | không          |
-| 09  | thẻ sinh viên **giả** #1 (bẫy)       | `student_card`    | chuẩn                           | không (nhạy cảm) |
-| 10  | thẻ sinh viên **giả** #2 (bẫy)       | `student_card`    | nhớ sai chỗ                     | không (nhạy cảm) |
-| 11  | tai nghe trắng có hộp                | `earphones`       | chuẩn                           | có             |
-| 12  | điện thoại                           | `phone`           | chuẩn                           | không          |
-| 13  | củ sạc + cáp                         | `charger`         | chọn nhầm `phone` (cùng nhóm)   | có             |
-| 14  | chùm chìa khóa                       | `keys`            | hôm sau                         | không          |
-| 15  | balo                                 | `bag`             | chuẩn                           | có             |
-| 16  | áo khoác                             | `clothing`        | cuối tuần                       | không          |
-| 17  | mũ lưỡi trai                         | `clothing`        | chọn nhầm `other` (khác nhóm)   | có             |
-| 18  | sách giáo trình                      | `book`            | chuẩn                           | không          |
-| 19  | vở / sổ tay                          | `book`            | nhớ sai chỗ                     | có             |
-| 20  | laptop hoặc máy tính bảng            | `laptop`          | chuẩn                           | không          |
-| 21  | chuột máy tính                       | `other`           | hôm sau                         | có             |
-| 22  | ô / dù                               | `other`           | chọn nhầm `clothing` (khác nhóm)| không          |
-| 23  | hộp bút                              | `other`           | chuẩn                           | có             |
-| 24  | kính mắt                             | `other`           | nhớ sai chỗ                     | không          |
-| 25  | túi vải tote                         | `bag`             | cuối tuần                       | có             |
-| 26  | sạc dự phòng                         | `charger`         | chuẩn                           | không          |
-| 27  | máy tính cầm tay                     | `other`           | nhặt trước giờ mất              | có             |
-| 28  | đồng hồ đeo tay                      | `other`           | hôm sau                         | không          |
-| 29  | bình giữ nhiệt (khác màu bình xanh)  | `bottle`          | chuẩn                           | có             |
-| 30  | thẻ xe / móc khóa                    | `keys`            | chuẩn                           | không          |
+| 01  | điện thoại Vivo vỡ màn               | `phone`           | chuẩn                           | có             |
+| 02  | rubik 3x3 DaYan                      | `other`           | hôm sau mới nhặt                | có             |
+| 03  | ví da đen #1, da sần (bẫy)           | `wallet`          | nhớ sai chỗ                     | có             |
+| 04  | bàn phím cơ                          | `other`           | chọn nhầm `laptop` (khác nhóm)  | có             |
+| 05  | chuột gaming trắng (bẫy)             | `other`           | chuẩn                           | có             |
+| 06  | đàn guitar Yamaha                    | `other`           | qua cuối tuần mới nhặt          | có             |
+| 07  | mũ bảo hiểm xanh dán sticker         | `other`           | chọn nhầm `clothing` (khác nhóm)| có             |
+| 08  | dù cán dài nhiều màu                 | `other`           | nhặt trước giờ mất (nhớ sai giờ)| có             |
+| 09  | hộp tai nghe đen Redmi (bẫy)         | `earphones`       | chuẩn                           | có             |
+| 10  | máy tính Casio fx-580VN X            | `other`           | nhặt trước giờ mất              | có             |
+| 11  | ví da đen #2, da trơn (bẫy)          | `wallet`          | hôm sau                         | có             |
+| 12  | chìa khóa xe Honda                   | `keys`            | chuẩn                           | có             |
+| 13  | hộp tai nghe đen QCY (bẫy)           | `earphones`       | nhớ sai chỗ                     | có             |
+| 14  | cáp sạc trắng Type-C                 | `charger`         | chọn nhầm `phone` (cùng nhóm)   | có             |
+| 15  | sách ngữ pháp tiếng Nhật N2          | `book`            | nhớ sai chỗ                     | có             |
+| 16  | chuột gaming đen (bẫy)               | `other`           | chuẩn                           | có             |
+| 17  | tai nghe có dây vỏ xanh lá           | `earphones`       | hôm sau                         | có             |
+| 18  | bảng vẽ Wacom                        | `other`           | chuẩn                           | có             |
+| 19  | tai nghe trắng có hộp (Commons)      | `earphones`       | nhiễu: không có tin mất         | —              |
+| 20  | tai nghe chụp tai đen (Commons)      | `earphones`       | nhiễu: không có tin mất         | —              |
+| 21  | 2 bình kim loại xanh, bạc (Commons)  | `bottle`          | nhiễu: không có tin mất         | —              |
+| 22  | chai nhựa nắp xanh (Commons)         | `bottle`          | nhiễu: không có tin mất         | —              |
+| 23  | ví da nâu có quai (Commons)          | `wallet`          | nhiễu: không có tin mất         | —              |
+| 24  | balo đỏ phối xanh (Commons)          | `bag`             | nhiễu: không có tin mất         | —              |
+| 25  | balo xám Ubuntu (Commons)            | `bag`             | nhiễu: không có tin mất         | —              |
+| 26  | mũ lưỡi trai xám (Commons)           | `clothing`        | nhiễu: không có tin mất         | —              |
+| 27  | sổ tay kèm bút (Commons)             | `book`            | nhiễu: không có tin mất         | —              |
+| 28  | củ sạc + cáp (Commons)               | `charger`         | nhiễu: không có tin mất         | —              |
+| 29  | chùm chìa khóa (Commons)             | `keys`            | nhiễu: không có tin mất         | —              |
+| 30  | ô gấp nâu (Commons)                  | `other`           | nhiễu: không có tin mất         | —              |
 
-"Bẫy" là các món na ná nhau: hệ thống phải phân biệt được tai nghe đen #1 với #2, #3. Ba món bẫy cùng loại nên **khác
-nhau ở chi tiết** (hiệu, vết xước, sticker) để người thật phân biệt được; hệ thống cũng phải phân biệt được.
+"Bẫy" là các món na ná nhau: hệ thống phải phân biệt được ví đen #1 với #2, hộp tai nghe Redmi với QCY, chuột trắng với
+chuột đen. Các món bẫy cùng loại nên **khác nhau ở chi tiết** (hiệu, vết xước, sticker) để người thật phân biệt được;
+hệ thống cũng phải phân biệt được.
 
-**Thẻ sinh viên: chỉ dùng thẻ giả** (tự in, tên và mã số bịa). Không chụp thẻ thật, CCCD hay thẻ ngân hàng thật.
+Bộ hiện không có món thuộc danh mục nhạy cảm (3 loại thẻ). Nếu thêm thì **chỉ dùng thẻ giả** (tự in, tên và mã số bịa),
+không chụp thẻ thật, CCCD hay thẻ ngân hàng thật.
 
 ## Bước 2. Chụp ảnh
 
-Tổng cộng 74 ảnh: mỗi tin nhặt 2 ảnh (`f01a.jpg`, `f01b.jpg`), 14 tin mất có ảnh mỗi tin 1 ảnh (`l01a.jpg`…).
+Tổng cộng 48 ảnh, **mỗi tin 1 ảnh** (chốt 11/12/2026). Nhóm chụp 36 ảnh: 18 món có cặp mỗi món 2 ảnh, một cho tin nhặt
+(`f01a.jpg`) và một cho tin mất (`l01a.jpg`); 36 ảnh này đã chép vào `images/` ngày 11/12/2026, ảnh có dải chữ của
+camera (ngày giờ, "NOTE 12 PRO") ở đáy đã cắt bỏ dải đó, vì dải giống nhau ở cả hai phía làm cặp đúng dễ khớp hơn thực
+tế. Ảnh 12 tin nhiễu (`f19a.jpg` … `f30a.jpg`) **đã có sẵn** trong `images/`: lấy từ
+Wikimedia Commons, chỉ ảnh CC0 hoặc public domain (nguồn ở `nguon-anh-nhieu.md`), mô tả đã điền trong `dataset.json`.
+Muốn thay bằng ảnh tự chụp thì giữ tên file, sửa `category`, `description`; không chụp lại món đã có cặp.
 
 **Tin nhặt (A chụp)**, như người nhặt chụp vội để đăng:
 
 - Chụp tại chỗ trong trường (bàn thư viện, ghế đá, sàn hành lang), **không** dọn nền trắng, không chỉnh màu.
-- Ảnh `a`: cả món đồ; ảnh `b`: góc khác hoặc cận một đặc điểm (logo, vết xước).
+- Chụp cả món, thấy được đặc điểm riêng (logo, vết xước, sticker) nếu có: đây là thứ giúp phân biệt các món bẫy.
 - Ánh sáng thật: có ảnh hơi tối, hơi nghiêng cũng được.
 
 **Tin mất có ảnh (B chụp)**, như ảnh chủ đồ chụp từ trước:
@@ -89,13 +101,14 @@ Tổng cộng 74 ảnh: mỗi tin nhặt 2 ảnh (`f01a.jpg`, `f01b.jpg`), 14 ti
   properties" → chọn hết → OK. Hoặc tắt "Lưu vị trí" trong ứng dụng camera trước khi chụp.
 - Định dạng JPEG (`.jpg`), kích thước bao nhiêu cũng được (code tự thu nhỏ). Ảnh HEIC của iPhone thì đổi sang JPEG, hoặc
   đặt camera "Most Compatible" trước khi chụp.
-- Đặt tên **đúng** như trong `dataset.json` (chữ thường): `f01a.jpg`, `f01b.jpg`, `l01a.jpg`… và chép vào thư mục
+- Đặt tên **đúng** như trong `dataset.json` (chữ thường): `f01a.jpg`, `l01a.jpg`… và chép vào thư mục
   `images/` cạnh file này.
 
 ## Bước 3. Viết mô tả, điền `dataset.json`
 
-Mở `dataset.json`. Mọi chỗ ghi **`ĐIỀN:`** là chỗ phải thay. Giờ, tọa độ đã đặt sẵn theo kiểu lệch ở bảng trên; sửa
-cho khớp thực tế nếu muốn, nhưng giữ đúng kiểu lệch.
+Mở `dataset.json`. Mọi chỗ ghi **`ĐIỀN:`** là chỗ phải thay (bộ hiện tại đã điền xong ngày 11/12/2026; phần dưới để
+sửa hoặc thêm món). Giờ, tọa độ đã đặt sẵn theo kiểu lệch ở bảng trên; sửa cho khớp thực tế nếu muốn, nhưng giữ đúng
+kiểu lệch.
 
 **`description` của tin nhặt (A):** như người nhặt viết, 1–2 câu, có màu, hiệu, đặc điểm, nơi nhặt.
 
@@ -137,32 +150,37 @@ Bash:
 GEMINI_API_KEY=<key> ./mvnw test -Dgroups=eval
 ```
 
-Lần đầu gọi Gemini khoảng 190 phần đầu vào (vài lô), lưu vector vào `cache-gemini-embedding-2.json`. Các lần sau đọc
+Lần đầu gọi Gemini khoảng 145 phần đầu vào (vài lô), lưu vector vào `cache-gemini-embedding-2.json`. Các lần sau đọc
 cache, không cần key, không tốn request; sửa ảnh hay mô tả thì chỉ phần đã sửa được tính lại.
 
-Lỗi thường gặp: `Thiếu ảnh f07b.jpg` (sai tên hoặc chưa chép ảnh), `l13.category` (sai mã danh mục), `description
+Lỗi thường gặp: `Thiếu ảnh f07a.jpg` (sai tên hoặc chưa chép ảnh), `l13.category` (sai mã danh mục), `description
 5–1000` (chưa điền hoặc quá dài), `Unrecognized field` (gõ sai tên trường).
 
 Kết quả in ra dạng (số minh họa):
 
 ```
-=== Đánh giá đối chiếu (gemini-embedding-2, 30 found, 30 lost) ===
+=== Đánh giá đối chiếu (gemini-embedding-2, 30 found, 18 lost) ===
 Nhóm                            n   top-1   top-5     MRR
-chữ↔chữ                        30   46.7%   76.7%   0.590
-chữ↔ảnh                        30   40.0%   70.0%   0.531
-ảnh↔ảnh                        14   64.3%   92.9%   0.762
-kết hợp (max, như /search)     30   53.3%   83.3%   0.655
+chữ↔chữ                        18   50.0%   77.8%   0.590
+chữ↔ảnh                        18   38.9%   66.7%   0.520
+ảnh↔ảnh                        18   61.1%   88.9%   0.745
+kết hợp (max, như /search)     18   55.6%   83.3%   0.655
 
 Cosine cặp đúng: min 0.412 · p10 0.488 · p50 0.611 · p90 0.733 · max 0.802
 Cosine cặp sai:  min 0.101 · p10 0.198 · p50 0.297 · p90 0.421 · max 0.598
-Gemini: 4 request, p50 2100 ms (lô ≤ 50 phần)
+Gemini: 3 request, p50 2100 ms (lô ≤ 50 phần)
 ```
+
+`n` là số tin mất được đo; tin thuộc danh mục nhạy cảm (ảnh không gửi AI) sẽ không có ở hai dòng chữ↔ảnh, ảnh↔ảnh, bộ
+hiện tại không có tin nào như vậy nên cả bốn dòng đều 18. Với 18 truy vấn, mỗi tin là 5,6 điểm %: đạt G1 cần đúng **ít nhất 13/18** (72,2%), 12/18 là 66,7%.
 
 Đọc:
 
 - **top-1**: tỉ lệ tin mất có đáp án đứng hạng 1. **top-5**: nằm trong 5 kết quả đầu (người dùng thường chỉ xem chừng
   đó). **MRR**: trung bình 1/hạng, càng gần 1 càng tốt.
 - **Dòng quan trọng là "kết hợp"** (đúng cách server chấm). Top-5 ở dòng này ≥ 70% là đạt G1.
+- Bộ mẫu này mọi tin mất đều có ảnh, còn thực tế nhiều người mất chỉ viết chữ, nên dòng "kết hợp" có phần lạc quan.
+  Báo cáo kèm dòng chữ↔ảnh: đó là số đo cho tin mất chỉ có chữ.
 - Các dòng tách nhóm cho biết điểm yếu nằm ở đâu, ví dụ chữ↔ảnh thấp nghĩa là mô tả chữ khó khớp với ảnh.
 - **Hai dòng cosine** là nguyên liệu cho bước 5.
 
@@ -176,6 +194,7 @@ số đoán lúc thiết kế. Đặt lại theo kết quả đo:
 - **`c0` ≈ p50 của cặp sai**: món khác thông thường được `s_v = 0`.
 - **`c1` ≈ p90 của cặp đúng**: món đúng rõ ràng được `s_v = 1`.
 - Làm tròn tới 0,05. Với số minh họa trên: `c0 = 0,30`, `c1 = 0,75`.
+- Chỉ có 18 cặp đúng nên p90 của cặp đúng gần như là giá trị cao thứ hai, dễ dao động. Ghi rõ điều này khi báo cáo `c1`.
 
 Kiểm tra hợp lý trước khi sửa: p50 cặp đúng phải **lớn hơn** p90 cặp sai (minh họa: 0,611 > 0,421). Nếu không, đúng và
 sai chồng lấn nhiều; chỉnh tham số không cứu được, xem phần "Nếu chưa đạt" dưới.
@@ -199,7 +218,7 @@ Sau khi sửa:
 **Trọng số, λ, τ và ngưỡng báo (0,45 / 0,65 / điều kiện báo):** bộ đo hiện **chưa** chấm đủ bốn thành phần nên chưa có
 số để chỉnh. Giữ mặc định. Muốn chỉnh thì cần bổ sung vào `MatchingEvalTest`: chấm bằng `MatchScorer` đủ vị trí, giờ,
 danh mục (khung đã có sẵn các trường này cho mục đích đó) và đếm thông báo đúng/sai theo `shouldNotify`. Nguyên tắc khi
-chỉnh (04 §4.6): lưới bước 0,05, chỉ đổi khi top-5 tăng ≥ 5 điểm, vì bộ mẫu 30 món dễ chỉnh khớp riêng với nó.
+chỉnh (04 §4.6): lưới bước 0,05, chỉ đổi khi top-5 tăng ≥ 5 điểm, vì bộ mẫu 18 cặp dễ chỉnh khớp riêng với nó (5 điểm ≈ 1 tin).
 
 **Nếu chưa đạt top-5 ≥ 70%:**
 

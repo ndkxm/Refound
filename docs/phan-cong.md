@@ -81,7 +81,7 @@ Số việc: Người 1: 14 (nhiều việc là thao tác console, nhỏ) · Ng�
 | 1    | P0-11   | `MatchScorer` + `MatchReasons`, test 2 ví dụ tính tay (0,776 và 0,320)                           | **Làm ngày 1**: không chờ ai                                                   |
 | 1    | P0-10 ◆ | `GeminiEmbeddingClient`, `GroqVisionClient`, `EmbeddingJob`, `embedding_cache`                   | Cần P0-05 (Người 2); trong lúc chờ viết client + test với HTTP giả             |
 | 1    | P0-12 ◆ | `POST /search` + màn tìm kiếm chữ/ảnh, `degraded=true` khi Gemini lỗi                            | Mốc tuần 1                                                                     |
-| 1–2  | P0-13   | Chụp bộ mẫu 30 found + 30 lost có "bẫy", bộ đánh giá, lệnh `--seed`                              | Chụp ảnh bắt đầu ngay ngày 1, không cần code                                   |
+| 1–2  | P0-13   | Chụp bộ mẫu 30 found + 18 lost có "bẫy", bộ đánh giá, lệnh `--seed`                              | Chụp ảnh bắt đầu ngay ngày 1, không cần code                                   |
 | 2    | P1-08   | WebSocket: `WebSocketConfig`, xác thực `CONNECT`, `WsEventPublisher`, `ws-client`; test X20, X21 | Chỉ cần P0-02, làm đầu tuần 2 để Người 3 làm chat                              |
 | 2    | P1-02 ◆ | Đối chiếu nền, `match_candidates`, màn "Món có thể khớp"; test X7                                | Cần P1-01 (Người 3)                                                            |
 | 2    | P1-12   | Báo khớp chủ động; test X8                                                                       | Cần P1-03 (Người 1); sửa `src/app/items/[id]/index.tsx` của Người 3: báo trước |
