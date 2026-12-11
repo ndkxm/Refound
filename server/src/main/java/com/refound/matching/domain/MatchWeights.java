@@ -1,7 +1,8 @@
 package com.refound.matching.domain;
 
 /**
- * Tham số của công thức điểm khớp (04 §4.2). Giá trị khởi đầu ở {@link #DEFAULT}; hiệu chỉnh ở H01 bằng bộ mẫu P0-13.
+ * Tham số của công thức điểm khớp (04 §4.2). {@link #DEFAULT} dùng {@code c0}, {@code c1} đo ở H01 trên bộ mẫu P0-13;
+ * trọng số, λ, τ và hai ngưỡng vẫn là số thiết kế (bộ đo chưa chấm đủ bốn thành phần).
  * Kiểm tra ngay khi tạo, và bean ở {@code MatchingConfig} tạo lúc khởi động, nên cấu hình sai làm server không lên
  * thay vì chấm điểm sai âm thầm.
  *
@@ -20,7 +21,8 @@ public record MatchWeights(
         double storeThreshold,
         double notifyThreshold) {
 
-    public static final MatchWeights DEFAULT = new MatchWeights(0.50, 0.20, 0.15, 0.15, 0.15, 0.60, 300, 72, 0.45, 0.65);
+    /** c0 ≈ p50 cosine cặp sai (0,715), c1 ≈ p90 cặp đúng (0,958), làm tròn 0,05; đo 11/12/2026, n = 18. */
+    public static final MatchWeights DEFAULT = new MatchWeights(0.50, 0.20, 0.15, 0.15, 0.70, 0.95, 300, 72, 0.45, 0.65);
 
     private static final double EPSILON = 1e-9;
 

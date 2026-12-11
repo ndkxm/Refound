@@ -188,8 +188,8 @@ Lưu lại toàn bộ bảng in ra (chép vào ghi chú H01 trong `docs/tien-do.
 
 ## Bước 5. Hiệu chỉnh `c0`, `c1`
 
-Công thức đổi cosine thành điểm nội dung: `s_v = (cos − c0) / (c1 − c0)`, cắt về 0..1. Hiện `c0 = 0,15`, `c1 = 0,60` là
-số đoán lúc thiết kế. Đặt lại theo kết quả đo:
+Công thức đổi cosine thành điểm nội dung: `s_v = (cos − c0) / (c1 − c0)`, cắt về 0..1. Số đoán lúc thiết kế là `c0 = 0,15`,
+`c1 = 0,60`; ngày 11/12/2026 đã đặt `c0 = 0,70`, `c1 = 0,95` theo bộ 18 cặp. Đo lại thì đặt theo cách sau:
 
 - **`c0` ≈ p50 của cặp sai**: món khác thông thường được `s_v = 0`.
 - **`c1` ≈ p90 của cặp đúng**: món đúng rõ ràng được `s_v = 1`.

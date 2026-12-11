@@ -50,7 +50,7 @@ class MatchReasonsTest {
     }
 
     private static List<String> reasons(Input in, boolean embeddingDone) {
-        Score s = MatchScorer.score(in, MatchWeights.DEFAULT);
+        Score s = MatchScorer.score(in, MatchScorerTest.W); // ví dụ của 4.2 dùng bộ số thiết kế
         return MatchReasons.of(s.components(), in, embeddingDone);
     }
 }

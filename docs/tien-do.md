@@ -424,9 +424,16 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - 11/12/2026: chép 36 ảnh nhóm chụp vào `eval/images/` và điền xong `dataset.json` (không còn `ĐIỀN:`). Món chụp khác danh sách cũ nên đánh số lại: cặp là 01–18 theo tên file ảnh, tin nhiễu dời sang 19–30 (`nguon-anh-nhieu.md` đổi theo). Mỗi cặp giữ một kiểu lệch cũ (chuẩn, hôm sau, sai chỗ, nhầm danh mục…). Bẫy mới: 2 ví da đen, 2 hộp tai nghe đen, 2 chuột gaming. Không còn tin danh mục nhạy cảm nên cả 4 dòng đo đều n = 18. 16 ảnh có dải chữ camera ("NOTE 12 PRO", ngày giờ) ở đáy đã cắt bỏ dải đó; ảnh không có EXIF/GPS. Chạy đo ở ghi chú dưới.
 - 11/12/2026: chạy `./mvnw test -Dgroups=eval` lần đầu, đã lưu `eval/cache-gemini-embedding-2.json` (144 vector). Kết quả:
   - Cả 4 dòng (chữ↔chữ, chữ↔ảnh, ảnh↔ảnh, kết hợp) đều n = 18, top-1 94,4% (17/18), top-5 100%, MRR 0,972. Tin trượt duy nhất ở cả 4 cách đo là `l13` (hộp tai nghe QCY) đứng hạng 2 sau `f09` (hộp Redmi), đúng cặp bẫy. Đã tính lại độc lập từ cache (node + `JpegResize`), ra cùng số.
-  - Cosine cặp đúng: min 0,817 · p10 0,842 · p50 0,896 · p90 0,958 · max 0,966. Cặp sai: min 0,649 · p10 0,681 · p50 0,715 · p90 0,754 · max 0,870. p50 đúng > p90 sai nên tách được; theo `huong-dan.md` bước 5 thì gợi ý cho H01 là `c0` ≈ 0,70, `c1` ≈ 0,95 (chưa sửa `MatchWeights`).
+  - Cosine cặp đúng: min 0,817 · p10 0,842 · p50 0,896 · p90 0,958 · max 0,966. Cặp sai: min 0,649 · p10 0,681 · p50 0,715 · p90 0,754 · max 0,870. p50 đúng > p90 sai nên tách được; theo `huong-dan.md` bước 5 thì `c0` = 0,70, `c1` = 0,95 (đã đặt, xem H01).
   - Số này **lạc quan**: mô tả tin mất do AI viết sau khi đã xem cả hai ảnh (trái quy ước B không xem ảnh của A), nhiều tin nêu đúng hiệu (Vivo, DaYan, QCY, Honda, Wacom, Casio, Yamaha); tin nhiễu là ảnh Commons khác hẳn ảnh chụp thật. Muốn số sát thực tế thì nhờ người chưa xem ảnh viết lại 18 mô tả tin mất rồi chạy lại (chỉ phần chữ tính lại).
   - Gói free Gemini giới hạn 100 phần nhúng/phút, bộ này 144 phần: lô thứ ba bị 429 và trước đây mất cả cache. `MatchingEvalTest` sửa lưu cache trong `finally`, chạy lại sau 1 phút là xong phần còn thiếu. `DemoSeeder` (`--seed`) dùng cùng `VectorCache` nên nạp demo từ đầu không có cache cũng sẽ gặp 429; giờ đã có cache thì không gọi Gemini nữa.
+
+### H01
+
+- 11/12/2026: `MatchWeights.DEFAULT` đổi `c0` 0,15 → 0,70, `c1` 0,60 → 0,95 theo phân bố cosine ở P0-13 (p50 cặp sai 0,715, p90 cặp đúng 0,958, làm tròn 0,05). Điều kiện báo `s_v ≥ 0,5` giờ là `cos ≥ 0,825`: cặp đúng thấp nhất trong bộ mẫu (0,817) chỉ được lưu, không báo. Số top-5 không đổi (đo chỉ xếp theo cosine).
+- `c1` lấy từ 18 cặp nên p90 gần như là giá trị cao thứ hai, dễ dao động; mô tả tin mất do AI viết sau khi xem ảnh nên cosine thật có thể thấp hơn. Khi có bộ mô tả viết mù thì đo lại và đặt lại.
+- Trọng số, λ, τ, ngưỡng lưu 0,45 / báo 0,65 giữ số thiết kế: bộ đo chưa chấm đủ vị trí, thời gian, danh mục.
+- Test: `MatchScorerTest` giữ ví dụ 1, 2 bằng bộ số thiết kế, thêm ví dụ 3 cho `DEFAULT` (04 §4.2); `MatchReasonsTest` dùng bộ số thiết kế; `MatchIT`, `SearchIT` đổi cosine giả vào thang mới (0,35 → 0,80; 0,6/0,2 → 0,96/0,75; 0,5 → 0,9; 0,4/0,3 → 0,85/0,75).
 
 ### P1-15
 
