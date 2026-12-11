@@ -14,7 +14,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 /** Hai ví dụ tính tay ở 04 §4.2 (đáp án tính trước khi viết code) và các ca biên. */
 class MatchScorerTest {
 
-    static final MatchWeights W = MatchWeights.DEFAULT;
+    /** Bộ số thiết kế (c0 0,15, c1 0,60) mà các ví dụ tính tay của 04 §4.2 dùng; {@code DEFAULT} kiểm ở cuối file. */
+    static final MatchWeights W = new MatchWeights(0.50, 0.20, 0.15, 0.15, 0.15, 0.60, 300, 72, 0.45, 0.65);
     static final Category EARPHONES = new Category("earphones", "electronics");
     static final Category PHONE = new Category("phone", "electronics");
     static final Category WALLET = new Category("wallet", "wallet_bag");
@@ -144,6 +145,29 @@ class MatchScorerTest {
 
     private static boolean notify(double cos, double d, int r, double dh, Category lost, Category found) {
         return MatchScorer.shouldNotify(MatchScorer.score(new Input(cos, d, r, dh, lost, found), W), W);
+    }
+
+    // --- DEFAULT sau H01 (c0 0,70, c1 0,95), đáp án tính tay ở 04 §4.2 ví dụ 3 ---
+
+    @ParameterizedTest(name = "DEFAULT: cos {0} → s_v {1}")
+    @CsvSource({"0.50, 0", "0.70, 0", "0.825, 0.5", "0.95, 1", "1.0, 1"})
+    void defaultSimilarityUsesMeasuredC0C1(double cos, double expected) {
+        assertThat(MatchScorer.similarity(cos, MatchWeights.DEFAULT)).isCloseTo(expected, within(1e-12));
+    }
+
+    /** Ví dụ 1 với cos 0,896 (p50 cặp đúng): s_v 0,784, S = 0,801 → báo. Cos 0,715 (p50 cặp sai): S = 0,439 → không lưu. */
+    @Test
+    void example3DefaultWithMeasuredCosines() {
+        MatchWeights d = MatchWeights.DEFAULT;
+        Score right = MatchScorer.score(new Input(0.896, 350.0, 200, 6.0, EARPHONES, EARPHONES), d);
+        assertThat(right.components().v()).isCloseTo(0.784, within(1e-4));
+        assertThat(right.total()).isCloseTo(0.8013, within(5e-4));
+        assertThat(MatchScorer.shouldNotify(right, d)).isTrue();
+
+        Score wrong = MatchScorer.score(new Input(0.715, 350.0, 200, 6.0, EARPHONES, EARPHONES), d);
+        assertThat(wrong.components().v()).isCloseTo(0.06, within(1e-4));
+        assertThat(wrong.total()).isCloseTo(0.4393, within(5e-4));
+        assertThat(wrong.total()).isLessThan(d.storeThreshold());
     }
 
     @Test

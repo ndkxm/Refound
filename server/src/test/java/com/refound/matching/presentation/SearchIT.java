@@ -88,8 +88,8 @@ class SearchIT {
     /** Xếp theo S; tin chưa có vector vẫn có mặt nhưng xếp sau và có lý do "đang xử lý". */
     @Test
     void ranksByScoreWithReasons() throws Exception {
-        UUID strong = embedded(items.found(a).category("earphones").description("Tai nghe trắng").at(spot[0], spot[1]).insert(), 0.6, 1);
-        UUID weak = embedded(items.found(a).category("earphones").description("Tai nghe đen").at(spot[0], spot[1]).insert(), 0.2, 2);
+        UUID strong = embedded(items.found(a).category("earphones").description("Tai nghe trắng").at(spot[0], spot[1]).insert(), 0.96, 1);
+        UUID weak = embedded(items.found(a).category("earphones").description("Tai nghe đen").at(spot[0], spot[1]).insert(), 0.75, 2);
         UUID pending = items.found(a).category("wallet").at(spot[0], spot[1]).insert();
 
         JsonNode res = search(b, query("found")).andExpect(status().isOk()).andReturn().json();
@@ -109,7 +109,7 @@ class SearchIT {
 
     @Test
     void onlyOpenVisibleItemsOfRequestedTypeAndModel() throws Exception {
-        UUID ok = embedded(items.found(a).category("earphones").at(spot[0], spot[1]).insert(), 0.5, 1);
+        UUID ok = embedded(items.found(a).category("earphones").at(spot[0], spot[1]).insert(), 0.9, 1);
         embedded(items.found(a).category("earphones").status("claimed").at(spot[0], spot[1]).insert(), 0.9, 1);
         embedded(items.found(a).category("earphones").status("under_review").at(spot[0], spot[1]).insert(), 0.9, 1);
         embedded(items.found(a).category("earphones").deleted().at(spot[0], spot[1]).insert(), 0.9, 1);
@@ -126,9 +126,9 @@ class SearchIT {
     @Test
     void hardFiltersDistanceAndTime() throws Exception {
         Instant lostAt = Instant.parse("2026-11-20T02:00:00Z");
-        UUID near = embedded(items.found(a).at(spot[0], spot[1]).happenedAt(lostAt.plus(2, ChronoUnit.HOURS)).insert(), 0.4, 1);
+        UUID near = embedded(items.found(a).at(spot[0], spot[1]).happenedAt(lostAt.plus(2, ChronoUnit.HOURS)).insert(), 0.85, 1);
         embedded(items.found(a).at(spot[0] + 0.05, spot[1]).happenedAt(lostAt.plus(2, ChronoUnit.HOURS)).insert(), 0.9, 1); // ~5,5 km
-        UUID slightlyEarlier = embedded(items.found(a).at(spot[0], spot[1]).happenedAt(lostAt.minus(10, ChronoUnit.HOURS)).insert(), 0.3, 1);
+        UUID slightlyEarlier = embedded(items.found(a).at(spot[0], spot[1]).happenedAt(lostAt.minus(10, ChronoUnit.HOURS)).insert(), 0.75, 1);
         embedded(items.found(a).at(spot[0], spot[1]).happenedAt(lostAt.minus(30, ChronoUnit.HOURS)).insert(), 0.9, 1);
 
         Map<String, Object> q = query("found");
