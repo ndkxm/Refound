@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
 import { Icon, useThemeColors } from '@/components/ui';
+import { t } from '@/i18n';
 import { formatRelative } from '@/lib/format-time';
 import type { GeoPoint, ItemStatus, ItemType } from '@/types/api';
 
@@ -47,8 +48,8 @@ export function ItemRow({ item, from, showStatus, onPress, pressHint }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${item.type === 'found' ? 'Nhặt được' : 'Bị mất'}: ${name}. ${item.description}. ${when}${distance ? `, cách ${distance}` : ''}`}
-      accessibilityHint={pressHint ?? 'Mở chi tiết tin'}
+      accessibilityLabel={`${item.type === 'found' ? t('Nhặt được') : t('Bị mất')}: ${name}. ${item.description}. ${when}${distance ? t(', cách {0}', distance) : ''}`}
+      accessibilityHint={pressHint ?? t('Mở chi tiết tin')}
       onPress={onPress ?? (() => router.push({ pathname: '/items/[id]', params: { id: item.id } }))}
       className="flex-row items-start gap-3.5 border-b border-stone-300 py-3 active:bg-stone-100 dark:border-stone-700 dark:active:bg-stone-800"
     >

@@ -64,18 +64,18 @@ Cột "Thành phần" ghi lớp server (`module.lớp`) và feature app. "Thiế
 
 ## Phi chức năng
 
-| Mã     | Thành phần                                     | Thiết kế    | TT                        |
-| ------ | ---------------------------------------------- | ----------- | ------------------------- |
-| NFR-01 | `*Access` + test X1–X23                        | 3           | ✅                        |
-| NFR-02 | Bí mật chỉ ở env server; schema `refound`      | ADR-10, 7   | ✅                        |
-| NFR-03 | BR-02/04/08/11/13 như trên                     | 3.2         | ✅                        |
-| NFR-04 | Quét tuần tự < 50 ms; cache vector truy vấn    | ADR-03, 4.3 | ◐ (V17)                   |
-| NFR-05 | Hàng đợi trên `items`, lùi dần, circuit 5 phút | 7.3, ADR-01 | ✅                        |
-| NFR-06 | Bảng 7.1, 7.2                                  | 7           | ◐ chờ U1, U2              |
-| NFR-07 | Lệnh seed có vector sẵn; kịch bản dự phòng     | 9.3         | ✅                        |
-| NFR-08 | Persist cache TanStack Query, `draft-store`    | 8.1         | ✅ (cắt đầu tiên nếu trễ) |
-| NFR-09 | JUnit cho `domain`, Jest cho `utils`           | 8, 9        | ✅                        |
-| NFR-10 | `detail` lỗi tiếng Việt; UI                    | 6.1         | ✅                        |
-| NFR-11 | `components/ui` (vùng chạm 44dp)               | 8.1         | ✅                        |
-| NFR-12 | Thêm `org_id` bằng migration sau               | 2           | ✅                        |
-| NFR-13 | 1 instance, pool 3, quy mô 7.1                 | 7           | ◐ chờ U5                  |
+| Mã     | Thành phần                                      | Thiết kế    | TT                        |
+| ------ | ----------------------------------------------- | ----------- | ------------------------- |
+| NFR-01 | `*Access` + test X1–X23                         | 3           | ✅                        |
+| NFR-02 | Bí mật chỉ ở env server; schema `refound`       | ADR-10, 7   | ✅                        |
+| NFR-03 | BR-02/04/08/11/13 như trên                      | 3.2         | ✅                        |
+| NFR-04 | Quét tuần tự < 50 ms; cache vector truy vấn     | ADR-03, 4.3 | ◐ (V17)                   |
+| NFR-05 | Hàng đợi trên `items`, lùi dần, circuit 5 phút  | 7.3, ADR-01 | ✅                        |
+| NFR-06 | Bảng 7.1, 7.2                                   | 7           | ◐ chờ U1, U2              |
+| NFR-07 | Lệnh seed có vector sẵn; kịch bản dự phòng      | 9.3         | ✅                        |
+| NFR-08 | Persist cache TanStack Query, `draft-store`     | 8.1         | ✅ (cắt đầu tiên nếu trễ) |
+| NFR-09 | JUnit cho `domain`, Jest cho `utils`            | 8, 9        | ✅                        |
+| NFR-10 | `detail` lỗi tiếng Việt; app dịch ở `src/i18n/` | 6.1         | ✅                        |
+| NFR-11 | `components/ui` (vùng chạm 44dp)                | 8.1         | ✅                        |
+| NFR-12 | Thêm `org_id` bằng migration sau                | 2           | ✅                        |
+| NFR-13 | 1 instance, pool 3, quy mô 7.1                  | 7           | ◐ chờ U5                  |

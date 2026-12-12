@@ -3,6 +3,7 @@ import { Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Icon, Segmented, useThemeColors } from '@/components/ui';
+import { t } from '@/i18n';
 
 import type { CoverMark } from '../utils/cover-strokes';
 import type { Photo } from '../utils/item-form-schema';
@@ -13,9 +14,9 @@ import { CoveredImage } from './covered-image';
 export type Covers = Record<string, CoverMark[]>;
 
 type Mode = 'hide' | 'show';
-const MODES: { value: Mode; label: string }[] = [
-  { value: 'hide', label: 'Ẩn ảnh (khuyên dùng)' },
-  { value: 'show', label: 'Hiện ảnh đã che' },
+const MODES = (): { value: Mode; label: string }[] => [
+  { value: 'hide', label: t('Ẩn ảnh (khuyên dùng)') },
+  { value: 'show', label: t('Hiện ảnh đã che') },
 ];
 
 type Props = {
@@ -42,32 +43,36 @@ export function CoverSection(props: Props) {
   return (
     <View className="gap-3">
       <Segmented
-        label="Ai được xem ảnh"
-        options={MODES}
+        label={t('Ai được xem ảnh')}
+        options={MODES()}
         value={publicImages ? 'show' : 'hide'}
         onChange={(m) => props.onPublicImagesChange(m === 'show')}
       />
       {!publicImages ? (
         <Text className="text-caption text-stone-500 dark:text-stone-400">
-          Ảnh giấy tờ, thẻ chỉ bạn xem được; người khác chỉ thấy mô tả và gợi ý họ tên đã che.
+          {t(
+            'Ảnh giấy tờ, thẻ chỉ bạn xem được; người khác chỉ thấy mô tả và gợi ý họ tên đã che.',
+          )}
         </Text>
       ) : (
         <>
           <View className="flex-row items-start gap-2 rounded-xl bg-warn-100 p-3 dark:bg-warn-950">
             <View className="mt-1.5 h-2 w-2 rounded-full bg-warn-800 dark:bg-warn-100" />
             <Text className="flex-1 text-label text-warn-900 dark:text-warn-100">
-              Ảnh này ai cũng xem được. Tô kín họ tên, số thẻ, khuôn mặt, mã vạch trên từng ảnh.
+              {t(
+                'Ảnh này ai cũng xem được. Tô kín họ tên, số thẻ, khuôn mặt, mã vạch trên từng ảnh.',
+              )}
             </Text>
           </View>
 
           {photos.length === 0 ? (
             <Text className="text-caption text-stone-500 dark:text-stone-400">
-              Thêm ảnh ở trên rồi vẽ che từng ảnh.
+              {t('Thêm ảnh ở trên rồi vẽ che từng ảnh.')}
             </Text>
           ) : (
             <View className="gap-4">
               <Text className="text-label font-medium text-stone-800 dark:text-stone-200">
-                Ảnh mọi người sẽ thấy
+                {t('Ảnh mọi người sẽ thấy')}
               </Text>
               {photos.map((p, i) => {
                 const cover = covers[p.uri];
@@ -78,7 +83,7 @@ export function CoverSection(props: Props) {
                         uri={p.uri}
                         marks={cover}
                         size={{ width: p.width || 4, height: p.height || 3 }}
-                        accessibilityLabel={`Bản đã che của ảnh ${i + 1}`}
+                        accessibilityLabel={t('Bản đã che của ảnh {0}', i + 1)}
                         style={{
                           width: '100%',
                           aspectRatio: p.width && p.height ? p.width / p.height : 4 / 3,
@@ -89,11 +94,11 @@ export function CoverSection(props: Props) {
                       />
                     ) : (
                       <Text className="text-caption text-danger-700 dark:text-danger-300">
-                        Ảnh {i + 1} chưa vẽ che.
+                        {t('Ảnh {0} chưa vẽ che.', i + 1)}
                       </Text>
                     )}
                     <Button
-                      title={cover ? `Vẽ lại ảnh ${i + 1}` : `Vẽ che ảnh ${i + 1}`}
+                      title={cover ? t('Vẽ lại ảnh {0}', i + 1) : t('Vẽ che ảnh {0}', i + 1)}
                       variant="secondary"
                       onPress={() => setEditing(p)}
                     />
@@ -119,7 +124,7 @@ export function CoverSection(props: Props) {
               {confirmed ? <Icon name="check" size={16} color={theme.onSolid} /> : null}
             </View>
             <Text className="flex-1 text-label text-stone-800 dark:text-stone-200">
-              Tôi đã tô kín họ tên, số thẻ và khuôn mặt
+              {t('Tôi đã tô kín họ tên, số thẻ và khuôn mặt')}
             </Text>
           </Pressable>
           {props.confirmError ? (

@@ -12,14 +12,15 @@ import {
   NO_FILTER,
   type ExploreFilter,
 } from '@/features/items/utils/explore-filter';
+import { t } from '@/i18n';
 import type { ItemType } from '@/types/api';
 
 type TypeFilter = 'all' | ItemType;
 
-const typeFilters: { value: TypeFilter; label: string }[] = [
-  { value: 'all', label: 'Tất cả' },
-  { value: 'found', label: 'Nhặt được' },
-  { value: 'lost', label: 'Bị mất' },
+const typeFilters = (): { value: TypeFilter; label: string }[] => [
+  { value: 'all', label: t('Tất cả') },
+  { value: 'found', label: t('Nhặt được') },
+  { value: 'lost', label: t('Bị mất') },
 ];
 
 /** Tab "Khám phá": bản đồ hoặc danh sách tin đang mở, lọc theo loại, danh mục, thời gian (FR-ITEM-03). */
@@ -47,12 +48,12 @@ export default function Explore() {
             accessibilityRole="header"
             className="flex-1 font-serif text-title text-stone-900 dark:text-stone-50"
           >
-            {showHeat ? 'Bản đồ nhiệt' : 'Khám phá'}
+            {showHeat ? t('Bản đồ nhiệt') : t('Khám phá')}
           </Text>
           {mode === 'map' ? (
             <IconButton
               icon="flame"
-              label={showHeat ? 'Tắt bản đồ nhiệt' : 'Bản đồ nhiệt nơi hay mất đồ'}
+              label={showHeat ? t('Tắt bản đồ nhiệt') : t('Bản đồ nhiệt nơi hay mất đồ')}
               color={showHeat ? theme.lost : undefined}
               selected={showHeat}
               onPress={() => {
@@ -64,7 +65,9 @@ export default function Explore() {
           {showHeat ? null : (
             <IconButton
               icon="sliders"
-              label={filtered ? `Bộ lọc, đang lọc: ${summary}` : 'Lọc theo loại đồ và thời gian'}
+              label={
+                filtered ? t('Bộ lọc, đang lọc: {0}', summary) : t('Lọc theo loại đồ và thời gian')
+              }
               color={filtered || panelOpen ? theme.found : undefined}
               selected={panelOpen}
               onPress={() => setPanelOpen(!panelOpen)}
@@ -72,7 +75,7 @@ export default function Explore() {
           )}
           <IconButton
             icon={mode === 'map' ? 'list' : 'map'}
-            label={mode === 'map' ? 'Xem dạng danh sách' : 'Xem trên bản đồ'}
+            label={mode === 'map' ? t('Xem dạng danh sách') : t('Xem trên bản đồ')}
             onPress={() => {
               setMode(mode === 'map' ? 'list' : 'map');
               setHeat(false);
@@ -81,8 +84,8 @@ export default function Explore() {
         </View>
         {showHeat ? null : (
           <Segmented
-            label="Lọc loại tin"
-            options={typeFilters}
+            label={t('Lọc loại tin')}
+            options={typeFilters()}
             value={filter.type ?? 'all'}
             onChange={(v) => setFilter({ ...filter, type: v === 'all' ? undefined : v })}
           />
@@ -90,7 +93,7 @@ export default function Explore() {
         {filtered && !panelOpen && !showHeat ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Đang lọc: ${summary}. Chạm để đổi bộ lọc`}
+            accessibilityLabel={t('Đang lọc: {0}. Chạm để đổi bộ lọc', summary)}
             onPress={() => setPanelOpen(true)}
             className="min-h-touch flex-row items-center gap-2"
           >

@@ -1,5 +1,6 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 
+import { tr } from '@/i18n';
 import { ApiError } from '@/lib/api-error';
 import { queryClient } from '@/lib/query-client';
 import type { Category, ItemDetail, ItemOwner } from '@/types/api';
@@ -93,7 +94,7 @@ export function useCategories() {
 /** Tra tên danh mục; chưa tải xong thì trả mã. */
 export function useCategoryName() {
   const { data } = useCategories();
-  return (code: string) => data?.find((c: Category) => c.code === code)?.nameVi ?? code;
+  return (code: string) => tr(data?.find((c: Category) => c.code === code)?.nameVi ?? code);
 }
 
 export function useCreateItem() {

@@ -1,5 +1,7 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
+import { t } from '@/i18n';
+
 import { base64ToBytes } from '../utils/base64';
 import { FULL_MAX, resizePlan, THUMB_MAX } from '../utils/resize-plan';
 
@@ -11,7 +13,7 @@ async function resizeTo(uri: string, width: number, height: number, max: number,
   if (!('height' in size) || size.width !== width || size.height !== height) ctx.resize(size);
   const image = await ctx.renderAsync();
   const result = await image.saveAsync({ compress, format: SaveFormat.JPEG, base64: true });
-  if (!result.base64) throw new Error('Không đọc được ảnh sau khi thu nhỏ');
+  if (!result.base64) throw new Error(t('Không đọc được ảnh sau khi thu nhỏ'));
   return base64ToBytes(result.base64);
 }
 

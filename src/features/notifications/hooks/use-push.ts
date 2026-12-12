@@ -6,6 +6,7 @@ import { type Href, router } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
+import { t } from '@/i18n';
 import { queryClient } from '@/lib/query-client';
 
 import { deletePushToken, markNotificationRead, savePushToken } from '../api/notifications-api';
@@ -32,7 +33,7 @@ async function register() {
   if (!Device.isDevice) return; // máy ảo không nhận được push
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
-      name: 'Thông báo Refound',
+      name: t('Thông báo Refound'),
       importance: AndroidImportance.DEFAULT,
     });
   }

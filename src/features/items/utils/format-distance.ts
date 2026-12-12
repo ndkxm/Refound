@@ -1,15 +1,16 @@
+import { isEnglish, t } from '@/i18n';
 import type { GeoPoint } from '@/types/api';
 
 const EARTH_RADIUS_M = 6_371_000;
 
 /** "120 m", "1,2 km", "12 km". Dưới 1 km làm tròn tới 10 m (vị trí công khai đã sai số ~100 m). */
 export function formatDistance(meters: number): string {
-  if (meters < 10) return 'dưới 10 m';
+  if (meters < 10) return t('dưới 10 m');
   const rounded10 = Math.round(meters / 10) * 10;
   if (rounded10 < 1000) return `${rounded10} m`;
   if (meters < 10_000) {
     const km = Math.round(meters / 100) / 10;
-    return `${String(km).replace('.', ',')} km`;
+    return `${isEnglish() ? km : String(km).replace('.', ',')} km`;
   }
   return `${Math.round(meters / 1000)} km`;
 }

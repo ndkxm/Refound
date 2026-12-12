@@ -6,6 +6,7 @@ import { Text, View } from 'react-native';
 
 import { Button, Header, Screen } from '@/components/ui';
 import { parseTagQr } from '@/features/tags/utils/tag-qr';
+import { t } from '@/i18n';
 
 /** Máy quét nhãn QR dán trên đồ nhặt được (FR-TAG-01); quét đúng nhãn thì mở màn nhắn chủ đồ. */
 export default function TagScanScreen() {
@@ -32,10 +33,10 @@ export default function TagScanScreen() {
     setReading(true);
     try {
       const found = await scanFromURLAsync(res.assets[0].uri, ['qr']);
-      if (found.length === 0) setError('Không tìm thấy mã QR trong ảnh.');
-      else if (!found.some((r) => open(r.data))) setError('Đây không phải nhãn Refound.');
+      if (found.length === 0) setError(t('Không tìm thấy mã QR trong ảnh.'));
+      else if (!found.some((r) => open(r.data))) setError(t('Đây không phải nhãn Refound.'));
     } catch {
-      setError('Không đọc được ảnh này, thử ảnh khác.');
+      setError(t('Không đọc được ảnh này, thử ảnh khác.'));
     } finally {
       setReading(false);
     }
@@ -43,7 +44,7 @@ export default function TagScanScreen() {
 
   const pickButton = (
     <Button
-      title="Chọn ảnh có mã QR"
+      title={t('Chọn ảnh có mã QR')}
       variant="secondary"
       loading={reading}
       onPress={() => void fromImage()}
@@ -54,19 +55,21 @@ export default function TagScanScreen() {
   if (!permission.granted) {
     return (
       <>
-        <Header title="Quét nhãn QR" />
+        <Header title={t('Quét nhãn QR')} />
         <Screen
           edges={['bottom']}
           empty
           emptyIcon="camera"
-          emptyTitle="Cần quyền dùng camera"
+          emptyTitle={t('Cần quyền dùng camera')}
           emptyHint={
             error ??
-            'Refound chỉ dùng camera để quét nhãn QR dán trên đồ. Bạn cũng có thể chọn ảnh đã chụp nhãn.'
+            t(
+              'Refound chỉ dùng camera để quét nhãn QR dán trên đồ. Bạn cũng có thể chọn ảnh đã chụp nhãn.',
+            )
           }
           emptyAction={
             <View className="gap-2">
-              <Button title="Cho phép camera" onPress={() => void request()} />
+              <Button title={t('Cho phép camera')} onPress={() => void request()} />
               {pickButton}
             </View>
           }
@@ -76,12 +79,12 @@ export default function TagScanScreen() {
   }
 
   const onScan = ({ data }: { data: string }) => {
-    if (!open(data)) setError('Đây không phải nhãn Refound.');
+    if (!open(data)) setError(t('Đây không phải nhãn Refound.'));
   };
 
   return (
     <>
-      <Header title="Quét nhãn QR" />
+      <Header title={t('Quét nhãn QR')} />
       <View className="flex-1 bg-black">
         <CameraView
           style={{ flex: 1 }}
@@ -91,7 +94,7 @@ export default function TagScanScreen() {
         />
         <View className="gap-3 bg-stone-950 p-4 pb-8">
           <Text className="text-center text-body text-white">
-            Hướng camera vào nhãn QR Refound dán trên món đồ.
+            {t('Hướng camera vào nhãn QR Refound dán trên món đồ.')}
           </Text>
           {error ? <Text className="text-center text-label text-danger-300">{error}</Text> : null}
           {pickButton}

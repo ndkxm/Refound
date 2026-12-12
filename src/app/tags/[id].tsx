@@ -6,6 +6,7 @@ import { Button, Card, Header, Screen, SectionLabel, useThemeColors } from '@/co
 import { MiniMap } from '@/features/items/components/mini-map';
 import { useDeleteTag, useTag } from '@/features/tags/hooks/use-tags';
 import { tagQr } from '@/features/tags/utils/tag-qr';
+import { t } from '@/i18n';
 import { formatDateTime } from '@/lib/format-time';
 import type { TagDetail } from '@/types/api';
 
@@ -16,7 +17,7 @@ export default function TagDetailScreen() {
 
   return (
     <>
-      <Header title={tag.data?.label ?? 'Nhãn QR'} />
+      <Header title={tag.data?.label ?? t('Nhãn QR')} />
       <Screen
         edges={['bottom']}
         loading={tag.isPending}
@@ -49,17 +50,17 @@ function Detail({
 
   const confirmDelete = () =>
     Alert.alert(
-      'Gỡ nhãn này?',
-      'Nhãn đã in sẽ không dùng được nữa, lời nhắn cũ cũng bị xóa. Không hoàn tác được.',
+      t('Gỡ nhãn này?'),
+      t('Nhãn đã in sẽ không dùng được nữa, lời nhắn cũ cũng bị xóa. Không hoàn tác được.'),
       [
-        { text: 'Hủy', style: 'cancel' },
+        { text: t('Hủy'), style: 'cancel' },
         {
-          text: 'Gỡ nhãn',
+          text: t('Gỡ nhãn'),
           style: 'destructive',
           onPress: () =>
             remove.mutate(tag.id, {
               onSuccess: () => router.back(),
-              onError: (e) => Alert.alert('Chưa gỡ được nhãn', e.message),
+              onError: (e) => Alert.alert(t('Chưa gỡ được nhãn'), e.message),
             }),
         },
       ],
@@ -77,24 +78,26 @@ function Detail({
         <View
           className="items-center gap-3 rounded-3xl bg-white p-6"
           accessible
-          accessibilityLabel={`Mã QR của nhãn ${tag.label}`}
+          accessibilityLabel={t('Mã QR của nhãn {0}', tag.label)}
         >
           <QRCode value={tagQr(tag.code)} size={220} />
           <Text className="text-label font-semibold text-stone-900">
-            Nhặt được? Quét để báo chủ · Refound
+            {t('Nhặt được? Quét để báo chủ · Refound')}
           </Text>
         </View>
         <Text className="text-center text-body text-stone-600 dark:text-stone-400">
-          Chụp màn hình rồi in, dán lên {tag.label.toLowerCase()}. Người nhặt quét bằng app Refound
-          hoặc camera điện thoại.
+          {t(
+            'Chụp màn hình rồi in, dán lên {0}. Người nhặt quét bằng app Refound hoặc camera điện thoại.',
+            tag.label.toLowerCase(),
+          )}
         </Text>
       </View>
 
       <View className="gap-3">
-        <SectionLabel>Lời nhắn từ người nhặt</SectionLabel>
+        <SectionLabel>{t('Lời nhắn từ người nhặt')}</SectionLabel>
         {tag.scans.length === 0 ? (
           <Text className="text-body text-stone-500 dark:text-stone-400">
-            Chưa ai quét nhãn này. Khi có người quét, bạn sẽ nhận được thông báo.
+            {t('Chưa ai quét nhãn này. Khi có người quét, bạn sẽ nhận được thông báo.')}
           </Text>
         ) : (
           tag.scans.map((s) => (
@@ -102,11 +105,11 @@ function Detail({
               <Text className="text-body text-stone-900 dark:text-stone-100">{s.message}</Text>
               <Text className="text-label text-stone-500 dark:text-stone-400">
                 {formatDateTime(s.createdAt)}
-                {s.location ? ' · vị trí lúc quét' : ' · không gửi vị trí'}
+                {s.location ? t(' · vị trí lúc quét') : t(' · không gửi vị trí')}
               </Text>
               {s.location ? <MiniMap point={s.location} type="found" height={140} /> : null}
               <Button
-                title="Trò chuyện với người nhặt"
+                title={t('Trò chuyện với người nhặt')}
                 variant="secondary"
                 onPress={() => router.push(`/tags/scans/${s.id}`)}
               />
@@ -116,7 +119,7 @@ function Detail({
       </View>
 
       <Button
-        title="Gỡ nhãn"
+        title={t('Gỡ nhãn')}
         variant="secondary"
         loading={remove.isPending}
         onPress={confirmDelete}

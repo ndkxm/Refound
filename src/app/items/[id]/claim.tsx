@@ -5,6 +5,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 import { Button, Card, Header, Screen, TextField } from '@/components/ui';
 import { useQuestion, useSubmitClaim } from '@/features/claims/hooks/use-claims';
+import { t, trUserText } from '@/i18n';
 
 const MAX_ANSWER = 200;
 
@@ -30,7 +31,7 @@ export default function ClaimItemScreen() {
 
   return (
     <>
-      <Header title="Đây là đồ của tôi" back="close" />
+      <Header title={t('Đây là đồ của tôi')} back="close" />
       <Screen
         edges={['bottom']}
         loading={question.isPending}
@@ -40,32 +41,32 @@ export default function ClaimItemScreen() {
         <KeyboardAwareScrollView contentContainerStyle={{ gap: 20, padding: 16 }} bottomOffset={24}>
           <Card>
             <Text className="text-label text-stone-500 dark:text-stone-400">
-              Câu hỏi của người nhặt được
+              {t('Câu hỏi của người nhặt được')}
             </Text>
             <Text className="pt-1 text-body font-semibold text-stone-900 dark:text-stone-100">
-              {question.data?.question}
+              {trUserText(question.data?.question ?? '')}
             </Text>
           </Card>
           <TextField
-            label="Câu trả lời của bạn"
+            label={t('Câu trả lời của bạn')}
             value={answer}
             onChangeText={setAnswer}
             maxLength={MAX_ANSWER}
             showCount
             multiline
             error={submit.error?.message}
-            hint="Người nhặt được sẽ đọc câu trả lời và quyết định trả đồ cho bạn hay không."
+            hint={t('Người nhặt được sẽ đọc câu trả lời và quyết định trả đồ cho bạn hay không.')}
           />
           <View className="gap-2">
             <Button
-              title="Gửi yêu cầu"
+              title={t('Gửi yêu cầu')}
               size="lg"
               disabled={!trimmed}
               loading={submit.isPending}
               onPress={send}
             />
             <Text className="text-center text-caption text-stone-500 dark:text-stone-400">
-              Trả lời sai nhiều lần thì bạn sẽ không gửi tiếp được cho tin này.
+              {t('Trả lời sai nhiều lần thì bạn sẽ không gửi tiếp được cho tin này.')}
             </Text>
           </View>
         </KeyboardAwareScrollView>

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { PanResponder, Text, View } from 'react-native';
 
 import { Banner, Button, ErrorState, Segmented } from '@/components/ui';
+import { t } from '@/i18n';
 
 import {
   type CoverMark,
@@ -26,14 +27,14 @@ type Props = {
 type Tool = 'pen' | 'rect';
 type Sketch = { marks: CoverMark[]; draft: { mark: CoverMark; start: Point } | null };
 
-const TOOLS: { value: Tool; label: string }[] = [
-  { value: 'pen', label: 'Bút' },
-  { value: 'rect', label: 'Ô chữ nhật' },
+const TOOLS = (): { value: Tool; label: string }[] => [
+  { value: 'pen', label: t('Bút') },
+  { value: 'rect', label: t('Ô chữ nhật') },
 ];
-const SIZES: { value: string; label: string }[] = [
-  { value: String(PEN_RATIOS[0]), label: 'Mỏng' },
-  { value: String(PEN_RATIOS[1]), label: 'Vừa' },
-  { value: String(PEN_RATIOS[2]), label: 'Dày' },
+const SIZES = (): { value: string; label: string }[] => [
+  { value: String(PEN_RATIOS[0]), label: t('Mỏng') },
+  { value: String(PEN_RATIOS[1]), label: t('Vừa') },
+  { value: String(PEN_RATIOS[2]), label: t('Dày') },
 ];
 /** Server nhận tối đa 2000 điểm mỗi nét. */
 const MAX_POINTS = 2000;
@@ -105,7 +106,8 @@ function Editor({ photo, initial, onDone, onCancel, onRetry }: Props & { onRetry
     });
   }, [tool, ratio, fit, size]);
 
-  if (failed) return <ErrorState message="Không mở được ảnh này để vẽ che." onRetry={onRetry} />;
+  if (failed)
+    return <ErrorState message={t('Không mở được ảnh này để vẽ che.')} onRetry={onRetry} />;
 
   return (
     <View className="flex-1 bg-stone-950">
@@ -123,27 +125,27 @@ function Editor({ photo, initial, onDone, onCancel, onRetry }: Props & { onRetry
           style={{ flex: 1 }}
         />
       </View>
-      <Banner message="Tô kín họ tên, số thẻ, khuôn mặt, mã vạch. Ảnh này ai cũng xem được." />
+      <Banner message={t('Tô kín họ tên, số thẻ, khuôn mặt, mã vạch. Ảnh này ai cũng xem được.')} />
 
       <View className="gap-3 bg-stone-50 px-5 pb-6 pt-4 dark:bg-stone-950">
-        <Segmented label="Công cụ che" options={TOOLS} value={tool} onChange={setTool} />
+        <Segmented label={t('Công cụ che')} options={TOOLS()} value={tool} onChange={setTool} />
         {tool === 'pen' ? (
-          <Segmented label="Độ dày nét" options={SIZES} value={ratio} onChange={setRatio} />
+          <Segmented label={t('Độ dày nét')} options={SIZES()} value={ratio} onChange={setRatio} />
         ) : (
           <Text className="text-caption text-stone-500 dark:text-stone-400">
-            Kéo từ một góc sang góc đối diện để tạo ô đen.
+            {t('Kéo từ một góc sang góc đối diện để tạo ô đen.')}
           </Text>
         )}
         <View className="flex-row gap-2">
           <Button
-            title="Hoàn tác"
+            title={t('Hoàn tác')}
             variant="secondary"
             className="flex-1"
             disabled={marks.length === 0}
             onPress={() => setMarks((m) => m.slice(0, -1))}
           />
           <Button
-            title="Xóa hết"
+            title={t('Xóa hết')}
             variant="secondary"
             className="flex-1"
             disabled={marks.length === 0}
@@ -151,12 +153,12 @@ function Editor({ photo, initial, onDone, onCancel, onRetry }: Props & { onRetry
           />
         </View>
         <View className="flex-row gap-2">
-          <Button title="Hủy" variant="ghost" className="flex-1" onPress={onCancel} />
+          <Button title={t('Hủy')} variant="ghost" className="flex-1" onPress={onCancel} />
           <Button
-            title="Xong"
+            title={t('Xong')}
             className="flex-1"
             disabled={marks.length === 0}
-            accessibilityHint="Lưu các nét che của ảnh này"
+            accessibilityHint={t('Lưu các nét che của ảnh này')}
             onPress={() => onDone(marks)}
           />
         </View>

@@ -2,6 +2,7 @@ import { GeoJSONSource, Layer } from '@maplibre/maplibre-react-native';
 import { ScrollView, Text, View } from 'react-native';
 
 import { Chip, useThemeColors } from '@/components/ui';
+import { t } from '@/i18n';
 
 import { hourLabel } from '../utils/heat-features';
 
@@ -55,14 +56,14 @@ export function HourPicker({
     <View className="gap-3 rounded-2xl bg-white py-3 shadow-lg shadow-stone-900/25 dark:bg-stone-900">
       <View className="flex-row items-center justify-between px-4">
         <Text className="text-label font-semibold text-stone-900 dark:text-stone-100">
-          Nơi hay mất đồ
+          {t('Nơi hay mất đồ')}
         </Text>
         <View className="flex-row items-center gap-1.5">
-          <Text className="text-caption text-stone-500 dark:text-stone-400">Ít</Text>
+          <Text className="text-caption text-stone-500 dark:text-stone-400">{t('Ít')}</Text>
           {[theme.heatLow, theme.heatMid, theme.heatHigh, theme.heatMax].map((c) => (
             <View key={c} className="h-2.5 w-5 rounded-sm" style={{ backgroundColor: c }} />
           ))}
-          <Text className="text-caption text-stone-500 dark:text-stone-400">Nhiều</Text>
+          <Text className="text-caption text-stone-500 dark:text-stone-400">{t('Nhiều')}</Text>
         </View>
       </View>
       <ScrollView
@@ -70,7 +71,7 @@ export function HourPicker({
         showsHorizontalScrollIndicator={false}
         contentContainerClassName="gap-2 px-4"
         accessibilityRole="radiogroup"
-        accessibilityLabel="Khung giờ"
+        accessibilityLabel={t('Khung giờ')}
       >
         {HOURS.map((h) => (
           <Chip

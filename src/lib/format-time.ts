@@ -1,3 +1,5 @@
+import { t } from '@/i18n';
+
 // Giờ Việt Nam cố định UTC+7 (không có giờ mùa hè), nên cộng tay thay vì dựa vào
 // Intl.DateTimeFormat với timeZone (U11: Hermes trên Android chưa chắc hỗ trợ).
 const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
@@ -30,17 +32,17 @@ export function toVnIso(date: Date): string {
 
 /** "Vừa xong", "5 phút trước", "Hôm qua, 18:05", "26/11, 14:05", "31/12/2025". */
 export function formatRelative(iso: string, now: Date = new Date()): string {
-  const t = new Date(iso);
-  const diff = now.getTime() - t.getTime();
-  if (diff < MIN) return 'Vừa xong';
-  if (diff < HOUR) return `${Math.floor(diff / MIN)} phút trước`;
-  if (diff < 6 * HOUR) return `${Math.floor(diff / HOUR)} giờ trước`;
+  const at = new Date(iso);
+  const diff = now.getTime() - at.getTime();
+  if (diff < MIN) return t('Vừa xong');
+  if (diff < HOUR) return t('{0} phút trước', Math.floor(diff / MIN));
+  if (diff < 6 * HOUR) return t('{0} giờ trước', Math.floor(diff / HOUR));
 
-  const p = vnParts(t);
+  const p = vnParts(at);
   const n = vnParts(now);
   const time = `${pad(p.hour)}:${pad(p.minute)}`;
-  if (p.dayIndex === n.dayIndex) return `Hôm nay, ${time}`;
-  if (p.dayIndex === n.dayIndex - 1) return `Hôm qua, ${time}`;
+  if (p.dayIndex === n.dayIndex) return t('Hôm nay, {0}', time);
+  if (p.dayIndex === n.dayIndex - 1) return t('Hôm qua, {0}', time);
   if (p.year === n.year) return `${pad(p.day)}/${pad(p.month)}, ${time}`;
   return `${pad(p.day)}/${pad(p.month)}/${p.year}`;
 }

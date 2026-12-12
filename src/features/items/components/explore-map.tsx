@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View, type NativeSyntheticEvent } from 'react-native';
 
 import { IconButton, useThemeColors } from '@/components/ui';
+import { t } from '@/i18n';
 import { DEFAULT_CENTER, DEFAULT_ZOOM, MAP_STYLE_URL, toLngLat } from '@/lib/map';
 import type { GeoPoint } from '@/types/api';
 
@@ -104,7 +105,7 @@ export function ExploreMap({ filter, me, onLocate, topInset, heat = false }: Pro
           >
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Tin ${item.type === 'found' ? 'nhặt được' : 'bị mất'}`}
+              accessibilityLabel={item.type === 'found' ? t('Tin nhặt được') : t('Tin bị mất')}
               onPress={() => setSelectedId(item.id)}
               hitSlop={8}
             >
@@ -124,34 +125,36 @@ export function ExploreMap({ filter, me, onLocate, topInset, heat = false }: Pro
             <StatusPill>
               <ActivityIndicator size="small" color={theme.spinner} />
               <Text className="text-label text-stone-700 dark:text-stone-300">
-                Đang tải bản đồ nhiệt…
+                {t('Đang tải bản đồ nhiệt…')}
               </Text>
             </StatusPill>
           ) : heatmap.isError ? (
             <Pressable accessibilityRole="button" onPress={() => void heatmap.refetch()}>
               <StatusPill>
                 <Text className="text-label text-danger-700 dark:text-danger-300">
-                  Chưa tải được bản đồ nhiệt · Chạm để thử lại
+                  {t('Chưa tải được bản đồ nhiệt · Chạm để thử lại')}
                 </Text>
               </StatusPill>
             </Pressable>
           ) : heatmap.data && heatmap.data.length === 0 ? (
             <StatusPill>
               <Text className="text-label text-stone-700 dark:text-stone-300">
-                Chưa đủ dữ liệu: chỉ hiện nơi có từ 3 tin trở lên
+                {t('Chưa đủ dữ liệu: chỉ hiện nơi có từ 3 tin trở lên')}
               </Text>
             </StatusPill>
           ) : null
         ) : isFetching ? (
           <StatusPill>
             <ActivityIndicator size="small" color={theme.spinner} />
-            <Text className="text-label text-stone-700 dark:text-stone-300">Đang tải tin…</Text>
+            <Text className="text-label text-stone-700 dark:text-stone-300">
+              {t('Đang tải tin…')}
+            </Text>
           </StatusPill>
         ) : isError ? (
           <Pressable accessibilityRole="button" onPress={() => void refetch()}>
             <StatusPill>
               <Text className="text-label text-danger-700 dark:text-danger-300">
-                Chưa tải được tin · Chạm để thử lại
+                {t('Chưa tải được tin · Chạm để thử lại')}
               </Text>
             </StatusPill>
           </Pressable>
@@ -159,8 +162,8 @@ export function ExploreMap({ filter, me, onLocate, topInset, heat = false }: Pro
           <StatusPill>
             <Text className="text-label text-stone-700 dark:text-stone-300">
               {hasExtraFilter(filter)
-                ? 'Không có tin nào khớp bộ lọc trong khu vực này'
-                : 'Chưa có tin nào trong khu vực này'}
+                ? t('Không có tin nào khớp bộ lọc trong khu vực này')
+                : t('Chưa có tin nào trong khu vực này')}
             </Text>
           </StatusPill>
         ) : null}
@@ -170,7 +173,7 @@ export function ExploreMap({ filter, me, onLocate, topInset, heat = false }: Pro
         <View pointerEvents="box-none" className="items-end">
           <IconButton
             icon="locate"
-            label="Về vị trí của tôi"
+            label={t('Về vị trí của tôi')}
             variant="floating"
             onPress={() => void locate()}
           />

@@ -25,13 +25,21 @@ import { ProfileCard } from '@/features/auth/components/profile-card';
 import { signOut, useDeleteAccount } from '@/features/auth/hooks/use-auth';
 import { ItemRow } from '@/features/items/components/item-row';
 import { useMyItems } from '@/features/items/hooks/use-items';
+import { t } from '@/i18n';
 import { useAuthStore } from '@/stores/auth-store';
+import { type Language, useLanguageStore } from '@/stores/language-store';
 import { type ThemeMode, useThemeStore } from '@/stores/theme-store';
 
-const themeOptions: { value: ThemeMode; label: string }[] = [
-  { value: 'system', label: 'Theo hệ thống' },
-  { value: 'light', label: 'Sáng' },
-  { value: 'dark', label: 'Tối' },
+const themeOptions = (): { value: ThemeMode; label: string }[] => [
+  { value: 'system', label: t('Theo hệ thống') },
+  { value: 'light', label: t('Sáng') },
+  { value: 'dark', label: t('Tối') },
+];
+
+/** Tên ngôn ngữ viết bằng chính ngôn ngữ đó, để người không đọc được tiếng Việt vẫn tìm ra. */
+const languageOptions: { value: Language; label: string }[] = [
+  { value: 'vi', label: 'Tiếng Việt' },
+  { value: 'en', label: 'English' },
 ];
 
 /** Tab "Hồ sơ": thẻ hồ sơ, lối tắt, mọi tin mình đã đăng (mọi trạng thái), giao diện, đăng xuất, xóa tài khoản. */
@@ -41,22 +49,26 @@ export default function Profile() {
   const user = useAuthStore((s) => s.user);
   const mine = useMyItems();
   const deletion = useDeleteAccount();
+  const language = useLanguageStore((s) => s.language);
+  const setLanguage = useLanguageStore((s) => s.setLanguage);
   const themeMode = useThemeStore((s) => s.mode);
   const setThemeMode = useThemeStore((s) => s.setMode);
 
   // FR-AUTH-04: nói rõ cái gì mất và cái gì còn (van-de V16) trước khi xóa.
   const confirmDelete = () =>
     Alert.alert(
-      'Xóa tài khoản?',
-      'Mọi tin bạn đã đăng sẽ bị gỡ, tin nhắn bạn đã gửi bị xóa, tên bạn hiện với người khác thành "Người dùng đã xóa". Không hoàn tác được.\n\nBạn sẽ chọn lại tài khoản Google để xác nhận.',
+      t('Xóa tài khoản?'),
+      t(
+        'Mọi tin bạn đã đăng sẽ bị gỡ, tin nhắn bạn đã gửi bị xóa, tên bạn hiện với người khác thành "Người dùng đã xóa". Không hoàn tác được.\n\nBạn sẽ chọn lại tài khoản Google để xác nhận.',
+      ),
       [
-        { text: 'Hủy', style: 'cancel' },
+        { text: t('Hủy'), style: 'cancel' },
         {
-          text: 'Xóa tài khoản',
+          text: t('Xóa tài khoản'),
           style: 'destructive',
           onPress: () =>
             deletion.mutate(undefined, {
-              onError: (e) => Alert.alert('Chưa xóa được tài khoản', e.message),
+              onError: (e) => Alert.alert(t('Chưa xóa được tài khoản'), e.message),
             }),
         },
       ],
@@ -70,18 +82,26 @@ export default function Profile() {
     <View className="gap-6 pb-2">
       <ProfileCard user={user} />
       <View className="border-t border-stone-300 dark:border-stone-700">
-        <Shortcut icon="package" title="Yêu cầu nhận đồ" onPress={() => router.push('/claims')} />
-        <Shortcut icon="qr-code" title="Nhãn QR của tôi" onPress={() => router.push('/tags')} />
+        <Shortcut
+          icon="package"
+          title={t('Yêu cầu nhận đồ')}
+          onPress={() => router.push('/claims')}
+        />
+        <Shortcut
+          icon="qr-code"
+          title={t('Nhãn QR của tôi')}
+          onPress={() => router.push('/tags')}
+        />
         <Shortcut
           icon="sliders"
-          title="Cài đặt thông báo"
+          title={t('Cài đặt thông báo')}
           onPress={() => router.push('/settings/notifications')}
         />
         {user?.role === 'admin' ? (
-          <Shortcut icon="lock" title="Quản trị" onPress={() => router.push('/admin')} />
+          <Shortcut icon="lock" title={t('Quản trị')} onPress={() => router.push('/admin')} />
         ) : null}
       </View>
-      <SectionLabel>Tin của tôi</SectionLabel>
+      <SectionLabel>{t('Tin của tôi')}</SectionLabel>
     </View>
   );
 
@@ -92,12 +112,12 @@ export default function Profile() {
   else
     body = (
       <EmptyState
-        title="Bạn chưa đăng tin nào"
-        hint="Nhặt được hay làm mất đồ, đăng lên để Refound giúp tìm."
+        title={t('Bạn chưa đăng tin nào')}
+        hint={t('Nhặt được hay làm mất đồ, đăng lên để Refound giúp tìm.')}
         icon="package"
         action={
           <Button
-            title="Đăng tin đầu tiên"
+            title={t('Đăng tin đầu tiên')}
             variant="secondary"
             onPress={() => router.push('/post')}
           />
@@ -134,16 +154,23 @@ export default function Profile() {
         ListFooterComponent={
           <View className="gap-4 pt-6">
             {mine.isFetchingNextPage ? <ActivityIndicator color={theme.spinner} /> : null}
-            <SectionLabel>Giao diện</SectionLabel>
+            <SectionLabel>{t('Giao diện')}</SectionLabel>
             <Segmented
-              label="Chế độ giao diện"
-              options={themeOptions}
+              label={t('Chế độ giao diện')}
+              options={themeOptions()}
               value={themeMode}
               onChange={setThemeMode}
             />
-            <SectionLabel>Tài khoản</SectionLabel>
+            <SectionLabel>{t('Ngôn ngữ')}</SectionLabel>
+            <Segmented
+              label={t('Ngôn ngữ')}
+              options={languageOptions}
+              value={language}
+              onChange={setLanguage}
+            />
+            <SectionLabel>{t('Tài khoản')}</SectionLabel>
             <Button
-              title="Đăng xuất"
+              title={t('Đăng xuất')}
               variant="secondary"
               icon={<Icon name="log-out" size={20} />}
               disabled={deletion.isPending}
@@ -151,14 +178,14 @@ export default function Profile() {
             />
             <View className="gap-1">
               <Button
-                title={deletion.isPending ? 'Đang xóa tài khoản…' : 'Xóa tài khoản'}
+                title={deletion.isPending ? t('Đang xóa tài khoản…') : t('Xóa tài khoản')}
                 variant="ghost-danger"
                 icon={<Icon name="trash" size={20} color={theme.danger} />}
                 loading={deletion.isPending}
                 onPress={confirmDelete}
               />
               <Text className="text-center text-caption text-stone-500 dark:text-stone-400">
-                Gỡ mọi tin bạn đã đăng và không hoàn tác được.
+                {t('Gỡ mọi tin bạn đã đăng và không hoàn tác được.')}
               </Text>
             </View>
           </View>

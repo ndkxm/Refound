@@ -5,6 +5,7 @@ import { Button, Header, Screen } from '@/components/ui';
 import { ItemRow } from '@/features/items/components/item-row';
 import { useMyItems } from '@/features/items/hooks/use-items';
 import { useReportFound } from '@/features/matching/hooks/use-matches';
+import { t } from '@/i18n';
 
 /**
  * "Tôi nhặt được món này" (FR-MATCH-06): chọn tin nhặt được của mình để báo cho chủ tin mất. Chủ vẫn phải gửi yêu
@@ -22,15 +23,18 @@ export default function ReportFoundScreen() {
   const send = (foundItemId: string) =>
     report.mutate(foundItemId, {
       onSuccess: () => {
-        Alert.alert('Đã báo cho chủ đồ', 'Họ sẽ gửi yêu cầu nhận và trả lời câu hỏi kín của bạn.');
+        Alert.alert(
+          t('Đã báo cho chủ đồ'),
+          t('Họ sẽ gửi yêu cầu nhận và trả lời câu hỏi kín của bạn.'),
+        );
         router.back();
       },
-      onError: (e) => Alert.alert('Chưa báo được', e.message),
+      onError: (e) => Alert.alert(t('Chưa báo được'), e.message),
     });
 
   return (
     <>
-      <Header title="Tôi nhặt được món này" />
+      <Header title={t('Tôi nhặt được món này')} />
       <Screen
         edges={['bottom']}
         loading={mine.isPending}
@@ -38,11 +42,11 @@ export default function ReportFoundScreen() {
         onRetry={() => void mine.refetch()}
         empty={found.length === 0}
         emptyIcon="inbox"
-        emptyTitle="Bạn chưa có tin nhặt được nào đang mở"
-        emptyHint="Đăng món bạn nhặt được trước, kèm câu hỏi kín, rồi quay lại báo cho chủ đồ."
+        emptyTitle={t('Bạn chưa có tin nhặt được nào đang mở')}
+        emptyHint={t('Đăng món bạn nhặt được trước, kèm câu hỏi kín, rồi quay lại báo cho chủ đồ.')}
         emptyAction={
           <Button
-            title="Đăng tin nhặt được"
+            title={t('Đăng tin nhặt được')}
             onPress={() => router.push({ pathname: '/items/new', params: { type: 'found' } })}
           />
         }
@@ -53,20 +57,20 @@ export default function ReportFoundScreen() {
           contentContainerClassName="gap-3 p-4"
           ListHeaderComponent={
             <Text className="pb-1 text-label text-stone-500 dark:text-stone-400">
-              Chọn tin nhặt được của bạn để gắn vào tin mất này.
+              {t('Chọn tin nhặt được của bạn để gắn vào tin mất này.')}
             </Text>
           }
           renderItem={({ item }) => (
             <ItemRow
               item={item}
-              pressHint="Gắn tin này và báo cho chủ đồ"
+              pressHint={t('Gắn tin này và báo cho chủ đồ')}
               onPress={() =>
                 Alert.alert(
-                  'Báo cho chủ đồ?',
-                  'Chủ tin mất sẽ nhận thông báo kèm tin này của bạn.',
+                  t('Báo cho chủ đồ?'),
+                  t('Chủ tin mất sẽ nhận thông báo kèm tin này của bạn.'),
                   [
-                    { text: 'Hủy', style: 'cancel' },
-                    { text: 'Báo', onPress: () => !report.isPending && send(item.id) },
+                    { text: t('Hủy'), style: 'cancel' },
+                    { text: t('Báo'), onPress: () => !report.isPending && send(item.id) },
                   ],
                 )
               }

@@ -3,11 +3,12 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName, useThemeColors } from '@/components/ui';
+import { type Msg, t } from '@/i18n';
 import { hasContent, useDraftStore } from '@/stores/draft-store';
 import type { ItemType } from '@/types/api';
 import { cn } from '@/utils/cn';
 
-const options: { type: ItemType; icon: IconName; title: string; body: string }[] = [
+const options: { type: ItemType; icon: IconName; title: Msg; body: Msg }[] = [
   {
     type: 'found',
     icon: 'package',
@@ -41,10 +42,10 @@ export default function Post() {
         accessibilityRole="header"
         className="font-serif text-display text-stone-900 dark:text-stone-50"
       >
-        Đăng tin
+        {t('Đăng tin')}
       </Text>
       <Text className="mt-2 text-body text-stone-600 dark:text-stone-400">
-        Chọn loại tin cho món đồ của bạn.
+        {t('Chọn loại tin cho món đồ của bạn.')}
       </Text>
 
       <View className="mt-8 border-t border-stone-300 dark:border-stone-700">
@@ -55,8 +56,8 @@ export default function Post() {
             <Pressable
               key={o.type}
               accessibilityRole="button"
-              accessibilityLabel={o.title}
-              accessibilityHint={resume ? 'Tiếp tục bản nháp đang dở' : undefined}
+              accessibilityLabel={t(o.title)}
+              accessibilityHint={resume ? t('Tiếp tục bản nháp đang dở') : undefined}
               onPress={() => router.push({ pathname: '/items/new', params: { type: o.type } })}
               className="gap-2 border-b border-stone-300 py-5 active:bg-stone-100 dark:border-stone-700 dark:active:bg-stone-800"
             >
@@ -73,9 +74,9 @@ export default function Post() {
                 </View>
                 <View className="flex-1 gap-1">
                   <Text className="text-title font-semibold text-stone-900 dark:text-stone-50">
-                    {o.title}
+                    {t(o.title)}
                   </Text>
-                  <Text className="text-label text-stone-600 dark:text-stone-400">{o.body}</Text>
+                  <Text className="text-label text-stone-600 dark:text-stone-400">{t(o.body)}</Text>
                 </View>
                 <Icon name="chevron-right" size={20} color={theme.muted} />
               </View>
@@ -83,7 +84,7 @@ export default function Post() {
                 <View className="ml-16 flex-row items-center gap-2 self-start py-1">
                   <View className="h-1.5 w-1.5 rounded-full bg-warn-800 dark:bg-warn-100" />
                   <Text className="text-caption font-medium text-stone-700 dark:text-stone-300">
-                    Có bản nháp đang dở
+                    {t('Có bản nháp đang dở')}
                   </Text>
                 </View>
               ) : null}
@@ -94,17 +95,17 @@ export default function Post() {
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Quét nhãn QR trên đồ nhặt được"
+        accessibilityLabel={t('Quét nhãn QR trên đồ nhặt được')}
         onPress={() => router.push('/tags/scan')}
         className="mt-8 flex-row items-center gap-3 rounded-lg bg-stone-100 p-4 active:bg-stone-200 dark:bg-stone-900 dark:active:bg-stone-800"
       >
         <Icon name="qr-code" size={24} color={theme.text} />
         <View className="flex-1 gap-1">
           <Text className="text-body font-semibold text-stone-900 dark:text-stone-50">
-            Đồ nhặt được có dán nhãn QR?
+            {t('Đồ nhặt được có dán nhãn QR?')}
           </Text>
           <Text className="text-label text-stone-600 dark:text-stone-400">
-            Quét nhãn để nhắn thẳng cho chủ, không cần đăng tin.
+            {t('Quét nhãn để nhắn thẳng cho chủ, không cần đăng tin.')}
           </Text>
         </View>
         <Icon name="chevron-right" size={22} color={theme.muted} />

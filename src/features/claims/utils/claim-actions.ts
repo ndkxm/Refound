@@ -1,3 +1,4 @@
+import type { Msg } from '@/i18n';
 import type { Claim, ClaimStatus } from '@/types/api';
 
 export type ClaimAction =
@@ -33,7 +34,7 @@ export function claimActions(role: Claim['role'], status: ClaimStatus): ClaimAct
   }
 }
 
-export const claimStatusLabel: Record<ClaimStatus, string> = {
+export const claimStatusLabel: Record<ClaimStatus, Msg> = {
   submitted: 'Chờ người nhặt trả lời',
   accepted: 'Đã chấp nhận, đang hẹn trả',
   rejected: 'Không được chấp nhận',

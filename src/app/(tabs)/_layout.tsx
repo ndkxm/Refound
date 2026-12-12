@@ -3,6 +3,7 @@ import { Text, type ColorValue } from 'react-native';
 
 import { Icon, type IconName, useThemeColors } from '@/components/ui';
 import { useNotifications } from '@/features/notifications/hooks/use-notifications';
+import { t } from '@/i18n';
 
 function TabIcon({
   name,
@@ -52,21 +53,24 @@ export default function TabsLayout() {
         tabBarBadgeStyle: { backgroundColor: theme.lost, color: theme.onSolid },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Khám phá', tabBarIcon: tabIcon('map') }} />
-      <Tabs.Screen name="search" options={{ title: 'Tìm kiếm', tabBarIcon: tabIcon('search') }} />
+      <Tabs.Screen name="index" options={{ title: t('Khám phá'), tabBarIcon: tabIcon('map') }} />
+      <Tabs.Screen
+        name="search"
+        options={{ title: t('Tìm kiếm'), tabBarIcon: tabIcon('search') }}
+      />
       <Tabs.Screen
         name="post"
-        options={{ title: 'Đăng tin', tabBarIcon: tabIcon('plus-square') }}
+        options={{ title: t('Đăng tin'), tabBarIcon: tabIcon('plus-square') }}
       />
       <Tabs.Screen
         name="inbox"
         options={{
-          title: 'Thông báo',
+          title: t('Thông báo'),
           tabBarIcon: tabIcon('inbox'),
           tabBarBadge: unread > 0 ? (unread > 99 ? '99+' : unread) : undefined,
         }}
       />
-      <Tabs.Screen name="profile" options={{ title: 'Hồ sơ', tabBarIcon: tabIcon('user') }} />
+      <Tabs.Screen name="profile" options={{ title: t('Hồ sơ'), tabBarIcon: tabIcon('user') }} />
     </Tabs>
   );
 }

@@ -65,6 +65,7 @@ Nhóm **không chia thư mục cố định theo người**. Ai đang làm gì x
 | `src/features/claims/`                    | Xác minh chủ nhân, bàn giao bằng QR, chat ẩn danh                                             |
 | `src/features/notifications/`             | Push, hộp thông báo, cài đặt thông báo                                                        |
 | `src/components/ui/`                      | Design system dùng chung                                                                      |
+| `src/i18n/`                               | Chữ tiếng Anh và hàm dịch (`t`, `tr`)                                                         |
 | `src/lib/`, `src/stores/`                 | API client, query client, WebSocket client, store dùng chung                                  |
 | `server/`                                 | Backend Spring Boot (Maven), chia module theo nghiệp vụ                                       |
 | `server/src/main/resources/db/migration/` | Schema, ràng buộc, hàm SQL (Flyway); mọi PR có migration cần một người khác đọc kỹ SQL        |
@@ -81,7 +82,8 @@ Mỗi feature chia nhỏ theo: `api/` (gọi REST của server), `hooks/` (TanSt
 - Giao diện viết bằng `className` của NativeWind. Màu, cỡ chữ, khoảng cách lấy từ `tailwind.config.js` (design system), không viết mã màu lẻ trong component.
 - Dùng lại component trong `src/components/ui/` trước khi tạo cái mới.
 - Mọi màn có đủ ba trạng thái: đang tải, lỗi (có nút thử lại), rỗng.
-- Chữ hiển thị cho người dùng viết bằng tiếng Việt có dấu.
+- Chữ hiển thị cho người dùng viết bằng tiếng Việt có dấu, bọc trong `t('…')` của `@/i18n`, và thêm bản tiếng Anh vào `src/i18n/en.ts` (thiếu thì typecheck báo lỗi). Câu mới ở server thì thêm vào `src/i18n/en-server.ts`.
+  - Gọi `t` lúc render, không gọi ở cấp module; hằng số cấp module khai báo kiểu `Msg`. Chữ server trả về dùng `tr`; tên và nội dung người dùng viết thì không dịch.
 
 ### Ngày giờ và vị trí
 

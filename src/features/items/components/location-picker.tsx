@@ -10,6 +10,7 @@ import { Text, View, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Header, IconButton } from '@/components/ui';
+import { t } from '@/i18n';
 import { DEFAULT_CENTER, MAP_STYLE_URL, toLngLat } from '@/lib/map';
 import { useDraftStore } from '@/stores/draft-store';
 import type { GeoPoint, ItemType } from '@/types/api';
@@ -46,7 +47,7 @@ export function LocationPicker({ type }: { type: ItemType }) {
 
   return (
     <View className="flex-1 bg-stone-50 dark:bg-stone-950">
-      <Header title={type === 'found' ? 'Nơi nhặt được' : 'Nơi có thể đã mất'} />
+      <Header title={type === 'found' ? t('Nơi nhặt được') : t('Nơi có thể đã mất')} />
       <View className="flex-1">
         <MapView
           style={{ flex: 1 }}
@@ -73,7 +74,7 @@ export function LocationPicker({ type }: { type: ItemType }) {
         <View className="absolute bottom-4 right-4">
           <IconButton
             icon="locate"
-            label="Về vị trí của tôi"
+            label={t('Về vị trí của tôi')}
             variant="floating"
             onPress={() =>
               void (async () => {
@@ -90,10 +91,10 @@ export function LocationPicker({ type }: { type: ItemType }) {
         style={{ paddingBottom: insets.bottom + 12 }}
       >
         <Text className="text-label text-stone-600 dark:text-stone-400">
-          Kéo bản đồ để đặt ghim vào đúng chỗ.
-          {type === 'found' ? ' Người khác chỉ thấy khu vực gần đúng.' : ''}
+          {t('Kéo bản đồ để đặt ghim vào đúng chỗ.')}
+          {type === 'found' ? t(' Người khác chỉ thấy khu vực gần đúng.') : ''}
         </Text>
-        <Button title="Dùng vị trí này" size="lg" onPress={confirm} />
+        <Button title={t('Dùng vị trí này')} size="lg" onPress={confirm} />
       </View>
     </View>
   );

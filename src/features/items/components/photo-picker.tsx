@@ -3,6 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Alert, Pressable, Text, useWindowDimensions, View } from 'react-native';
 
 import { Icon, useThemeColors } from '@/components/ui';
+import { t } from '@/i18n';
 import { cn } from '@/utils/cn';
 
 import { MAX_PHOTOS, type Photo } from '../utils/item-form-schema';
@@ -38,8 +39,8 @@ export function PhotoPicker({ photos, onChange, disabled, error, max = MAX_PHOTO
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) {
       Alert.alert(
-        'Chưa có quyền dùng camera',
-        'Bật quyền camera cho Refound trong Cài đặt để chụp ảnh.',
+        t('Chưa có quyền dùng camera'),
+        t('Bật quyền camera cho Refound trong Cài đặt để chụp ảnh.'),
       );
       return;
     }
@@ -58,10 +59,10 @@ export function PhotoPicker({ photos, onChange, disabled, error, max = MAX_PHOTO
   };
 
   const choose = () =>
-    Alert.alert('Thêm ảnh', undefined, [
-      { text: 'Chụp ảnh', onPress: () => void fromCamera() },
-      { text: 'Chọn từ thư viện', onPress: () => void fromLibrary() },
-      { text: 'Hủy', style: 'cancel' },
+    Alert.alert(t('Thêm ảnh'), undefined, [
+      { text: t('Chụp ảnh'), onPress: () => void fromCamera() },
+      { text: t('Chọn từ thư viện'), onPress: () => void fromLibrary() },
+      { text: t('Hủy'), style: 'cancel' },
     ]);
 
   if (photos.length === 0) {
@@ -70,14 +71,14 @@ export function PhotoPicker({ photos, onChange, disabled, error, max = MAX_PHOTO
         <View className="flex-row gap-2">
           <AddTile
             icon="camera"
-            label="Chụp ảnh"
+            label={t('Chụp ảnh')}
             onPress={() => void fromCamera()}
             disabled={disabled}
             error={!!error}
           />
           <AddTile
             icon="image"
-            label="Thư viện"
+            label={t('Thư viện')}
             onPress={() => void fromLibrary()}
             disabled={disabled}
             error={!!error}
@@ -96,17 +97,17 @@ export function PhotoPicker({ photos, onChange, disabled, error, max = MAX_PHOTO
             <Image
               source={{ uri: p.uri }}
               contentFit="cover"
-              accessibilityLabel={i === 0 ? 'Ảnh đại diện' : `Ảnh ${i + 1}`}
+              accessibilityLabel={i === 0 ? t('Ảnh đại diện') : t('Ảnh {0}', i + 1)}
               style={{ width: tile, height: tile, borderRadius: 12, backgroundColor: theme.border }}
             />
             {i === 0 && max > 1 ? (
               <View className="absolute bottom-1 left-1 rounded-md bg-stone-900/70 px-1.5 py-0.5">
-                <Text className="text-caption font-medium text-white">Ảnh chính</Text>
+                <Text className="text-caption font-medium text-white">{t('Ảnh chính')}</Text>
               </View>
             ) : null}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Bỏ ảnh ${i + 1}`}
+              accessibilityLabel={t('Bỏ ảnh {0}', i + 1)}
               hitSlop={10}
               onPress={() => onChange(photos.filter((_, j) => j !== i))}
               className="absolute right-1 top-1 h-7 w-7 items-center justify-center rounded-full bg-stone-900/70"
@@ -118,7 +119,7 @@ export function PhotoPicker({ photos, onChange, disabled, error, max = MAX_PHOTO
         {room > 0 && !disabled ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Thêm ảnh"
+            accessibilityLabel={t('Thêm ảnh')}
             onPress={choose}
             style={{ width: tile, height: tile }}
             className="items-center justify-center rounded-xl border border-dashed border-stone-400 active:bg-stone-100 dark:border-stone-600 dark:active:bg-stone-800"

@@ -1,3 +1,4 @@
+import type { Msg } from '@/i18n';
 import type { ItemStatus, ItemType } from '@/types/api';
 
 export type ItemAction = 'edit' | 'close' | 'markFound' | 'renew' | 'delete';
@@ -17,8 +18,8 @@ export function ownerActions(type: ItemType, status: ItemStatus): ItemAction[] {
   return actions;
 }
 
-/** Lý do đóng tin chọn sẵn (server nhận 1–200 ký tự). */
-export const CLOSE_REASONS: Record<ItemType, string[]> = {
+/** Lý do đóng tin chọn sẵn (server nhận 1–200 ký tự). Gửi câu tiếng Việt, nhãn trên nút thì dịch. */
+export const CLOSE_REASONS: Record<ItemType, Msg[]> = {
   found: [
     'Đã trả đồ cho chủ bên ngoài ứng dụng',
     'Đã gửi đồ cho bảo vệ hoặc phòng quản lý',

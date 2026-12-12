@@ -1,6 +1,7 @@
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { Chip, useThemeColors } from '@/components/ui';
+import { t, tr } from '@/i18n';
 import type { Category } from '@/types/api';
 
 import { useCategories } from '../hooks/use-items';
@@ -22,7 +23,7 @@ export function CategoryPicker({ value, onChange, error }: Props) {
     return (
       <Pressable accessibilityRole="button" onPress={() => void categories.refetch()}>
         <Text className="text-label text-danger-700 dark:text-danger-300">
-          Chưa tải được danh mục. Chạm để thử lại.
+          {t('Chưa tải được danh mục. Chạm để thử lại.')}
         </Text>
       </Pressable>
     );
@@ -34,7 +35,7 @@ export function CategoryPicker({ value, onChange, error }: Props) {
         {categories.data.map((c) => (
           <Chip
             key={c.code}
-            label={c.nameVi}
+            label={tr(c.nameVi)}
             icon={c.sensitive ? 'lock' : undefined}
             selected={c.code === value}
             onPress={() => onChange(c)}

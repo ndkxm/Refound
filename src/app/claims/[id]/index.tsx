@@ -9,38 +9,38 @@ import { useClaim, useClaimCommand } from '@/features/claims/hooks/use-claims';
 import { claimActions, claimStatusLabel } from '@/features/claims/utils/claim-actions';
 import { ItemRow } from '@/features/items/components/item-row';
 import { MiniMap } from '@/features/items/components/mini-map';
+import { type Msg, t, tr, trUserText } from '@/i18n';
 import type { Claim } from '@/types/api';
 
 /** Hành động cần lý do: ô nhập hiện ngay trong màn (Alert.prompt chỉ có trên iOS). */
 type ReasonKind = 'reject' | 'cancel' | 'dispute' | 'manualComplete';
 
-const reasonForm: Record<ReasonKind, { title: string; button: string; min: number; hint: string }> =
-  {
-    reject: {
-      title: 'Lý do từ chối',
-      button: 'Từ chối yêu cầu',
-      min: 5,
-      hint: 'Người gửi sẽ thấy lý do này.',
-    },
-    cancel: {
-      title: 'Lý do hủy',
-      button: 'Hủy hẹn trả',
-      min: 1,
-      hint: 'Tin sẽ mở lại để người khác gửi yêu cầu.',
-    },
-    dispute: {
-      title: 'Vì sao bạn nghĩ đây không phải chủ / không phải đồ của bạn?',
-      button: 'Gửi cho quản trị viên',
-      min: 1,
-      hint: 'Quản trị viên sẽ xem xét; cuộc trò chuyện bị khóa.',
-    },
-    manualComplete: {
-      title: 'Vì sao không quét được mã?',
-      button: 'Xác nhận đã trả',
-      min: 10,
-      hint: 'Tự xác nhận không được cộng điểm uy tín.',
-    },
-  };
+const reasonForm: Record<ReasonKind, { title: Msg; button: Msg; min: number; hint: Msg }> = {
+  reject: {
+    title: 'Lý do từ chối',
+    button: 'Từ chối yêu cầu',
+    min: 5,
+    hint: 'Người gửi sẽ thấy lý do này.',
+  },
+  cancel: {
+    title: 'Lý do hủy',
+    button: 'Hủy hẹn trả',
+    min: 1,
+    hint: 'Tin sẽ mở lại để người khác gửi yêu cầu.',
+  },
+  dispute: {
+    title: 'Vì sao bạn nghĩ đây không phải chủ / không phải đồ của bạn?',
+    button: 'Gửi cho quản trị viên',
+    min: 1,
+    hint: 'Quản trị viên sẽ xem xét; cuộc trò chuyện bị khóa.',
+  },
+  manualComplete: {
+    title: 'Vì sao không quét được mã?',
+    button: 'Xác nhận đã trả',
+    min: 10,
+    hint: 'Tự xác nhận không được cộng điểm uy tín.',
+  },
+};
 
 export default function ClaimScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -49,7 +49,7 @@ export default function ClaimScreen() {
   if (!claim.data) {
     return (
       <>
-        <Header title="Yêu cầu nhận đồ" />
+        <Header title={t('Yêu cầu nhận đồ')} />
         <Screen
           edges={['bottom']}
           loading={claim.isPending}
@@ -76,7 +76,7 @@ function ClaimDetail({ claim }: { claim: Claim }) {
         setReasonFor(null);
         setReason('');
       },
-      onError: (e) => Alert.alert('Chưa thực hiện được', e.message),
+      onError: (e) => Alert.alert(t('Chưa thực hiện được'), e.message),
     });
 
   const submitReason = () => {
@@ -88,7 +88,7 @@ function ClaimDetail({ claim }: { claim: Claim }) {
 
   const confirm = (title: string, message: string, ok: string, cmd: ClaimCommand) =>
     Alert.alert(title, message, [
-      { text: 'Thôi', style: 'cancel' },
+      { text: t('Thôi'), style: 'cancel' },
       { text: ok, onPress: () => run(cmd) },
     ]);
 
@@ -102,7 +102,7 @@ function ClaimDetail({ claim }: { claim: Claim }) {
 
   return (
     <>
-      <Header title="Yêu cầu nhận đồ" />
+      <Header title={t('Yêu cầu nhận đồ')} />
       <KeyboardAwareScrollView
         className="flex-1 bg-stone-50 dark:bg-stone-950"
         contentContainerStyle={{ gap: 16, padding: 16, paddingBottom: 40 }}
@@ -110,11 +110,12 @@ function ClaimDetail({ claim }: { claim: Claim }) {
       >
         <View className="gap-1">
           <Text className="text-title font-bold text-stone-900 dark:text-stone-50">
-            {claimStatusLabel[claim.status]}
+            {t(claimStatusLabel[claim.status])}
           </Text>
           <Text className="text-label text-stone-500 dark:text-stone-400">
-            {finder ? 'Người gửi' : 'Người nhặt được'}: {claim.otherParty.displayName} · uy tín{' '}
-            {claim.otherParty.reputation}
+            {finder ? t('Người gửi') : t('Người nhặt được')}:{' '}
+            {trUserText(claim.otherParty.displayName)}{' '}
+            {t('· uy tín {0}', claim.otherParty.reputation)}
           </Text>
         </View>
 
@@ -122,12 +123,14 @@ function ClaimDetail({ claim }: { claim: Claim }) {
 
         {claim.question ? (
           <Card>
-            <Text className="text-label text-stone-500 dark:text-stone-400">Câu hỏi kín</Text>
+            <Text className="text-label text-stone-500 dark:text-stone-400">
+              {t('Câu hỏi kín')}
+            </Text>
             <Text className="pt-1 text-body text-stone-900 dark:text-stone-100">
-              {claim.question}
+              {trUserText(claim.question)}
             </Text>
             <Text className="pt-3 text-label text-stone-500 dark:text-stone-400">
-              {finder ? 'Câu trả lời của người gửi' : 'Câu trả lời của bạn'}
+              {finder ? t('Câu trả lời của người gửi') : t('Câu trả lời của bạn')}
             </Text>
             <Text className="pt-1 text-body font-semibold text-stone-900 dark:text-stone-100">
               {claim.answer}
@@ -135,13 +138,15 @@ function ClaimDetail({ claim }: { claim: Claim }) {
           </Card>
         ) : null}
 
-        {claim.rejectReason ? <Note label="Lý do từ chối" text={claim.rejectReason} /> : null}
-        {claim.cancelReason ? <Note label="Lý do hủy" text={claim.cancelReason} /> : null}
+        {claim.rejectReason ? (
+          <Note label={t('Lý do từ chối')} text={tr(claim.rejectReason)} />
+        ) : null}
+        {claim.cancelReason ? <Note label={t('Lý do hủy')} text={tr(claim.cancelReason)} /> : null}
 
         {claim.exactLocation ? (
           <View className="gap-2">
             <Text className="text-label text-stone-500 dark:text-stone-400">
-              Vị trí chính xác nơi nhặt được
+              {t('Vị trí chính xác nơi nhặt được')}
             </Text>
             <MiniMap point={claim.exactLocation} type="found" radiusM={null} />
           </View>
@@ -150,42 +155,44 @@ function ClaimDetail({ claim }: { claim: Claim }) {
         {form ? (
           <View className="gap-3">
             <TextField
-              label={form.title}
+              label={t(form.title)}
               value={reason}
               onChangeText={setReason}
               maxLength={200}
               showCount
               multiline
-              hint={form.hint}
+              hint={t(form.hint)}
             />
             {reasonFor === 'cancel' ? (
               <Chip
                 role="checkbox"
-                label="Báo người kia vi phạm"
+                label={t('Báo người kia vi phạm')}
                 selected={report}
                 onPress={() => setReport((r) => !r)}
               />
             ) : null}
             <Button
-              title={form.button}
+              title={t(form.button)}
               variant={reasonFor === 'manualComplete' ? 'primary' : 'danger'}
               disabled={reason.trim().length < form.min}
               loading={command.isPending}
               onPress={submitReason}
             />
-            <Button title="Thôi" variant="ghost" onPress={() => setReasonFor(null)} />
+            <Button title={t('Thôi')} variant="ghost" onPress={() => setReasonFor(null)} />
           </View>
         ) : (
           <View className="gap-3">
             {actions.includes('accept') ? (
               <Button
-                title="Chấp nhận, đây là chủ"
+                title={t('Chấp nhận, đây là chủ')}
                 loading={command.isPending}
                 onPress={() =>
                   confirm(
-                    'Chấp nhận yêu cầu này?',
-                    'Người gửi sẽ thấy vị trí chính xác và ảnh, hai bên nhắn tin hẹn trả. Các yêu cầu khác vẫn chờ.',
-                    'Chấp nhận',
+                    t('Chấp nhận yêu cầu này?'),
+                    t(
+                      'Người gửi sẽ thấy vị trí chính xác và ảnh, hai bên nhắn tin hẹn trả. Các yêu cầu khác vẫn chờ.',
+                    ),
+                    t('Chấp nhận'),
                     { kind: 'accept' },
                   )
                 }
@@ -193,14 +200,14 @@ function ClaimDetail({ claim }: { claim: Claim }) {
             ) : null}
             {actions.includes('reject') ? (
               <Button
-                title="Không đúng, từ chối"
+                title={t('Không đúng, từ chối')}
                 variant="secondary"
                 onPress={() => openReason('reject')}
               />
             ) : null}
             {actions.includes('showCode') ? (
               <Button
-                title="Hiện mã QR để trả đồ"
+                title={t('Hiện mã QR để trả đồ')}
                 onPress={() =>
                   router.push({ pathname: '/claims/[id]/handover', params: { id: claim.id } })
                 }
@@ -208,7 +215,7 @@ function ClaimDetail({ claim }: { claim: Claim }) {
             ) : null}
             {actions.includes('scan') ? (
               <Button
-                title="Quét mã QR nhận đồ"
+                title={t('Quét mã QR nhận đồ')}
                 onPress={() =>
                   router.push({ pathname: '/claims/[id]/handover', params: { id: claim.id } })
                 }
@@ -216,7 +223,7 @@ function ClaimDetail({ claim }: { claim: Claim }) {
             ) : null}
             {actions.includes('chat') ? (
               <Button
-                title={claim.status === 'accepted' ? 'Nhắn tin hẹn gặp' : 'Xem lại tin nhắn'}
+                title={claim.status === 'accepted' ? t('Nhắn tin hẹn gặp') : t('Xem lại tin nhắn')}
                 variant="secondary"
                 onPress={() =>
                   router.push({ pathname: '/claims/[id]/chat', params: { id: claim.id } })
@@ -225,17 +232,17 @@ function ClaimDetail({ claim }: { claim: Claim }) {
             ) : null}
             {actions.includes('manualComplete') ? (
               <Button
-                title="Đã trả nhưng không quét được mã"
+                title={t('Đã trả nhưng không quét được mã')}
                 variant="ghost"
                 onPress={() => openReason('manualComplete')}
               />
             ) : null}
             {actions.includes('withdraw') ? (
               <Button
-                title="Rút yêu cầu"
+                title={t('Rút yêu cầu')}
                 variant="ghost-danger"
                 onPress={() =>
-                  confirm('Rút yêu cầu?', 'Lần rút không bị tính là trả lời sai.', 'Rút', {
+                  confirm(t('Rút yêu cầu?'), t('Lần rút không bị tính là trả lời sai.'), t('Rút'), {
                     kind: 'withdraw',
                   })
                 }
@@ -243,14 +250,14 @@ function ClaimDetail({ claim }: { claim: Claim }) {
             ) : null}
             {actions.includes('cancel') ? (
               <Button
-                title="Hủy hẹn trả"
+                title={t('Hủy hẹn trả')}
                 variant="ghost-danger"
                 onPress={() => openReason('cancel')}
               />
             ) : null}
             {actions.includes('dispute') ? (
               <Button
-                title={finder ? 'Người này không phải chủ' : 'Đây không phải đồ của tôi'}
+                title={finder ? t('Người này không phải chủ') : t('Đây không phải đồ của tôi')}
                 variant="ghost-danger"
                 onPress={() => openReason('dispute')}
               />

@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 
 import { Button, EmptyState, ErrorState, LoadingState, useThemeColors } from '@/components/ui';
+import { t } from '@/i18n';
 import type { GeoPoint } from '@/types/api';
 
 import { useItemFeed } from '../hooks/use-items';
@@ -67,22 +68,26 @@ export function ItemFeed({ filter, me, topInset, onClearFilter }: Props) {
       ListEmptyComponent={
         hasExtraFilter(filter) ? (
           <EmptyState
-            title="Không có tin nào khớp bộ lọc"
-            hint="Thử chọn loại đồ khác hoặc khoảng thời gian dài hơn."
+            title={t('Không có tin nào khớp bộ lọc')}
+            hint={t('Thử chọn loại đồ khác hoặc khoảng thời gian dài hơn.')}
             icon="search"
-            action={<Button title="Bỏ lọc" variant="secondary" onPress={onClearFilter} />}
+            action={<Button title={t('Bỏ lọc')} variant="secondary" onPress={onClearFilter} />}
           />
         ) : (
           <EmptyState
-            title="Chưa có tin nào"
+            title={t('Chưa có tin nào')}
             hint={
               filter.type === 'lost'
-                ? 'Chưa ai báo mất đồ. Hy vọng sẽ luôn như vậy.'
-                : 'Nhặt được gì trong trường? Đăng lên để chủ nhân tìm thấy.'
+                ? t('Chưa ai báo mất đồ. Hy vọng sẽ luôn như vậy.')
+                : t('Nhặt được gì trong trường? Đăng lên để chủ nhân tìm thấy.')
             }
             icon="inbox"
             action={
-              <Button title="Đăng tin" variant="secondary" onPress={() => router.push('/post')} />
+              <Button
+                title={t('Đăng tin')}
+                variant="secondary"
+                onPress={() => router.push('/post')}
+              />
             }
           />
         )

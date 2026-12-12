@@ -6,6 +6,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Chip, Header, Icon, TextField, useThemeColors } from '@/components/ui';
+import { type Msg, t } from '@/i18n';
 import { ApiError, DUPLICATE_SUSPECTED } from '@/lib/api-error';
 import { useDraftStore, type Draft } from '@/stores/draft-store';
 import type { ItemType } from '@/types/api';
@@ -32,7 +33,7 @@ import { PhotoPicker } from './photo-picker';
 
 type Field = keyof Draft;
 
-const fieldName: Partial<Record<Field, string>> = {
+const fieldName: Partial<Record<Field, Msg>> = {
   photos: 'Ảnh',
   category: 'Loại đồ',
   description: 'Mô tả',
@@ -80,7 +81,7 @@ export function ItemForm({ type }: { type: ItemType }) {
   const [topError, setTopError] = useState<string | null>(null);
   // Bản che chỉ giữ trong bộ nhớ (byte JPEG), không vào nháp; thoát form là vẽ lại.
   const [covers, setCovers] = useState<Covers>({});
-  const t = copy[type];
+  const text = copy[type];
 
   const { control, getValues, setValue, setError, clearErrors, reset, formState } = useForm<Draft>({
     defaultValues: useDraftStore.getState().get(type),
@@ -129,7 +130,7 @@ export function ItemForm({ type }: { type: ItemType }) {
       images = await Promise.all(form.photos.map(prepareUpload));
     } catch {
       setPhase('idle');
-      setTopError('Không xử lý được ảnh. Thử bỏ ảnh đó rồi chọn lại.');
+      setTopError(t('Không xử lý được ảnh. Thử bỏ ảnh đó rồi chọn lại.'));
       return;
     }
 
@@ -162,27 +163,29 @@ export function ItemForm({ type }: { type: ItemType }) {
 
   const askDuplicate = (existingId: string | undefined) =>
     Alert.alert(
-      'Bạn đã đăng tin tương tự',
-      'Bạn có một tin cùng loại với ảnh gần giống, hoặc cùng danh mục, gần chỗ và gần lúc này. Vẫn đăng tin mới?',
+      t('Bạn đã đăng tin tương tự'),
+      t(
+        'Bạn có một tin cùng loại với ảnh gần giống, hoặc cùng danh mục, gần chỗ và gần lúc này. Vẫn đăng tin mới?',
+      ),
       [
-        { text: 'Hủy', style: 'cancel' },
+        { text: t('Hủy'), style: 'cancel' },
         ...(existingId
           ? [
               {
-                text: 'Xem tin cũ',
+                text: t('Xem tin cũ'),
                 onPress: () => router.push({ pathname: '/items/[id]', params: { id: existingId } }),
               },
             ]
           : []),
-        { text: 'Vẫn đăng', onPress: () => void submit(true) },
+        { text: t('Vẫn đăng'), onPress: () => void submit(true) },
       ],
     );
 
   const startOver = () =>
-    Alert.alert('Bắt đầu lại?', 'Mọi thứ bạn đã nhập trong tin này sẽ bị xóa.', [
-      { text: 'Giữ lại', style: 'cancel' },
+    Alert.alert(t('Bắt đầu lại?'), t('Mọi thứ bạn đã nhập trong tin này sẽ bị xóa.'), [
+      { text: t('Giữ lại'), style: 'cancel' },
       {
-        text: 'Xóa nháp',
+        text: t('Xóa nháp'),
         style: 'destructive',
         onPress: () => {
           useDraftStore.getState().clear(type);
@@ -193,18 +196,18 @@ export function ItemForm({ type }: { type: ItemType }) {
 
   const photos = (
     <Section
-      title={type === 'found' ? 'Ảnh đồ vật' : 'Ảnh (không bắt buộc)'}
+      title={type === 'found' ? t('Ảnh đồ vật') : t('Ảnh (không bắt buộc)')}
       hint={
         photosLocked
-          ? 'Tin mất giấy tờ, thẻ không kèm ảnh để tránh lộ thông tin cá nhân.'
+          ? t('Tin mất giấy tờ, thẻ không kèm ảnh để tránh lộ thông tin cá nhân.')
           : type === 'found'
-            ? 'Ít nhất 1 ảnh, tối đa 4. Che bớt chi tiết riêng tư nếu có.'
-            : 'Ảnh cũ của món đồ (nếu có) giúp đối chiếu chính xác hơn.'
+            ? t('Ít nhất 1 ảnh, tối đa 4. Che bớt chi tiết riêng tư nếu có.')
+            : t('Ảnh cũ của món đồ (nếu có) giúp đối chiếu chính xác hơn.')
       }
     >
       {type === 'found' && isWalletOrBag(values.category) ? (
         <Text className="text-caption text-warn-900 dark:text-warn-100">
-          Không chụp giấy tờ bên trong ví, balo: ảnh của tin này ai cũng xem được.
+          {t('Không chụp giấy tờ bên trong ví, balo: ảnh của tin này ai cũng xem được.')}
         </Text>
       ) : null}
       <Controller
@@ -224,7 +227,7 @@ export function ItemForm({ type }: { type: ItemType }) {
 
   return (
     <View className="flex-1 bg-stone-50 dark:bg-stone-950">
-      <Header title={t.title} back="close" />
+      <Header title={t(text.title)} back="close" />
       <KeyboardAwareScrollView
         bottomOffset={24}
         keyboardShouldPersistTaps="handled"
@@ -233,7 +236,7 @@ export function ItemForm({ type }: { type: ItemType }) {
         <View className="gap-8 px-5 pt-6">
           {type === 'found' ? photos : null}
 
-          <Section title="Loại đồ">
+          <Section title={t('Loại đồ')}>
             <Controller
               control={control}
               name="category"
@@ -248,8 +251,8 @@ export function ItemForm({ type }: { type: ItemType }) {
                     if (!c.sensitive) setValue('publicImages', false);
                     // 13.4: điền sẵn câu hỏi kín cho giấy tờ nếu người nhặt chưa gõ gì
                     if (type === 'found' && c.sensitive && !getValues('question').trim()) {
-                      setValue('question', ID_QUESTION);
-                      if (!getValues('answer').trim()) setValue('answer', ID_ANSWER);
+                      setValue('question', t(ID_QUESTION));
+                      if (!getValues('answer').trim()) setValue('answer', t(ID_ANSWER));
                     }
                   }}
                 />
@@ -280,16 +283,20 @@ export function ItemForm({ type }: { type: ItemType }) {
 
           {values.sensitive ? (
             <Section
-              title="Thông tin trên thẻ (không bắt buộc)"
-              hint="Không ai xem được, chỉ dùng để tìm đúng chủ. Người khác chỉ thấy chữ cái đầu của họ tên."
+              title={t('Thông tin trên thẻ (không bắt buộc)')}
+              hint={t(
+                'Không ai xem được, chỉ dùng để tìm đúng chủ. Người khác chỉ thấy chữ cái đầu của họ tên.',
+              )}
             >
               <Controller
                 control={control}
                 name="idName"
                 render={({ field, fieldState }) => (
                   <TextField
-                    label={values.category === 'bank_card' ? 'Tên in trên thẻ' : 'Họ tên trên thẻ'}
-                    placeholder="Ví dụ: Nguyễn Văn An"
+                    label={
+                      values.category === 'bank_card' ? t('Tên in trên thẻ') : t('Họ tên trên thẻ')
+                    }
+                    placeholder={t('Ví dụ: Nguyễn Văn An')}
                     autoCapitalize="words"
                     value={field.value}
                     onChangeText={field.onChange}
@@ -305,8 +312,8 @@ export function ItemForm({ type }: { type: ItemType }) {
                 render={({ field, fieldState }) => (
                   <TextField
                     label={suffixLabel(values.category)}
-                    hint="Chỉ nhập 4 ký tự cuối, không nhập cả số."
-                    placeholder="Ví dụ: 1234"
+                    hint={t('Chỉ nhập 4 ký tự cuối, không nhập cả số.')}
+                    placeholder={t('Ví dụ: 1234')}
                     autoCapitalize="characters"
                     value={field.value}
                     onChangeText={field.onChange}
@@ -325,12 +332,12 @@ export function ItemForm({ type }: { type: ItemType }) {
             render={({ field, fieldState }) => (
               <TextField
                 testID="item-description"
-                label="Mô tả"
-                hint={t.describe}
+                label={t('Mô tả')}
+                hint={t(text.describe)}
                 placeholder={
                   type === 'found'
-                    ? 'Ví dụ: Ví da màu nâu, có móc khóa hình gấu'
-                    : 'Ví dụ: Tai nghe trắng, hộp sạc có vết xước'
+                    ? t('Ví dụ: Ví da màu nâu, có móc khóa hình gấu')
+                    : t('Ví dụ: Tai nghe trắng, hộp sạc có vết xước')
                 }
                 value={field.value}
                 onChangeText={field.onChange}
@@ -343,7 +350,7 @@ export function ItemForm({ type }: { type: ItemType }) {
             )}
           />
 
-          <Section title={t.when}>
+          <Section title={t(text.when)}>
             <Controller
               control={control}
               name="timePreset"
@@ -352,7 +359,7 @@ export function ItemForm({ type }: { type: ItemType }) {
                   {TIME_PRESETS.map((p) => (
                     <Chip
                       key={p.key}
-                      label={p.label}
+                      label={t(p.label)}
                       selected={field.value === p.key}
                       onPress={() => {
                         field.onChange(p.key);
@@ -371,7 +378,7 @@ export function ItemForm({ type }: { type: ItemType }) {
             ) : null}
           </Section>
 
-          <Section title={t.where} hint={t.whereHint}>
+          <Section title={t(text.where)} hint={t(text.whereHint)}>
             <Controller
               control={control}
               name="location"
@@ -392,7 +399,7 @@ export function ItemForm({ type }: { type: ItemType }) {
                 render={({ field, fieldState }) => (
                   <View className="gap-2">
                     <Text className="text-label font-medium text-stone-800 dark:text-stone-200">
-                      Bán kính khu vực
+                      {t('Bán kính khu vực')}
                     </Text>
                     <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2">
                       {RADIUS_OPTIONS.map((r) => (
@@ -423,10 +430,10 @@ export function ItemForm({ type }: { type: ItemType }) {
                 </View>
                 <View className="flex-1 gap-0.5">
                   <Text className="text-body font-semibold text-stone-900 dark:text-stone-100">
-                    Câu hỏi xác minh chủ nhân
+                    {t('Câu hỏi xác minh chủ nhân')}
                   </Text>
                   <Text className="text-label text-stone-500 dark:text-stone-400">
-                    Hỏi điều chỉ chủ thật mới biết. Câu hỏi và đáp án không hiện công khai.
+                    {t('Hỏi điều chỉ chủ thật mới biết. Câu hỏi và đáp án không hiện công khai.')}
                   </Text>
                 </View>
               </View>
@@ -435,8 +442,8 @@ export function ItemForm({ type }: { type: ItemType }) {
                 name="question"
                 render={({ field, fieldState }) => (
                   <TextField
-                    label="Câu hỏi"
-                    placeholder="Ví dụ: Trong ví có những thẻ gì?"
+                    label={t('Câu hỏi')}
+                    placeholder={t('Ví dụ: Trong ví có những thẻ gì?')}
                     value={field.value}
                     onChangeText={field.onChange}
                     onBlur={field.onBlur}
@@ -450,8 +457,8 @@ export function ItemForm({ type }: { type: ItemType }) {
                 name="answer"
                 render={({ field, fieldState }) => (
                   <TextField
-                    label="Đáp án (chỉ bạn thấy)"
-                    placeholder="Ví dụ: Thẻ sinh viên và thẻ xe buýt"
+                    label={t('Đáp án (chỉ bạn thấy)')}
+                    placeholder={t('Ví dụ: Thẻ sinh viên và thẻ xe buýt')}
                     value={field.value}
                     onChangeText={field.onChange}
                     onBlur={field.onBlur}
@@ -466,7 +473,7 @@ export function ItemForm({ type }: { type: ItemType }) {
           )}
 
           <Button
-            title="Bắt đầu lại"
+            title={t('Bắt đầu lại')}
             variant="ghost"
             onPress={startOver}
             disabled={busy}
@@ -491,12 +498,16 @@ export function ItemForm({ type }: { type: ItemType }) {
             accessibilityRole="alert"
             className="text-center text-label text-danger-700 dark:text-danger-300"
           >
-            Kiểm tra lại: {errorFields.map((f) => fieldName[f]).join(', ')}
+            {t('Kiểm tra lại: {0}', errorFields.map((f) => t(fieldName[f]!)).join(', '))}
           </Text>
         ) : null}
         <Button
           title={
-            phase === 'images' ? 'Đang xử lý ảnh…' : phase === 'sending' ? 'Đang đăng…' : 'Đăng tin'
+            phase === 'images'
+              ? t('Đang xử lý ảnh…')
+              : phase === 'sending'
+                ? t('Đang đăng…')
+                : t('Đăng tin')
           }
           size="lg"
           loading={busy}
