@@ -1,12 +1,12 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
-import { Alert, FlatList, Linking, Modal, Pressable, Text, TextInput, View } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Alert, FlatList, Linking, Pressable, Text, TextInput, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, IconButton, Screen, useThemeColors } from '@/components/ui';
+import { ImageViewer } from '@/components/ui/image-viewer';
 import { currentPosition } from '@/features/items/hooks/use-location';
 import { distanceMeters, formatDistance } from '@/features/items/utils/format-distance';
 import { formatRelative } from '@/lib/format-time';
@@ -18,7 +18,6 @@ import { type Outgoing, useMessages, useSendMessage } from '../hooks/use-chat';
 import { useKnownLocation } from '../hooks/use-known-location';
 import { type ChatRef, isPending } from '../utils/chat-cache';
 import { mapsUrl } from '../utils/maps-url';
-import { ZoomableImage } from './zoomable-image';
 
 const MAX_BODY = 1000;
 
@@ -195,25 +194,6 @@ function Bubble({ message, here, onOpenImage }: BubbleProps) {
         {isPending(message) ? 'Đang gửi…' : formatRelative(message.createdAt)}
       </Text>
     </View>
-  );
-}
-
-/** Ảnh toàn màn hình, phóng to được; chạm một lần, nút ✕ hoặc nút Back để đóng. */
-function ImageViewer({ url, onClose }: { url: string | null; onClose: () => void }) {
-  const insets = useSafeAreaInsets();
-  const theme = useThemeColors();
-  return (
-    <Modal visible={!!url} transparent animationType="fade" onRequestClose={onClose}>
-      {/* Modal là cửa sổ riêng trên Android: cử chỉ cần root view của chính nó */}
-      <GestureHandlerRootView style={{ flex: 1 }}>
-        <View className="flex-1 bg-black">
-          {url ? <ZoomableImage url={url} onTap={onClose} /> : null}
-          <View className="absolute right-3" style={{ top: insets.top + 8 }}>
-            <IconButton icon="x" label="Đóng ảnh" color={theme.onOverlay} onPress={onClose} />
-          </View>
-        </View>
-      </GestureHandlerRootView>
-    </Modal>
   );
 }
 

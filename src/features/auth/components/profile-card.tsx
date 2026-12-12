@@ -12,7 +12,7 @@ export function ProfileCard({ user }: { user: Me | null }) {
         <Avatar name={user?.displayName} url={user?.avatarUrl} size="lg" />
         <Text
           accessibilityRole="header"
-          className="flex-1 font-serif text-display text-stone-900 dark:text-stone-50"
+          className="flex-1 font-serif text-title text-stone-900 dark:text-stone-50"
         >
           {user?.displayName}
         </Text>

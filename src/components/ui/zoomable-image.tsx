@@ -10,7 +10,7 @@ import {
 } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { clampOffset, containSize, zoomOffset } from '../utils/zoom';
+import { clampOffset, containSize, zoomOffset } from '@/utils/zoom';
 
 const MAX_SCALE = 4;
 const DOUBLE_TAP_SCALE = 2.5;
@@ -153,7 +153,7 @@ export function ZoomableImage({ url, onTap }: { url: string; onTap: () => void }
           <Image
             source={url}
             contentFit="contain"
-            accessibilityLabel="Ảnh trong tin nhắn"
+            accessibilityLabel="Ảnh toàn màn hình"
             onLoad={(e) => {
               imageW.value = e.source.width;
               imageH.value = e.source.height;
