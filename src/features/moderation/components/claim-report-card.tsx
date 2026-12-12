@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 
 import { Button, Card } from '@/components/ui';
+import { t, trUserText } from '@/i18n';
 import { formatRelative } from '@/lib/format-time';
 import { cn } from '@/utils/cn';
 
@@ -23,10 +24,10 @@ export function ClaimReportCard({
   const claimId = r.claimId;
   if (!claimId) return null;
   const disputed = r.claimStatus === 'disputed';
-  const claimant = r.claimantName ?? 'Người gửi';
-  const finder = r.finderName ?? 'Người nhặt';
+  const claimant = r.claimantName ? trUserText(r.claimantName) : t('Người gửi');
+  const finder = r.finderName ? trUserText(r.finderName) : t('Người nhặt');
   const reporter =
-    r.reporterId === r.claimantId ? claimant : r.reporterId === r.finderId ? finder : 'Một bên';
+    r.reporterId === r.claimantId ? claimant : r.reporterId === r.finderId ? finder : t('Một bên');
 
   return (
     <Card className={cn(disputed && 'border-lost-300 dark:border-lost-800')}>
@@ -43,7 +44,7 @@ export function ClaimReportCard({
               disputed ? 'text-lost-800 dark:text-lost-300' : 'text-stone-600 dark:text-stone-300',
             )}
           >
-            {disputed ? 'Tranh chấp' : 'Hủy hẹn, có báo vi phạm'}
+            {disputed ? t('Tranh chấp') : t('Hủy hẹn, có báo vi phạm')}
           </Text>
         </View>
         <View className="flex-1" />
@@ -54,13 +55,16 @@ export function ClaimReportCard({
 
       <View className="gap-1 pt-3">
         <Text className="text-body text-stone-700 dark:text-stone-300">
-          Người nhận: <Text className="font-semibold">{claimant}</Text>
-          {'  ·  '}Người nhặt: <Text className="font-semibold">{finder}</Text>
+          {t('Người nhận:')} <Text className="font-semibold">{claimant}</Text>
+          {'  ·  '}
+          {t('Người nhặt:')} <Text className="font-semibold">{finder}</Text>
         </Text>
       </View>
 
       <View className="mt-3 gap-0.5 rounded-md bg-stone-100 p-3 dark:bg-stone-800">
-        <Text className="text-caption text-stone-500 dark:text-stone-400">{reporter} báo:</Text>
+        <Text className="text-caption text-stone-500 dark:text-stone-400">
+          {t('{0} báo:', reporter)}
+        </Text>
         <Text className="text-body text-stone-800 dark:text-stone-200">“{r.reason}”</Text>
       </View>
 
@@ -68,35 +72,43 @@ export function ClaimReportCard({
         {disputed ? (
           <>
             <Button
-              title={`Lỗi ${claimant}`}
+              title={t('Lỗi {0}', claimant)}
               variant="secondary"
               disabled={busy}
               onPress={() =>
-                run(`${claimant} vi phạm?`, 'Người này bị trừ 10 điểm uy tín, yêu cầu bị hủy.', {
-                  kind: 'resolve',
-                  claimId,
-                  faultUserId: r.claimantId,
-                })
+                run(
+                  t('{0} vi phạm?', claimant),
+                  t('Người này bị trừ 10 điểm uy tín, yêu cầu bị hủy.'),
+                  {
+                    kind: 'resolve',
+                    claimId,
+                    faultUserId: r.claimantId,
+                  },
+                )
               }
             />
             <Button
-              title={`Lỗi ${finder}`}
+              title={t('Lỗi {0}', finder)}
               variant="secondary"
               disabled={busy}
               onPress={() =>
-                run(`${finder} vi phạm?`, 'Người này bị trừ 10 điểm uy tín, yêu cầu bị hủy.', {
-                  kind: 'resolve',
-                  claimId,
-                  faultUserId: r.finderId,
-                })
+                run(
+                  t('{0} vi phạm?', finder),
+                  t('Người này bị trừ 10 điểm uy tín, yêu cầu bị hủy.'),
+                  {
+                    kind: 'resolve',
+                    claimId,
+                    faultUserId: r.finderId,
+                  },
+                )
               }
             />
             <Button
-              title="Không ai sai"
+              title={t('Không ai sai')}
               variant="ghost"
               disabled={busy}
               onPress={() =>
-                run('Đóng tranh chấp?', 'Yêu cầu bị hủy, không ai bị trừ điểm.', {
+                run(t('Đóng tranh chấp?'), t('Yêu cầu bị hủy, không ai bị trừ điểm.'), {
                   kind: 'resolve',
                   claimId,
                   faultUserId: null,
@@ -106,11 +118,11 @@ export function ClaimReportCard({
           </>
         ) : (
           <Button
-            title="Đóng báo cáo"
+            title={t('Đóng báo cáo')}
             variant="secondary"
             disabled={busy}
             onPress={() =>
-              run('Đóng báo cáo?', 'Báo cáo rời hàng chờ, không ai bị trừ điểm.', {
+              run(t('Đóng báo cáo?'), t('Báo cáo rời hàng chờ, không ai bị trừ điểm.'), {
                 kind: 'dismiss-claim',
                 claimId,
               })
@@ -128,13 +140,13 @@ export function ClaimReportCard({
             ? [
                 <Button
                   key={id}
-                  title={`Khóa ${name}`}
+                  title={t('Khóa {0}', name)}
                   variant="ghost-danger"
                   disabled={busy}
                   onPress={() =>
                     run(
-                      `Khóa ${name}?`,
-                      'Người này bị đăng xuất ngay và không dùng app được cho tới khi mở khóa.',
+                      t('Khóa {0}?', name),
+                      t('Người này bị đăng xuất ngay và không dùng app được cho tới khi mở khóa.'),
                       { kind: 'lock', userId: id },
                     )
                   }

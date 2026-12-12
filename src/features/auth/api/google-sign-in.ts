@@ -13,6 +13,8 @@ import {
   statusCodes,
 } from '@react-native-google-signin/google-signin';
 
+import { t } from '@/i18n';
+
 let configured = false;
 
 function configure() {
@@ -35,7 +37,7 @@ export async function getFirebaseIdToken(): Promise<string | null> {
     if (!isSuccessResponse(res)) return null;
     const googleIdToken = res.data.idToken;
     if (!googleIdToken)
-      throw new Error('Google không trả idToken: kiểm tra EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID.');
+      throw new Error(t('Google không trả idToken: kiểm tra EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID.'));
 
     const { user } = await signInWithCredential(
       getAuth(),
@@ -49,7 +51,7 @@ export async function getFirebaseIdToken(): Promise<string | null> {
       if (e.code === statusCodes.SIGN_IN_CANCELLED || e.code === statusCodes.IN_PROGRESS)
         return null;
       if (e.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
-        throw new Error('Máy chưa có Google Play Services nên không đăng nhập Google được.');
+        throw new Error(t('Máy chưa có Google Play Services nên không đăng nhập Google được.'));
       }
     }
     throw e;

@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import type { HeatCell } from '@/types/api';
 
 /** Ô có từ ngần này tin trở lên thì đậm nhất trên bản đồ nhiệt (server chỉ trả ô có từ 3 tin). */
@@ -20,4 +21,4 @@ export function heatFeatures(cells: HeatCell[]): GeoJSON.FeatureCollection<GeoJS
 
 /** Nhãn mốc giờ: null là cả ngày, 7 là "7–8 giờ". */
 export const hourLabel = (hour: number | null) =>
-  hour === null ? 'Cả ngày' : `${hour}–${hour + 1} giờ`;
+  hour === null ? t('Cả ngày') : t('{0}–{1} giờ', hour, hour + 1);

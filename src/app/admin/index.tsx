@@ -12,6 +12,7 @@ import {
   useReports,
 } from '@/features/moderation/hooks/use-moderation';
 import { claimReports, groupItemReports } from '@/features/moderation/utils/group-reports';
+import { t } from '@/i18n';
 
 type Tab = 'items' | 'claims' | 'locked';
 
@@ -33,11 +34,11 @@ export default function AdminScreen() {
 
   const run = (title: string, message: string, cmd: AdminCommand) =>
     Alert.alert(title, message, [
-      { text: 'Thôi', style: 'cancel' },
+      { text: t('Thôi'), style: 'cancel' },
       {
-        text: 'Đồng ý',
+        text: t('Đồng ý'),
         onPress: () =>
-          command.mutate(cmd, { onError: (e) => Alert.alert('Chưa thực hiện được', e.message) }),
+          command.mutate(cmd, { onError: (e) => Alert.alert(t('Chưa thực hiện được'), e.message) }),
       },
     ]);
 
@@ -51,22 +52,22 @@ export default function AdminScreen() {
   const busy = command.isPending;
   // danh sách rỗng thì không còn gì để kéo xuống tải lại
   const reload = (q: { refetch: () => unknown }) => (
-    <Button title="Tải lại" variant="secondary" onPress={() => void q.refetch()} />
+    <Button title={t('Tải lại')} variant="secondary" onPress={() => void q.refetch()} />
   );
 
   return (
     <>
-      <Header title="Quản trị" />
+      <Header title={t('Quản trị')} />
       <View className="flex-1 bg-stone-50 dark:bg-stone-950">
         <View className="px-4 pt-3">
           <Segmented
-            label="Hàng chờ quản trị"
+            label={t('Hàng chờ quản trị')}
             value={tab}
             onChange={setTab}
             options={[
-              { value: 'items', label: `Tin${count(reports.data && items.length)}` },
-              { value: 'claims', label: `Yêu cầu${count(reports.data && claims.length)}` },
-              { value: 'locked', label: `Bị khóa${count(locked.data?.length)}` },
+              { value: 'items', label: t('Tin{0}', count(reports.data && items.length)) },
+              { value: 'claims', label: t('Yêu cầu{0}', count(reports.data && claims.length)) },
+              { value: 'locked', label: t('Bị khóa{0}', count(locked.data?.length)) },
             ]}
           />
         </View>
@@ -79,7 +80,7 @@ export default function AdminScreen() {
             onRetry={() => void locked.refetch()}
             empty={locked.data?.length === 0}
             emptyIcon="lock"
-            emptyTitle="Không có tài khoản nào bị khóa"
+            emptyTitle={t('Không có tài khoản nào bị khóa')}
             emptyAction={reload(locked)}
           >
             <FlatList
@@ -99,7 +100,9 @@ export default function AdminScreen() {
             empty={(tab === 'items' ? items : claims).length === 0}
             emptyIcon="check"
             emptyTitle={
-              tab === 'items' ? 'Không có tin nào bị báo cáo' : 'Không có yêu cầu nào cần xử lý'
+              tab === 'items'
+                ? t('Không có tin nào bị báo cáo')
+                : t('Không có yêu cầu nào cần xử lý')
             }
             emptyAction={reload(reports)}
           >

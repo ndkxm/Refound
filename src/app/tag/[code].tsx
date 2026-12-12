@@ -8,6 +8,7 @@ import { Button, Chip, Header, Icon, Screen, TextField, useThemeColors } from '@
 import { useCurrentLocation } from '@/features/items/hooks/use-location';
 import { useScanTag } from '@/features/tags/hooks/use-tags';
 import { isTagCode } from '@/features/tags/utils/tag-qr';
+import { t } from '@/i18n';
 
 const MAX_MESSAGE = 500;
 
@@ -21,14 +22,16 @@ export default function TagMessageScreen() {
   if (!isTagCode(code)) {
     return (
       <>
-        <Header title="Nhãn QR" />
+        <Header title={t('Nhãn QR')} />
         <Screen
           edges={['bottom']}
           empty
           emptyIcon="alert"
-          emptyTitle="Mã QR không hợp lệ"
-          emptyHint="Mã này không phải nhãn Refound hoặc bị hỏng. Thử quét lại."
-          emptyAction={<Button title="Quét lại" onPress={() => router.replace('/tags/scan')} />}
+          emptyTitle={t('Mã QR không hợp lệ')}
+          emptyHint={t('Mã này không phải nhãn Refound hoặc bị hỏng. Thử quét lại.')}
+          emptyAction={
+            <Button title={t('Quét lại')} onPress={() => router.replace('/tags/scan')} />
+          }
         />
       </>
     );
@@ -65,7 +68,7 @@ function MessageForm({ code }: { code: string }) {
 
   return (
     <View className="flex-1 bg-stone-50 dark:bg-stone-950">
-      <Header title="Báo cho chủ món đồ" back="close" />
+      <Header title={t('Báo cho chủ món đồ')} back="close" />
       <KeyboardAwareScrollView
         keyboardShouldPersistTaps="handled"
         bottomOffset={24}
@@ -77,19 +80,20 @@ function MessageForm({ code }: { code: string }) {
               <Icon name="qr-code" size={30} color={theme.lost} />
             </View>
             <Text className="text-center text-title font-semibold text-stone-900 dark:text-stone-100">
-              Bạn vừa quét nhãn của một món đồ
+              {t('Bạn vừa quét nhãn của một món đồ')}
             </Text>
             <Text className="text-center text-body text-stone-600 dark:text-stone-400">
-              Chủ món đồ sẽ nhận được lời nhắn và có thể trả lời bạn. Hai bên không thấy tên hay
-              thông tin liên lạc của nhau.
+              {t(
+                'Chủ món đồ sẽ nhận được lời nhắn và có thể trả lời bạn. Hai bên không thấy tên hay thông tin liên lạc của nhau.',
+              )}
             </Text>
           </View>
 
           <TextField
             testID="tag-message"
-            label="Lời nhắn"
-            hint="Nói chủ đồ biết bạn để đồ ở đâu, hoặc hẹn trả thế nào."
-            placeholder="Ví dụ: Mình nhặt ở thư viện, đã gửi phòng bảo vệ khu A"
+            label={t('Lời nhắn')}
+            hint={t('Nói chủ đồ biết bạn để đồ ở đâu, hoặc hẹn trả thế nào.')}
+            placeholder={t('Ví dụ: Mình nhặt ở thư viện, đã gửi phòng bảo vệ khu A')}
             value={message}
             onChangeText={setMessage}
             maxLength={MAX_MESSAGE}
@@ -101,7 +105,7 @@ function MessageForm({ code }: { code: string }) {
             <Chip
               role="checkbox"
               icon="locate"
-              label="Gửi kèm vị trí hiện tại"
+              label={t('Gửi kèm vị trí hiện tại')}
               selected={withLocation}
               onPress={() => setWithLocation(!withLocation)}
             />
@@ -117,7 +121,7 @@ function MessageForm({ code }: { code: string }) {
           ) : null}
 
           <Button
-            title={locating ? 'Đang lấy vị trí…' : 'Gửi cho chủ món đồ'}
+            title={locating ? t('Đang lấy vị trí…') : t('Gửi cho chủ món đồ')}
             size="lg"
             icon={<Icon name="send" size={20} color={theme.onSolid} />}
             loading={locating || scan.isPending}

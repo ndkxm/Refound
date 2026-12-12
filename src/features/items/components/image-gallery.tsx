@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { ImageViewer } from '@/components/ui/image-viewer';
+import { t } from '@/i18n';
 import type { ItemImage, ItemType } from '@/types/api';
 import { cn } from '@/utils/cn';
 
@@ -41,7 +42,11 @@ export function ImageGallery({ images, type, sensitive }: Props) {
           <Pressable
             key={img.id}
             accessibilityRole="imagebutton"
-            accessibilityLabel={`Ảnh ${i + 1} trên ${shown.length}, chạm để xem toàn màn hình`}
+            accessibilityLabel={t(
+              'Ảnh {0} trên {1}, chạm để xem toàn màn hình',
+              i + 1,
+              shown.length,
+            )}
             onPress={() => setViewing(img.fullUrl ?? img.thumbUrl)}
           >
             <Image

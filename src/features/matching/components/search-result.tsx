@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 
 import { ItemRow } from '@/features/items/components/item-row';
+import { t, tr } from '@/i18n';
 import type { GeoPoint, SearchResult as Result } from '@/types/api';
 import { cn } from '@/utils/cn';
 
@@ -16,13 +17,14 @@ export function SearchResult({
   result: Pick<Result, 'item' | 'score' | 'reasons'>;
   from?: GeoPoint | null;
 }) {
+  const reasons = result.reasons.map((r) => tr(r));
   const label = scoreLabel(result.score);
   const filled = bars[label.tone];
   return (
     <View className="gap-2">
       <View
         accessible
-        accessibilityLabel={`Mức khớp: ${label.text}. ${result.reasons.join(', ')}`}
+        accessibilityLabel={t('Mức khớp: {0}. {1}', label.text, reasons.join(', '))}
         className="flex-row items-start gap-3 px-1"
       >
         <View className="flex-row items-center gap-1.5 pt-0.5">
@@ -42,9 +44,9 @@ export function SearchResult({
             {label.text}
           </Text>
         </View>
-        {result.reasons.length ? (
+        {reasons.length ? (
           <Text className="flex-1 pt-0.5 text-caption text-stone-500 dark:text-stone-400">
-            {result.reasons.join(' · ')}
+            {reasons.join(' · ')}
           </Text>
         ) : null}
       </View>

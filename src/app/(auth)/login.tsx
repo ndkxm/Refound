@@ -4,6 +4,7 @@ import { Button, Screen, Wordmark } from '@/components/ui';
 import { CampusMap } from '@/features/auth/components/campus-map';
 import { GoogleLogo } from '@/features/auth/components/google-logo';
 import { useGoogleLogin } from '@/features/auth/hooks/use-auth';
+import { t } from '@/i18n';
 
 export default function Login() {
   const login = useGoogleLogin();
@@ -23,11 +24,12 @@ export default function Login() {
               accessibilityRole="header"
               className="font-serif text-display text-stone-900 dark:text-stone-50"
             >
-              Tìm lại đồ thất lạc
+              {t('Tìm lại đồ thất lạc')}
             </Text>
             <Text className="text-body text-stone-600 dark:text-stone-400">
-              Xem tin trong trường hoặc đăng món đồ bạn nhặt được. Khi có tin khớp, hai bên xác minh
-              trước khi trao lại đồ.
+              {t(
+                'Xem tin trong trường hoặc đăng món đồ bạn nhặt được. Khi có tin khớp, hai bên xác minh trước khi trao lại đồ.',
+              )}
             </Text>
           </View>
 
@@ -41,7 +43,7 @@ export default function Login() {
               </Text>
             ) : null}
             <Button
-              title={login.error ? 'Thử lại với Google' : 'Tiếp tục với Google'}
+              title={login.error ? t('Thử lại với Google') : t('Tiếp tục với Google')}
               variant="secondary"
               size="lg"
               icon={<GoogleLogo />}
@@ -49,7 +51,7 @@ export default function Login() {
               onPress={() => login.mutate()}
             />
             <Text className="text-center text-caption text-stone-500 dark:text-stone-400">
-              Refound chỉ lưu tên hiển thị của bạn, không lưu email.
+              {t('Refound chỉ lưu tên hiển thị của bạn, không lưu email.')}
             </Text>
           </View>
         </View>

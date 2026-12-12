@@ -1,6 +1,8 @@
 import { ActivityIndicator, Text, View } from 'react-native';
 import { useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 
+import { t } from '@/i18n';
+
 import { Button } from './button';
 import { Icon, type IconName } from './icon';
 import { useThemeColors } from './theme';
@@ -28,7 +30,7 @@ export function Screen({
   error,
   onRetry,
   empty,
-  emptyTitle = 'Chưa có gì ở đây',
+  emptyTitle = t('Chưa có gì ở đây'),
   emptyHint,
   emptyIcon = 'inbox',
   emptyAction,
@@ -64,7 +66,7 @@ export function LoadingState() {
   return (
     <Centered>
       <ActivityIndicator size="large" color={theme.spinner} />
-      <Text className="text-label text-stone-500 dark:text-stone-400">Đang tải…</Text>
+      <Text className="text-label text-stone-500 dark:text-stone-400">{t('Đang tải…')}</Text>
     </Centered>
   );
 }
@@ -78,16 +80,16 @@ export function ErrorState({ message, onRetry }: { message?: string; onRetry?: (
       </Badge>
       <View className="items-center gap-1">
         <Text className="text-title font-semibold text-stone-900 dark:text-stone-100">
-          Chưa tải được
+          {t('Chưa tải được')}
         </Text>
         <Text
           accessibilityRole="alert"
           className="max-w-[300px] text-center text-body text-stone-500 dark:text-stone-400"
         >
-          {message || 'Đã có lỗi xảy ra.'}
+          {message || t('Đã có lỗi xảy ra.')}
         </Text>
       </View>
-      {onRetry ? <Button title="Thử lại" variant="secondary" onPress={onRetry} /> : null}
+      {onRetry ? <Button title={t('Thử lại')} variant="secondary" onPress={onRetry} /> : null}
     </Centered>
   );
 }

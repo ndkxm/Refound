@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { t } from '@/i18n';
 import { toVnIso } from '@/lib/format-time';
 import type { GeoPoint, ItemType } from '@/types/api';
 
@@ -36,9 +37,9 @@ export const ID_ANSWER = 'Đối chiếu với thẻ tôi đang giữ';
 
 /** Nhãn ô thứ hai theo danh mục (13.4). */
 export function suffixLabel(category: string) {
-  if (category === 'student_card') return '4 ký tự cuối MSSV';
-  if (category === 'bank_card') return '4 số cuối số thẻ';
-  return '4 số cuối CCCD / hộ chiếu';
+  if (category === 'student_card') return t('4 ký tự cuối MSSV');
+  if (category === 'bank_card') return t('4 số cuối số thẻ');
+  return t('4 số cuối CCCD / hộ chiếu');
 }
 
 /** Ví, balo nhặt được: ảnh hiện công khai nên nhắc đừng chụp giấy tờ bên trong (13.8). */
@@ -54,10 +55,10 @@ export function identityErrors(name: string, suffix: string) {
   const out: { field: 'idName' | 'idSuffix'; message: string }[] = [];
   const n = name.trim();
   if (n && (len(n) > MAX_ID_NAME || !/[A-Za-zÀ-ỹ]/.test(n)))
-    out.push({ field: 'idName', message: 'Họ tên tối đa 100 ký tự, có chữ cái' });
+    out.push({ field: 'idName', message: t('Họ tên tối đa 100 ký tự, có chữ cái') });
   const x = suffix.trim();
   if (x && (len(x) > MAX_ID_SUFFIX || x.replace(/[^A-Za-z0-9]/g, '').length < 4))
-    out.push({ field: 'idSuffix', message: 'Nhập ít nhất 4 chữ cái không dấu hoặc chữ số' });
+    out.push({ field: 'idSuffix', message: t('Nhập ít nhất 4 chữ cái không dấu hoặc chữ số') });
   return out;
 }
 
@@ -100,31 +101,31 @@ export const itemFormSchema = (now: Date = new Date(), coveredPhotos = 0) =>
       const issue = (path: keyof ItemFormValues, message: string) =>
         ctx.addIssue({ code: 'custom', path: [path], message });
 
-      if (v.photos.length > MAX_PHOTOS) issue('photos', `Tối đa ${MAX_PHOTOS} ảnh`);
-      if (!v.category) issue('category', 'Chọn loại đồ');
+      if (v.photos.length > MAX_PHOTOS) issue('photos', t('Tối đa {0} ảnh', MAX_PHOTOS));
+      if (!v.category) issue('category', t('Chọn loại đồ'));
       const d = len(v.description);
-      if (d < 5 || d > 1000) issue('description', 'Mô tả dài 5–1000 ký tự');
+      if (d < 5 || d > 1000) issue('description', t('Mô tả dài 5–1000 ký tự'));
       if (new Date(v.happenedAt).getTime() > now.getTime() + CLOCK_SKEW_MS)
-        issue('happenedAt', 'Thời điểm không được ở tương lai');
-      if (!v.location) issue('location', 'Chọn vị trí trên bản đồ');
+        issue('happenedAt', t('Thời điểm không được ở tương lai'));
+      if (!v.location) issue('location', t('Chọn vị trí trên bản đồ'));
 
       if (v.type === 'found') {
-        if (v.photos.length < 1) issue('photos', 'Thêm ít nhất 1 ảnh đồ vật');
+        if (v.photos.length < 1) issue('photos', t('Thêm ít nhất 1 ảnh đồ vật'));
         const q = len(v.question);
-        if (q < 5 || q > 200) issue('question', 'Câu hỏi xác minh dài 5–200 ký tự');
+        if (q < 5 || q > 200) issue('question', t('Câu hỏi xác minh dài 5–200 ký tự'));
         const a = len(v.answer);
-        if (a < 1 || a > 200) issue('answer', 'Đáp án dài 1–200 ký tự');
+        if (a < 1 || a > 200) issue('answer', t('Đáp án dài 1–200 ký tự'));
         if (v.sensitive && v.publicImages) {
           if (coveredPhotos < v.photos.length)
-            issue('photos', 'Vẽ che cho từng ảnh trước khi đăng');
+            issue('photos', t('Vẽ che cho từng ảnh trước khi đăng'));
           if (!v.coverConfirmed)
-            issue('coverConfirmed', 'Xác nhận bạn đã tô kín thông tin trên ảnh');
+            issue('coverConfirmed', t('Xác nhận bạn đã tô kín thông tin trên ảnh'));
         }
       } else {
         if (v.radiusM === null || v.radiusM < 50 || v.radiusM > 2000)
-          issue('radiusM', 'Bán kính khu vực mất phải từ 50 đến 2000 m');
+          issue('radiusM', t('Bán kính khu vực mất phải từ 50 đến 2000 m'));
         if (v.sensitive && v.photos.length > 0)
-          issue('photos', 'Tin mất giấy tờ, thẻ không được kèm ảnh');
+          issue('photos', t('Tin mất giấy tờ, thẻ không được kèm ảnh'));
       }
       if (v.sensitive)
         for (const e of identityErrors(v.idName, v.idSuffix)) issue(e.field, e.message);
@@ -183,16 +184,16 @@ export const editFormSchema = (type: ItemType, sensitive = false) =>
       const issue = (path: keyof EditFormValues, message: string) =>
         ctx.addIssue({ code: 'custom', path: [path], message });
 
-      if (!v.category) issue('category', 'Chọn loại đồ');
+      if (!v.category) issue('category', t('Chọn loại đồ'));
       const d = len(v.description);
-      if (d < 5 || d > 1000) issue('description', 'Mô tả dài 5–1000 ký tự');
+      if (d < 5 || d > 1000) issue('description', t('Mô tả dài 5–1000 ký tự'));
       if (type === 'found') {
         const q = len(v.question);
-        if (q < 5 || q > 200) issue('question', 'Câu hỏi xác minh dài 5–200 ký tự');
+        if (q < 5 || q > 200) issue('question', t('Câu hỏi xác minh dài 5–200 ký tự'));
         const a = len(v.answer);
-        if (a < 1 || a > 200) issue('answer', 'Đáp án dài 1–200 ký tự');
+        if (a < 1 || a > 200) issue('answer', t('Đáp án dài 1–200 ký tự'));
       } else if (v.radiusM === null || v.radiusM < 50 || v.radiusM > 2000) {
-        issue('radiusM', 'Bán kính khu vực mất phải từ 50 đến 2000 m');
+        issue('radiusM', t('Bán kính khu vực mất phải từ 50 đến 2000 m'));
       }
       if (sensitive && !v.clearIdentity)
         for (const e of identityErrors(v.idName, v.idSuffix)) issue(e.field, e.message);

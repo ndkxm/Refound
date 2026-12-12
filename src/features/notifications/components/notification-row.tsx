@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 
 import { Icon, type IconName, useThemeColors } from '@/components/ui';
+import { t, tr } from '@/i18n';
 import { formatRelative } from '@/lib/format-time';
 import type { AppNotification } from '@/types/api';
 import { cn } from '@/utils/cn';
@@ -38,12 +39,14 @@ const looks: Partial<Record<string, { icon: IconName; tone: Tone }>> = {
 export function NotificationRow({ n, onPress }: { n: AppNotification; onPress: () => void }) {
   const theme = useThemeColors();
   const unread = !n.readAt;
+  const title = tr(n.title);
+  const body = tr(n.body);
   const { icon, tone } = looks[n.type] ?? { icon: 'inbox', tone: 'muted' };
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${unread ? 'Chưa đọc. ' : ''}${n.title}. ${n.body}. ${formatRelative(n.createdAt)}`}
+      accessibilityLabel={`${unread ? t('Chưa đọc. ') : ''}${title}. ${body}. ${formatRelative(n.createdAt)}`}
       onPress={onPress}
       className={cn(
         'flex-row gap-3.5 rounded-2xl border p-3.5 active:bg-stone-100 dark:active:bg-stone-800',
@@ -62,9 +65,9 @@ export function NotificationRow({ n, onPress }: { n: AppNotification; onPress: (
             unread ? 'font-semibold' : 'font-normal',
           )}
         >
-          {n.title}
+          {title}
         </Text>
-        <Text className="text-label text-stone-600 dark:text-stone-400">{n.body}</Text>
+        <Text className="text-label text-stone-600 dark:text-stone-400">{body}</Text>
         <Text className="pt-1 text-caption text-stone-500 dark:text-stone-400">
           {formatRelative(n.createdAt)}
         </Text>

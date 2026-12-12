@@ -2,6 +2,7 @@ import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Icon, IconButton, type IconName, useThemeColors } from '@/components/ui';
+import { t, trUserText } from '@/i18n';
 import { formatDateTime, formatRelative } from '@/lib/format-time';
 import type { ItemDetail, ItemOwner } from '@/types/api';
 import { router } from 'expo-router';
@@ -28,10 +29,10 @@ export function ItemDetailView({ item }: { item: ItemDetail }) {
 
   const where =
     item.type === 'lost'
-      ? `Trong bán kính ${formatDistance(item.radiusM ?? 0)} quanh điểm này`
+      ? t('Trong bán kính {0} quanh điểm này', formatDistance(item.radiusM ?? 0))
       : owner
-        ? 'Vị trí chính xác, chỉ bạn thấy. Người khác thấy khu vực gần đúng.'
-        : 'Khu vực gần đúng (sai số khoảng 100 m) để bảo vệ người nhặt.';
+        ? t('Vị trí chính xác, chỉ bạn thấy. Người khác thấy khu vực gần đúng.')
+        : t('Khu vực gần đúng (sai số khoảng 100 m) để bảo vệ người nhặt.');
 
   return (
     <View className="flex-1 bg-stone-50 dark:bg-stone-950">
@@ -47,7 +48,7 @@ export function ItemDetailView({ item }: { item: ItemDetail }) {
               {item.status !== 'open' ? <StatusBadge status={item.status} /> : null}
               {owner ? (
                 <Text className="text-caption font-medium text-stone-500 dark:text-stone-400">
-                  · Tin của bạn
+                  {t('· Tin của bạn')}
                 </Text>
               ) : null}
             </View>
@@ -59,7 +60,7 @@ export function ItemDetailView({ item }: { item: ItemDetail }) {
             </Text>
             {item.idHint ? (
               <Text
-                accessibilityLabel={`Họ tên trên thẻ, đã che: ${item.idHint}`}
+                accessibilityLabel={t('Họ tên trên thẻ, đã che: {0}', item.idHint)}
                 className="text-body font-medium text-stone-700 dark:text-stone-300"
               >
                 {item.idHint}
@@ -73,8 +74,10 @@ export function ItemDetailView({ item }: { item: ItemDetail }) {
               icon="lock"
               text={
                 item.publicImages
-                  ? 'Tin giấy tờ, thẻ: ảnh đã được người đăng tô che thông tin cá nhân.'
-                  : 'Tin giấy tờ, thẻ: ảnh chỉ người đăng xem được, để tránh lộ thông tin cá nhân.'
+                  ? t('Tin giấy tờ, thẻ: ảnh đã được người đăng tô che thông tin cá nhân.')
+                  : t(
+                      'Tin giấy tờ, thẻ: ảnh chỉ người đăng xem được, để tránh lộ thông tin cá nhân.',
+                    )
               }
             />
           ) : null}
@@ -82,11 +85,11 @@ export function ItemDetailView({ item }: { item: ItemDetail }) {
           <View className="border-y border-stone-300 dark:border-stone-700">
             <InfoRow
               icon="clock"
-              title={item.type === 'found' ? 'Nhặt được lúc' : 'Mất khoảng lúc'}
+              title={item.type === 'found' ? t('Nhặt được lúc') : t('Mất khoảng lúc')}
               value={`${formatDateTime(item.happenedAt)} · ${formatRelative(item.happenedAt)}`}
             />
             <View className="h-px bg-stone-200 dark:bg-stone-800" />
-            <InfoRow icon="map-pin" title="Ở đâu" value={where} />
+            <InfoRow icon="map-pin" title={t('Ở đâu')} value={where} />
           </View>
 
           <MiniMap point={point} type={item.type} radiusM={area} />
@@ -95,14 +98,14 @@ export function ItemDetailView({ item }: { item: ItemDetail }) {
 
           {!owner && item.type === 'found' && item.status === 'open' ? (
             <Button
-              title="Đây là đồ của tôi"
+              title={t('Đây là đồ của tôi')}
               onPress={() => router.push(`/items/${item.id}/claim`)}
             />
           ) : null}
 
           {owner && item.status === 'open' ? (
             <Button
-              title="Xem món có thể khớp"
+              title={t('Xem món có thể khớp')}
               variant="secondary"
               onPress={() => router.push(`/items/${item.id}/matches`)}
             />
@@ -110,7 +113,7 @@ export function ItemDetailView({ item }: { item: ItemDetail }) {
 
           {!owner && item.type === 'lost' && item.status === 'open' ? (
             <Button
-              title="Tôi nhặt được món này"
+              title={t('Tôi nhặt được món này')}
               onPress={() => router.push(`/items/${item.id}/report`)}
             />
           ) : null}
@@ -119,7 +122,7 @@ export function ItemDetailView({ item }: { item: ItemDetail }) {
 
           {!owner ? (
             <Button
-              title="Báo cáo tin vi phạm"
+              title={t('Báo cáo tin vi phạm')}
               variant="ghost-danger"
               onPress={() => router.push(`/items/${item.id}/flag`)}
             />
@@ -127,8 +130,8 @@ export function ItemDetailView({ item }: { item: ItemDetail }) {
 
           {owner ? (
             <Text className="text-caption text-stone-500 dark:text-stone-400">
-              Đăng lúc {formatDateTime(item.createdAt)}
-              {item.embeddingStatus === 'pending' ? ' · Đang chuẩn bị đối chiếu' : ''}
+              {t('Đăng lúc {0}', formatDateTime(item.createdAt))}
+              {item.embeddingStatus === 'pending' ? t(' · Đang chuẩn bị đối chiếu') : ''}
             </Text>
           ) : null}
         </View>
@@ -137,7 +140,7 @@ export function ItemDetailView({ item }: { item: ItemDetail }) {
       <View className="absolute left-3" style={{ top: insets.top + 8 }}>
         <IconButton
           icon="chevron-left"
-          label="Quay lại"
+          label={t('Quay lại')}
           variant="floating"
           color={theme.text}
           onPress={() => router.back()}
@@ -179,7 +182,7 @@ function SecretCard({ id }: { id: string }) {
       <View className="flex-row items-center gap-2">
         <Icon name="lock" size={16} color={theme.found} />
         <Text className="text-label font-semibold text-brand-800 dark:text-brand-200">
-          Câu hỏi xác minh · chỉ bạn thấy
+          {t('Câu hỏi xác minh · chỉ bạn thấy')}
         </Text>
       </View>
       {secret.isPending ? (
@@ -191,10 +194,10 @@ function SecretCard({ id }: { id: string }) {
       ) : (
         <View className="gap-2">
           <Text className="text-body font-medium text-stone-900 dark:text-stone-100">
-            {secret.data.question}
+            {trUserText(secret.data.question)}
           </Text>
           <Text className="text-body text-stone-700 dark:text-stone-300">
-            Đáp án: <Text className="font-semibold">{secret.data.answer}</Text>
+            {t('Đáp án:')} <Text className="font-semibold">{trUserText(secret.data.answer)}</Text>
           </Text>
         </View>
       )}

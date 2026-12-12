@@ -11,6 +11,7 @@ import {
   useNotifications,
 } from '@/features/notifications/hooks/use-notifications';
 import { notificationRoute } from '@/features/notifications/utils/notification-route';
+import { t } from '@/i18n';
 import type { AppNotification } from '@/types/api';
 
 /** Hộp thông báo (FR-NOTI-02): còn đủ dù người dùng tắt push. Chạm một dòng thì đánh dấu đã đọc và mở đúng màn. */
@@ -31,14 +32,14 @@ export default function InboxScreen() {
   };
 
   const confirmClear = () =>
-    Alert.alert('Xóa hết thông báo?', 'Không khôi phục lại được.', [
-      { text: 'Hủy', style: 'cancel' },
+    Alert.alert(t('Xóa hết thông báo?'), t('Không khôi phục lại được.'), [
+      { text: t('Hủy'), style: 'cancel' },
       {
-        text: 'Xóa hết',
+        text: t('Xóa hết'),
         style: 'destructive',
         onPress: () =>
           clear.mutate(undefined, {
-            onError: (e) => Alert.alert('Chưa xóa được', e.message),
+            onError: (e) => Alert.alert(t('Chưa xóa được'), e.message),
           }),
       },
     ]);
@@ -50,23 +51,23 @@ export default function InboxScreen() {
           accessibilityRole="header"
           className="text-display font-bold tracking-tight text-stone-900 dark:text-stone-50"
         >
-          Thông báo
+          {t('Thông báo')}
         </Text>
         {rows.length > 0 ? (
           <View className="-mr-5 flex-row items-center">
             <Text className="flex-1 text-body text-stone-600 dark:text-stone-400">
-              {unread > 0 ? `${unread} chưa đọc` : 'Bạn đã đọc hết'}
+              {unread > 0 ? t('{0} chưa đọc', unread) : t('Bạn đã đọc hết')}
             </Text>
             {unread > 0 ? (
               <Button
-                title="Đã đọc hết"
+                title={t('Đã đọc hết')}
                 variant="ghost"
                 loading={markAll.isPending}
                 onPress={() => markAll.mutate()}
               />
             ) : null}
             <Button
-              title="Xóa hết"
+              title={t('Xóa hết')}
               variant="ghost"
               loading={clear.isPending}
               onPress={confirmClear}
@@ -81,8 +82,8 @@ export default function InboxScreen() {
         onRetry={() => void inbox.refetch()}
         empty={rows.length === 0}
         emptyIcon="inbox"
-        emptyTitle="Chưa có thông báo"
-        emptyHint="Khi có món giống đồ bạn mất hay có người gửi yêu cầu, thông báo hiện ở đây."
+        emptyTitle={t('Chưa có thông báo')}
+        emptyHint={t('Khi có món giống đồ bạn mất hay có người gửi yêu cầu, thông báo hiện ở đây.')}
       >
         <FlatList
           data={rows}

@@ -6,6 +6,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Chip, Header, TextField } from '@/components/ui';
+import { t } from '@/i18n';
 import { ApiError } from '@/lib/api-error';
 import type { ItemOwner, ItemSecret } from '@/types/api';
 
@@ -98,7 +99,7 @@ export function EditItemForm({ item, secret }: { item: ItemOwner; secret: ItemSe
 
   return (
     <View className="flex-1 bg-stone-50 dark:bg-stone-950">
-      <Header title="Sửa tin" back="close" />
+      <Header title={t('Sửa tin')} back="close" />
       <KeyboardAwareScrollView
         bottomOffset={24}
         keyboardShouldPersistTaps="handled"
@@ -110,7 +111,7 @@ export function EditItemForm({ item, secret }: { item: ItemOwner; secret: ItemSe
               accessibilityRole="header"
               className="text-body font-semibold text-stone-900 dark:text-stone-100"
             >
-              Loại đồ
+              {t('Loại đồ')}
             </Text>
             <Controller
               control={control}
@@ -128,8 +129,9 @@ export function EditItemForm({ item, secret }: { item: ItemOwner; secret: ItemSe
             />
             {item.type === 'lost' && sensitive && item.images.length > 0 ? (
               <Text className="text-caption text-danger-700 dark:text-danger-300">
-                Tin mất giấy tờ, thẻ không được kèm ảnh. Tin này đã có ảnh nên không đổi sang loại
-                này được.
+                {t(
+                  'Tin mất giấy tờ, thẻ không được kèm ảnh. Tin này đã có ảnh nên không đổi sang loại này được.',
+                )}
               </Text>
             ) : null}
           </View>
@@ -139,7 +141,7 @@ export function EditItemForm({ item, secret }: { item: ItemOwner; secret: ItemSe
             name="description"
             render={({ field, fieldState }) => (
               <TextField
-                label="Mô tả"
+                label={t('Mô tả')}
                 value={field.value}
                 onChangeText={field.onChange}
                 onBlur={field.onBlur}
@@ -158,7 +160,7 @@ export function EditItemForm({ item, secret }: { item: ItemOwner; secret: ItemSe
               render={({ field, fieldState }) => (
                 <View className="gap-2">
                   <Text className="text-label font-medium text-stone-800 dark:text-stone-200">
-                    Bán kính khu vực
+                    {t('Bán kính khu vực')}
                   </Text>
                   <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2">
                     {RADIUS_OPTIONS.map((r) => (
@@ -185,7 +187,7 @@ export function EditItemForm({ item, secret }: { item: ItemOwner; secret: ItemSe
                 name="question"
                 render={({ field, fieldState }) => (
                   <TextField
-                    label="Câu hỏi xác minh"
+                    label={t('Câu hỏi xác minh')}
                     value={field.value}
                     onChangeText={field.onChange}
                     onBlur={field.onBlur}
@@ -199,7 +201,7 @@ export function EditItemForm({ item, secret }: { item: ItemOwner; secret: ItemSe
                 name="answer"
                 render={({ field, fieldState }) => (
                   <TextField
-                    label="Đáp án (chỉ bạn thấy)"
+                    label={t('Đáp án (chỉ bạn thấy)')}
                     value={field.value}
                     onChangeText={field.onChange}
                     onBlur={field.onBlur}
@@ -218,14 +220,16 @@ export function EditItemForm({ item, secret }: { item: ItemOwner; secret: ItemSe
                   accessibilityRole="header"
                   className="text-body font-semibold text-stone-900 dark:text-stone-100"
                 >
-                  Thông tin trên thẻ
+                  {t('Thông tin trên thẻ')}
                 </Text>
                 <Text className="text-label text-stone-500 dark:text-stone-400">
                   {clearIdentity
-                    ? 'Sẽ xóa họ tên và 4 ký tự cuối khi lưu.'
+                    ? t('Sẽ xóa họ tên và 4 ký tự cuối khi lưu.')
                     : item.hasIdentity
-                      ? 'Đã nhập trước đó (không hiện lại để giữ kín). Nhập lại cả hai ô để thay.'
-                      : 'Không ai xem được, chỉ dùng để tìm đúng chủ.'}
+                      ? t(
+                          'Đã nhập trước đó (không hiện lại để giữ kín). Nhập lại cả hai ô để thay.',
+                        )
+                      : t('Không ai xem được, chỉ dùng để tìm đúng chủ.')}
                 </Text>
               </View>
               {clearIdentity ? null : (
@@ -235,7 +239,9 @@ export function EditItemForm({ item, secret }: { item: ItemOwner; secret: ItemSe
                     name="idName"
                     render={({ field, fieldState }) => (
                       <TextField
-                        label={category === 'bank_card' ? 'Tên in trên thẻ' : 'Họ tên trên thẻ'}
+                        label={
+                          category === 'bank_card' ? t('Tên in trên thẻ') : t('Họ tên trên thẻ')
+                        }
                         autoCapitalize="words"
                         value={field.value}
                         onChangeText={field.onChange}
@@ -264,7 +270,7 @@ export function EditItemForm({ item, secret }: { item: ItemOwner; secret: ItemSe
               )}
               {item.hasIdentity ? (
                 <Button
-                  title={clearIdentity ? 'Giữ thông tin trên thẻ' : 'Xóa thông tin trên thẻ'}
+                  title={clearIdentity ? t('Giữ thông tin trên thẻ') : t('Xóa thông tin trên thẻ')}
                   variant="ghost"
                   onPress={() => setValue('clearIdentity', !clearIdentity)}
                 />
@@ -276,11 +282,11 @@ export function EditItemForm({ item, secret }: { item: ItemOwner; secret: ItemSe
             <View className="gap-2">
               <Text className="text-label text-stone-700 dark:text-stone-300">
                 {publicImages
-                  ? 'Mọi người đang xem được ảnh đã che của tin này.'
-                  : 'Sẽ ẩn ảnh khi lưu. Sau đó không hiện lại được.'}
+                  ? t('Mọi người đang xem được ảnh đã che của tin này.')
+                  : t('Sẽ ẩn ảnh khi lưu. Sau đó không hiện lại được.')}
               </Text>
               <Button
-                title={publicImages ? 'Ẩn ảnh với mọi người' : 'Vẫn hiện ảnh đã che'}
+                title={publicImages ? t('Ẩn ảnh với mọi người') : t('Vẫn hiện ảnh đã che')}
                 variant="secondary"
                 onPress={() => setValue('publicImages', !publicImages)}
               />
@@ -288,7 +294,7 @@ export function EditItemForm({ item, secret }: { item: ItemOwner; secret: ItemSe
           ) : null}
 
           <Text className="text-caption text-stone-500 dark:text-stone-400">
-            Ảnh, vị trí và thời điểm chưa sửa được. Nếu sai, hãy xóa tin rồi đăng lại.
+            {t('Ảnh, vị trí và thời điểm chưa sửa được. Nếu sai, hãy xóa tin rồi đăng lại.')}
           </Text>
         </View>
       </KeyboardAwareScrollView>
@@ -302,11 +308,11 @@ export function EditItemForm({ item, secret }: { item: ItemOwner; secret: ItemSe
             accessibilityRole="alert"
             className="text-center text-label text-danger-700 dark:text-danger-300"
           >
-            {topError ?? 'Kiểm tra lại các ô báo lỗi'}
+            {topError ?? t('Kiểm tra lại các ô báo lỗi')}
           </Text>
         ) : null}
         <Button
-          title={edit.isPending ? 'Đang lưu…' : 'Lưu thay đổi'}
+          title={edit.isPending ? t('Đang lưu…') : t('Lưu thay đổi')}
           size="lg"
           loading={edit.isPending}
           onPress={save}

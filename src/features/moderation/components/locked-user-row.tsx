@@ -2,6 +2,7 @@ import { Text, View } from 'react-native';
 
 import { Button, Card } from '@/components/ui';
 import { Avatar } from '@/features/auth/components/avatar';
+import { t } from '@/i18n';
 import type { UserPublic } from '@/types/api';
 
 import type { RunCommand } from './item-report-card';
@@ -28,18 +29,22 @@ export function LockedUserRow({
             {user.displayName}
           </Text>
           <Text className="text-caption text-stone-500 dark:text-stone-400">
-            Uy tín {user.reputation}
+            {t('Uy tín {0}', user.reputation)}
           </Text>
         </View>
         <Button
-          title="Mở khóa"
+          title={t('Mở khóa')}
           variant="secondary"
           disabled={busy}
           onPress={() =>
-            run(`Mở khóa ${user.displayName}?`, 'Người này đăng nhập và dùng app lại được ngay.', {
-              kind: 'unlock',
-              userId: user.id,
-            })
+            run(
+              t('Mở khóa {0}?', user.displayName),
+              t('Người này đăng nhập và dùng app lại được ngay.'),
+              {
+                kind: 'unlock',
+                userId: user.id,
+              },
+            )
           }
         />
       </View>

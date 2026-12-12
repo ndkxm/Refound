@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native';
 
+import { t } from '@/i18n';
 import type { Me } from '@/types/api';
 
 import { Avatar } from './avatar';
@@ -23,10 +24,10 @@ export function ProfileCard({ user }: { user: Me | null }) {
       >
         <View className="flex-1 gap-0.5">
           <Text className="text-body font-semibold text-brand-900 dark:text-brand-100">
-            Điểm uy tín
+            {t('Điểm uy tín')}
           </Text>
           <Text className="text-label text-brand-800 dark:text-brand-200">
-            Thêm 10 điểm mỗi lần bạn trả đồ bằng mã QR
+            {t('Thêm 10 điểm mỗi lần bạn trả đồ bằng mã QR')}
           </Text>
         </View>
         <Text className="font-serif text-display text-brand-800 dark:text-brand-200">

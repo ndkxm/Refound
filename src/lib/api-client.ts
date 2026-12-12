@@ -1,3 +1,4 @@
+import { t, tr } from '@/i18n';
 import { useAuthStore } from '@/stores/auth-store';
 
 import { ApiError, NETWORK_ERROR, TIMEOUT } from './api-error';
@@ -44,10 +45,14 @@ export async function api<T>(
     // Mọi lỗi của fetch đều thành "không kết nối được"; in lỗi gốc ở bản dev để không che lỗi khác
     // (ví dụ FormData sai định dạng cũng rơi vào đây).
     if (__DEV__) console.warn(`[api] ${method} ${path}`, e);
-    if (signal?.aborted) throw new ApiError(0, 'ABORTED', 'Đã hủy.');
+    if (signal?.aborted) throw new ApiError(0, 'ABORTED', t('Đã hủy.'));
     if (timeout.signal.aborted)
-      throw new ApiError(0, TIMEOUT, 'Máy chủ phản hồi quá lâu. Thử lại sau.');
-    throw new ApiError(0, NETWORK_ERROR, 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.');
+      throw new ApiError(0, TIMEOUT, t('Máy chủ phản hồi quá lâu. Thử lại sau.'));
+    throw new ApiError(
+      0,
+      NETWORK_ERROR,
+      t('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.'),
+    );
   } finally {
     clearTimeout(timer);
   }
@@ -77,9 +82,9 @@ export async function api<T>(
   throw new ApiError(
     res.status,
     problem.code ?? `HTTP_${res.status}`,
-    problem.detail ?? fallbackMessage(res.status),
+    problem.detail ? tr(problem.detail) : fallbackMessage(res.status),
     {
-      errors: problem.errors,
+      errors: problem.errors?.map((e) => ({ ...e, message: tr(e.message) })),
       retryAfterSeconds: problem.retryAfterSeconds,
       existingItemId: problem.existingItemId,
     },
@@ -88,7 +93,7 @@ export async function api<T>(
 
 function fallbackMessage(status: number) {
   if (status === 502 || status === 503 || status === 504)
-    return 'Máy chủ đang khởi động, thử lại sau ít phút.';
-  if (status === 401) return 'Phiên đăng nhập đã hết hạn. Đăng nhập lại.';
-  return 'Đã có lỗi xảy ra. Thử lại sau.';
+    return t('Máy chủ đang khởi động, thử lại sau ít phút.');
+  if (status === 401) return t('Phiên đăng nhập đã hết hạn. Đăng nhập lại.');
+  return t('Đã có lỗi xảy ra. Thử lại sau.');
 }

@@ -69,7 +69,7 @@ Một người dùng có thể vừa là Owner vừa là Finder, ở các tin kh
 - Điểm giữ đồ trung gian (bảo vệ, văn phòng khoa) và vai trò quản lý điểm giữ: người nhặt tự giữ đồ.
 - Đăng ký bằng email + mật khẩu; giới hạn đăng ký theo email trường. (Đăng nhập chỉ qua Google, xem FR-AUTH-01.) Đăng nhập bằng số điện thoại + OTP qua SMS (bỏ ngày 22/11/2026, D10).
 - Nhãn NFC (FR-TAG-02) và nhắc quên đồ bằng geofence (FR-GEO-01): **cắt ngày 22/11/2026** vì cần thư viện native mới ở tuần cuối và vị trí nền không ổn định giữa các hãng.
-- Đa ngôn ngữ (chỉ tiếng Việt có dấu).
+- Ngôn ngữ ngoài tiếng Việt và tiếng Anh. (Tiếng Anh thêm ngày 12/12/2026, xem NFR-10.)
 - Nhiều trường / nhiều tổ chức cùng lúc _(chỉ cần thiết kế để mở rộng được sau, không làm trong 3 tuần)_.
 
 ## 6. Quy trình nghiệp vụ chính
@@ -251,7 +251,7 @@ Ma trận quyền chi tiết theo vai trò (Owner, Finder, Admin, người lạ)
 | NFR-07 | Khả dụng cho demo | Có dữ liệu mẫu nạp được bằng một lệnh; có kịch bản demo không phụ thuộc mạng AI.                                                                                                                                                                                         |
 | NFR-08 | Offline nhẹ       | Xem được danh sách và tin đã tải khi mất mạng; thao tác ghi báo lỗi rõ ràng, không mất nội dung đang soạn.                                                                                                                                                               |
 | NFR-09 | Khả năng kiểm thử | Logic nghiệp vụ là hàm thuần có unit test. Ở server (JUnit, `./mvnw verify` phải qua): điểm khớp, máy trạng thái, phân quyền, làm tròn vị trí. Ở app (Jest, `npm run check` phải qua): định dạng khoảng cách/thời gian, schema form.                                     |
-| NFR-10 | Ngôn ngữ          | Mọi chữ hiển thị cho người dùng bằng tiếng Việt có dấu.                                                                                                                                                                                                                  |
+| NFR-10 | Ngôn ngữ          | Chữ trong app mặc định bằng tiếng Việt có dấu, đổi được sang tiếng Anh ở Hồ sơ. Nội dung người dùng viết không dịch; thông báo đẩy ngoài màn khóa chỉ có tiếng Việt.                                                                                                     |
 | NFR-11 | Truy cập          | Vùng chạm tối thiểu 44dp; tương phản đủ trên chế độ tối và sáng.                                                                                                                                                                                                         |
 | NFR-12 | Mở rộng sau này   | Thiết kế để có thể thêm "tổ chức" (nhiều trường) mà không viết lại lược đồ, dù chưa làm.                                                                                                                                                                                 |
 | NFR-13 | Quy mô            | Dự kiến **6–10 người dùng** khi demo và thử nghiệm _(nhóm xác nhận ngày 22/11/2026)_. Giả định để tính dung lượng _(đề xuất)_: tối đa vài trăm tin, mỗi tin tối đa 4 ảnh. Không cần tối ưu cho tải cao, nhưng phải chịu được 6–10 người dùng đồng thời trên Render free. |

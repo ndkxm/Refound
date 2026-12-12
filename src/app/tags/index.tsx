@@ -15,6 +15,7 @@ import {
   useThemeColors,
 } from '@/components/ui';
 import { useCreateTag, useTags } from '@/features/tags/hooks/use-tags';
+import { t } from '@/i18n';
 import { formatRelative } from '@/lib/format-time';
 import type { Tag } from '@/types/api';
 
@@ -32,19 +33,20 @@ export default function TagsScreen() {
         setLabel('');
         router.push(`/tags/${tag.id}`);
       },
-      onError: (e) => Alert.alert('Chưa tạo được nhãn', e.message),
+      onError: (e) => Alert.alert(t('Chưa tạo được nhãn'), e.message),
     });
 
   const header = (
     <View className="gap-4 pb-2">
       <Text className="text-body text-stone-600 dark:text-stone-400">
-        In nhãn và dán lên đồ hay mang theo. Ai nhặt được chỉ cần quét là nhắn được cho bạn, không
-        ai thấy tên hay số điện thoại của nhau.
+        {t(
+          'In nhãn và dán lên đồ hay mang theo. Ai nhặt được chỉ cần quét là nhắn được cho bạn, không ai thấy tên hay số điện thoại của nhau.',
+        )}
       </Text>
       <TextField
-        label="Tên món đồ"
-        hint="Chỉ bạn thấy tên này, người quét không thấy."
-        placeholder="Ví dụ: Balo xanh, chìa khóa xe"
+        label={t('Tên món đồ')}
+        hint={t('Chỉ bạn thấy tên này, người quét không thấy.')}
+        placeholder={t('Ví dụ: Balo xanh, chìa khóa xe')}
         value={label}
         onChangeText={setLabel}
         maxLength={40}
@@ -52,19 +54,19 @@ export default function TagsScreen() {
         onSubmitEditing={() => trimmed.length >= 2 && submit()}
       />
       <Button
-        title="Tạo nhãn"
+        title={t('Tạo nhãn')}
         icon={<Icon name="plus" size={20} color={theme.onSolid} />}
         loading={create.isPending}
         disabled={trimmed.length < 2}
         onPress={submit}
       />
-      <SectionLabel>Nhãn của tôi</SectionLabel>
+      <SectionLabel>{t('Nhãn của tôi')}</SectionLabel>
     </View>
   );
 
   return (
     <View className="flex-1 bg-stone-50 dark:bg-stone-950">
-      <Header title="Nhãn QR của tôi" />
+      <Header title={t('Nhãn QR của tôi')} />
       <FlatList
         data={tags.data ?? []}
         keyExtractor={(t) => t.id}
@@ -77,8 +79,8 @@ export default function TagsScreen() {
             <ErrorState message={tags.error.message} onRetry={() => void tags.refetch()} />
           ) : (
             <EmptyState
-              title="Chưa có nhãn nào"
-              hint="Tạo nhãn đầu tiên cho món đồ bạn sợ làm rơi nhất."
+              title={t('Chưa có nhãn nào')}
+              hint={t('Tạo nhãn đầu tiên cho món đồ bạn sợ làm rơi nhất.')}
               icon="qr-code"
             />
           )
@@ -101,8 +103,8 @@ function TagRow({ tag }: { tag: Tag }) {
   const theme = useThemeColors();
   const scanned =
     tag.scanCount === 0 || !tag.lastScanAt
-      ? 'Chưa ai quét'
-      : `Đã quét ${tag.scanCount} lần · gần nhất ${formatRelative(tag.lastScanAt)}`;
+      ? t('Chưa ai quét')
+      : t('Đã quét {0} lần · gần nhất {1}', tag.scanCount, formatRelative(tag.lastScanAt));
   return (
     <Card
       onPress={() => router.push(`/tags/${tag.id}`)}

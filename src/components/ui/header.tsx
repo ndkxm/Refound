@@ -2,6 +2,8 @@ import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { t } from '@/i18n';
+
 import { IconButton } from './icon-button';
 
 type Props = {
@@ -24,7 +26,7 @@ export function Header({ title, back = 'back', onBack, right }: Props) {
         {back ? (
           <IconButton
             icon={back === 'close' ? 'x' : 'chevron-left'}
-            label={back === 'close' ? 'Đóng' : 'Quay lại'}
+            label={back === 'close' ? t('Đóng') : t('Quay lại')}
             onPress={onBack ?? (() => router.back())}
           />
         ) : null}

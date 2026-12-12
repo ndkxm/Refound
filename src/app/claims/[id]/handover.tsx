@@ -8,6 +8,7 @@ import QRCode from 'react-native-qrcode-svg';
 import { Button, Header, Screen } from '@/components/ui';
 import { useClaim, useClaimCommand, useHandoverCode } from '@/features/claims/hooks/use-claims';
 import { handoverQr, parseHandoverQr } from '@/features/claims/utils/parse-handover-qr';
+import { t } from '@/i18n';
 import { formatDateTime } from '@/lib/format-time';
 import type { Claim } from '@/types/api';
 
@@ -18,7 +19,7 @@ export default function HandoverScreen() {
 
   return (
     <>
-      <Header title="Trả đồ bằng mã QR" />
+      <Header title={t('Trả đồ bằng mã QR')} />
       {claim.data ? (
         claim.data.status === 'completed' ? (
           <Done />
@@ -60,10 +61,12 @@ function ShowCode({ claim, onRefresh }: { claim: Claim; onRefresh: () => void })
             <QRCode value={handoverQr(claim.id, code.data.code)} size={240} />
           </View>
           <Text className="text-center text-body text-stone-700 dark:text-stone-300">
-            Đưa mã này cho chủ đồ quét khi gặp. Mã hết hạn lúc {formatDateTime(code.data.expiresAt)}
-            .
+            {t(
+              'Đưa mã này cho chủ đồ quét khi gặp. Mã hết hạn lúc {0}.',
+              formatDateTime(code.data.expiresAt),
+            )}
           </Text>
-          <Button title="Tạo mã mới" variant="secondary" onPress={() => mutate()} />
+          <Button title={t('Tạo mã mới')} variant="secondary" onPress={() => mutate()} />
         </View>
       ) : null}
     </Screen>
@@ -85,9 +88,9 @@ function Scan({ claim }: { claim: Claim }) {
         edges={['bottom']}
         empty
         emptyIcon="camera"
-        emptyTitle="Cần quyền dùng camera"
-        emptyHint="Refound chỉ dùng camera để quét mã QR của người nhặt được."
-        emptyAction={<Button title="Cho phép camera" onPress={() => void request()} />}
+        emptyTitle={t('Cần quyền dùng camera')}
+        emptyHint={t('Refound chỉ dùng camera để quét mã QR của người nhặt được.')}
+        emptyAction={<Button title={t('Cho phép camera')} onPress={() => void request()} />}
       />
     );
   }
@@ -96,7 +99,7 @@ function Scan({ claim }: { claim: Claim }) {
     if (busy.current || data === rejected.current) return;
     const parsed = parseHandoverQr(data);
     if (!parsed || parsed.claimId !== claim.id) {
-      setError('Đây không phải mã trả đồ của yêu cầu này.');
+      setError(t('Đây không phải mã trả đồ của yêu cầu này.'));
       return;
     }
     busy.current = true;
@@ -106,7 +109,7 @@ function Scan({ claim }: { claim: Claim }) {
         onSuccess: () => {
           // Rung chỉ là phụ: bản build thiếu module rung thì bỏ qua, không làm hỏng luồng.
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-          Alert.alert('Đã nhận lại đồ', 'Cảm ơn bạn đã dùng Refound.');
+          Alert.alert(t('Đã nhận lại đồ'), t('Cảm ơn bạn đã dùng Refound.'));
           router.back();
         },
         onError: (e) => {
@@ -129,8 +132,8 @@ function Scan({ claim }: { claim: Claim }) {
       <View className="gap-2 bg-stone-950 p-4 pb-8">
         <Text className="text-center text-body text-white">
           {command.isPending
-            ? 'Đang xác nhận…'
-            : 'Hướng camera vào mã QR trên máy người nhặt được.'}
+            ? t('Đang xác nhận…')
+            : t('Hướng camera vào mã QR trên máy người nhặt được.')}
         </Text>
         {error ? <Text className="text-center text-label text-danger-300">{error}</Text> : null}
       </View>
@@ -145,9 +148,9 @@ function Closed() {
       edges={['bottom']}
       empty
       emptyIcon="inbox"
-      emptyTitle="Không thể bàn giao"
-      emptyHint="Yêu cầu này không còn ở bước hẹn trả, mã QR không dùng được nữa."
-      emptyAction={<Button title="Quay lại" onPress={() => router.back()} />}
+      emptyTitle={t('Không thể bàn giao')}
+      emptyHint={t('Yêu cầu này không còn ở bước hẹn trả, mã QR không dùng được nữa.')}
+      emptyAction={<Button title={t('Quay lại')} onPress={() => router.back()} />}
     />
   );
 }
@@ -158,9 +161,9 @@ function Done() {
       edges={['bottom']}
       empty
       emptyIcon="check"
-      emptyTitle="Đã trả đồ xong"
-      emptyHint="Yêu cầu đã hoàn tất. Cảm ơn bạn!"
-      emptyAction={<Button title="Quay lại" onPress={() => router.back()} />}
+      emptyTitle={t('Đã trả đồ xong')}
+      emptyHint={t('Yêu cầu đã hoàn tất. Cảm ơn bạn!')}
+      emptyAction={<Button title={t('Quay lại')} onPress={() => router.back()} />}
     />
   );
 }

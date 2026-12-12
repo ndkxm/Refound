@@ -1,9 +1,10 @@
 import { Text, View } from 'react-native';
 
+import { type Msg, t } from '@/i18n';
 import type { ItemStatus, ItemType } from '@/types/api';
 import { cn } from '@/utils/cn';
 
-const typeStyle: Record<ItemType, { label: string; box: string; dot: string; text: string }> = {
+const typeStyle: Record<ItemType, { label: Msg; box: string; dot: string; text: string }> = {
   found: {
     label: 'Nhặt được',
     box: 'bg-brand-50 dark:bg-brand-950',
@@ -24,12 +25,12 @@ export function TypeBadge({ type }: { type: ItemType }) {
   return (
     <View className={cn('flex-row items-center gap-1.5 self-start rounded px-2 py-0.5', s.box)}>
       <View className={cn('h-1.5 w-1.5 rounded-full', s.dot)} />
-      <Text className={cn('text-caption font-semibold', s.text)}>{s.label}</Text>
+      <Text className={cn('text-caption font-semibold', s.text)}>{t(s.label)}</Text>
     </View>
   );
 }
 
-const statusLabel: Record<ItemStatus, string> = {
+const statusLabel: Record<ItemStatus, Msg> = {
   open: 'Đang mở',
   claimed: 'Đang xác minh chủ',
   returned: 'Đã trả lại',
@@ -54,7 +55,7 @@ export function StatusBadge({ status }: { status: ItemStatus }) {
           done ? 'text-brand-800 dark:text-brand-200' : 'text-stone-600 dark:text-stone-300',
         )}
       >
-        {statusLabel[status]}
+        {t(statusLabel[status])}
       </Text>
     </View>
   );

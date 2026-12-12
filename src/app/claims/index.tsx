@@ -6,6 +6,7 @@ import { Header, Screen, Segmented, useThemeColors } from '@/components/ui';
 import { ItemRow } from '@/features/items/components/item-row';
 import { useClaimList } from '@/features/claims/hooks/use-claims';
 import { claimStatusLabel } from '@/features/claims/utils/claim-actions';
+import { t } from '@/i18n';
 
 type Role = 'claimant' | 'finder';
 
@@ -18,15 +19,15 @@ export default function ClaimsScreen() {
 
   return (
     <>
-      <Header title="Yêu cầu nhận đồ" />
+      <Header title={t('Yêu cầu nhận đồ')} />
       <View className="bg-stone-50 px-4 pb-2 pt-1 dark:bg-stone-950">
         <Segmented
-          label="Loại yêu cầu"
+          label={t('Loại yêu cầu')}
           value={role}
           onChange={setRole}
           options={[
-            { value: 'claimant', label: 'Tôi gửi' },
-            { value: 'finder', label: 'Trên đồ tôi nhặt' },
+            { value: 'claimant', label: t('Tôi gửi') },
+            { value: 'finder', label: t('Trên đồ tôi nhặt') },
           ]}
         />
       </View>
@@ -36,11 +37,11 @@ export default function ClaimsScreen() {
         error={claims.error}
         onRetry={() => void claims.refetch()}
         empty={rows.length === 0}
-        emptyTitle={role === 'claimant' ? 'Bạn chưa gửi yêu cầu nào' : 'Chưa ai gửi yêu cầu'}
+        emptyTitle={role === 'claimant' ? t('Bạn chưa gửi yêu cầu nào') : t('Chưa ai gửi yêu cầu')}
         emptyHint={
           role === 'claimant'
-            ? 'Thấy đồ của mình trong tin nhặt được thì bấm "Đây là đồ của tôi".'
-            : 'Khi có người nói món bạn nhặt được là của họ, yêu cầu hiện ở đây.'
+            ? t('Thấy đồ của mình trong tin nhặt được thì bấm "Đây là đồ của tôi".')
+            : t('Khi có người nói món bạn nhặt được là của họ, yêu cầu hiện ở đây.')
         }
       >
         <FlatList
@@ -50,11 +51,11 @@ export default function ClaimsScreen() {
           renderItem={({ item: c }) => (
             <View className="gap-1.5">
               <Text className="px-1 text-label font-semibold text-stone-700 dark:text-stone-300">
-                {claimStatusLabel[c.status]}
+                {t(claimStatusLabel[c.status])}
               </Text>
               <ItemRow
                 item={c.item}
-                pressHint="Mở yêu cầu nhận đồ"
+                pressHint={t('Mở yêu cầu nhận đồ')}
                 onPress={() => router.push({ pathname: '/claims/[id]', params: { id: c.id } })}
               />
             </View>

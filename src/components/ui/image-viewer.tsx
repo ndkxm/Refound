@@ -2,6 +2,8 @@ import { Modal, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { t } from '@/i18n';
+
 import { IconButton } from './icon-button';
 import { useThemeColors } from './theme';
 import { ZoomableImage } from './zoomable-image';
@@ -17,7 +19,7 @@ export function ImageViewer({ url, onClose }: { url: string | null; onClose: () 
         <View className="flex-1 bg-black">
           {url ? <ZoomableImage url={url} onTap={onClose} /> : null}
           <View className="absolute right-3" style={{ top: insets.top + 8 }}>
-            <IconButton icon="x" label="Đóng ảnh" color={theme.onOverlay} onPress={onClose} />
+            <IconButton icon="x" label={t('Đóng ảnh')} color={theme.onOverlay} onPress={onClose} />
           </View>
         </View>
       </GestureHandlerRootView>

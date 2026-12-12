@@ -26,6 +26,8 @@ src/
   lib/query-client.ts          # retry policy (7.5), persist cache (NFR-08)
   lib/ws-client.ts             # STOMP, nối lại, invalidate
   stores/auth-store.ts         # token, user (Zustand + secure-store)
+  stores/language-store.ts     # tiếng Việt / tiếng Anh (persist)
+  i18n/                        # t(), tr(), bản tiếng Anh của chữ app và chữ server
   stores/draft-store.ts        # bản nháp form đăng tin (persist)
   types/api.d.ts               # sinh từ OpenAPI
 ```

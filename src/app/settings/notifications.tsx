@@ -2,10 +2,11 @@ import { Alert, Switch, Text, View } from 'react-native';
 
 import { Header, useThemeColors } from '@/components/ui';
 import { useUpdatePrefs } from '@/features/notifications/hooks/use-notifications';
+import { type Msg, t } from '@/i18n';
 import { useAuthStore } from '@/stores/auth-store';
 import type { NotificationPrefs } from '@/types/api';
 
-const rows: { key: keyof NotificationPrefs; title: string; hint: string }[] = [
+const rows: { key: keyof NotificationPrefs; title: Msg; hint: Msg }[] = [
   {
     key: 'match',
     title: 'Món có thể khớp',
@@ -26,16 +27,16 @@ export default function NotificationSettingsScreen() {
     if (!prefs) return;
     update.mutate(
       { ...prefs, [key]: value },
-      { onError: (e) => Alert.alert('Chưa lưu được', e.message) },
+      { onError: (e) => Alert.alert(t('Chưa lưu được'), e.message) },
     );
   };
 
   return (
     <>
-      <Header title="Cài đặt thông báo" />
+      <Header title={t('Cài đặt thông báo')} />
       <View className="flex-1 gap-1 bg-stone-50 p-4 dark:bg-stone-950">
         <Text className="pb-2 text-label text-stone-500 dark:text-stone-400">
-          Tắt một loại thì máy không báo nữa, nhưng bạn vẫn xem được trong tab Thông báo.
+          {t('Tắt một loại thì máy không báo nữa, nhưng bạn vẫn xem được trong tab Thông báo.')}
         </Text>
         {rows.map((r) => (
           <View
@@ -44,12 +45,12 @@ export default function NotificationSettingsScreen() {
           >
             <View className="flex-1 gap-0.5">
               <Text className="text-body font-semibold text-stone-900 dark:text-stone-100">
-                {r.title}
+                {t(r.title)}
               </Text>
-              <Text className="text-caption text-stone-500 dark:text-stone-400">{r.hint}</Text>
+              <Text className="text-caption text-stone-500 dark:text-stone-400">{t(r.hint)}</Text>
             </View>
             <Switch
-              accessibilityLabel={r.title}
+              accessibilityLabel={t(r.title)}
               value={prefs?.[r.key] ?? true}
               disabled={!prefs || update.isPending}
               onValueChange={(v) => toggle(r.key, v)}

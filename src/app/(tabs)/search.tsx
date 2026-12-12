@@ -20,12 +20,13 @@ import { useCurrentLocation } from '@/features/items/hooks/use-location';
 import type { Photo } from '@/features/items/utils/item-form-schema';
 import { SearchResult } from '@/features/matching/components/search-result';
 import { useSearch } from '@/features/matching/hooks/use-search';
+import { t } from '@/i18n';
 import type { ItemType } from '@/types/api';
 
 /** Giá trị là loại tin cần tìm: người mất đồ tìm trong tin "nhặt được" và ngược lại. */
-const modes: { value: ItemType; label: string }[] = [
-  { value: 'found', label: 'Tôi bị mất đồ' },
-  { value: 'lost', label: 'Tôi nhặt được đồ' },
+const modes = (): { value: ItemType; label: string }[] => [
+  { value: 'found', label: t('Tôi bị mất đồ') },
+  { value: 'lost', label: t('Tôi nhặt được đồ') },
 ];
 
 const MAX_TEXT = 500;
@@ -53,7 +54,7 @@ export default function Search() {
   const toggleNearMe = async () => {
     if (nearMe) return setNearMe(false);
     if (await locate()) return setNearMe(true);
-    Alert.alert('Chưa lấy được vị trí', 'Bật quyền vị trí cho Refound để tìm quanh chỗ bạn.');
+    Alert.alert(t('Chưa lấy được vị trí'), t('Bật quyền vị trí cho Refound để tìm quanh chỗ bạn.'));
   };
 
   const submit = () => {
@@ -80,22 +81,27 @@ export default function Search() {
             accessibilityRole="header"
             className="font-serif text-display text-stone-900 dark:text-stone-50"
           >
-            Tìm đồ
+            {t('Tìm đồ')}
           </Text>
           <Text className="text-body text-stone-600 dark:text-stone-400">
-            Nhập đặc điểm dễ nhận ra hoặc chọn ảnh món đồ.
+            {t('Nhập đặc điểm dễ nhận ra hoặc chọn ảnh món đồ.')}
           </Text>
         </View>
 
-        <Segmented label="Bạn đang tìm gì" options={modes} value={type} onChange={changeType} />
+        <Segmented
+          label={t('Bạn đang tìm gì')}
+          options={modes()}
+          value={type}
+          onChange={changeType}
+        />
 
         <TextField
           testID="search-text"
-          label="Mô tả"
+          label={t('Mô tả')}
           placeholder={
             type === 'found'
-              ? 'Ví dụ: ví da nâu, có thẻ sinh viên'
-              : 'Ví dụ: tai nghe trắng, hộp sạc trầy'
+              ? t('Ví dụ: ví da nâu, có thẻ sinh viên')
+              : t('Ví dụ: tai nghe trắng, hộp sạc trầy')
           }
           value={text}
           onChangeText={setText}
@@ -108,7 +114,7 @@ export default function Search() {
         />
 
         <View className="gap-3">
-          <SectionLabel>Ảnh (không bắt buộc)</SectionLabel>
+          <SectionLabel>{t('Ảnh (không bắt buộc)')}</SectionLabel>
           <PhotoPicker photos={photos} onChange={setPhotos} max={1} />
         </View>
 
@@ -117,7 +123,9 @@ export default function Search() {
             role="checkbox"
             icon="locate"
             label={
-              type === 'found' ? 'Mất quanh chỗ tôi đang đứng' : 'Nhặt quanh chỗ tôi đang đứng'
+              type === 'found'
+                ? t('Mất quanh chỗ tôi đang đứng')
+                : t('Nhặt quanh chỗ tôi đang đứng')
             }
             selected={nearMe}
             onPress={() => void toggleNearMe()}
@@ -125,13 +133,13 @@ export default function Search() {
         </View>
 
         <Button
-          title="Tìm món đồ"
+          title={t('Tìm món đồ')}
           size="lg"
           icon={<Icon name="search" size={20} color={theme.onSolid} />}
           loading={searchMutation.isPending}
           disabled={!canSearch}
           onPress={submit}
-          accessibilityHint={canSearch ? undefined : 'Nhập mô tả hoặc thêm ảnh trước'}
+          accessibilityHint={canSearch ? undefined : t('Nhập mô tả hoặc thêm ảnh trước')}
         />
       </View>
 
@@ -152,8 +160,9 @@ export default function Search() {
           >
             <Icon name="alert" size={18} color={theme.text} />
             <Text className="flex-1 text-label text-warn-900 dark:text-warn-100">
-              Tìm kiếm ảnh tạm thời không khả dụng. Kết quả dưới đây chỉ dựa trên từ khóa, vị trí và
-              thời gian.
+              {t(
+                'Tìm kiếm ảnh tạm thời không khả dụng. Kết quả dưới đây chỉ dựa trên từ khóa, vị trí và thời gian.',
+              )}
             </Text>
           </View>
         ) : null}
@@ -161,15 +170,15 @@ export default function Search() {
         {data && data.results.length === 0 ? (
           <EmptyState
             icon="search"
-            title="Chưa thấy tin nào khớp"
+            title={t('Chưa thấy tin nào khớp')}
             hint={
               type === 'found'
-                ? 'Đăng tin bị mất để Refound tự báo khi có người nhặt được món giống.'
-                : 'Đăng tin nhặt được để chủ đồ tìm thấy bạn.'
+                ? t('Đăng tin bị mất để Refound tự báo khi có người nhặt được món giống.')
+                : t('Đăng tin nhặt được để chủ đồ tìm thấy bạn.')
             }
             action={
               <Button
-                title={type === 'found' ? 'Đăng tin bị mất' : 'Đăng tin nhặt được'}
+                title={type === 'found' ? t('Đăng tin bị mất') : t('Đăng tin nhặt được')}
                 variant="secondary"
                 onPress={() =>
                   router.push({
@@ -184,7 +193,7 @@ export default function Search() {
 
         {data?.results.length ? (
           <>
-            <SectionLabel>{`${data.results.length} tin có thể khớp`}</SectionLabel>
+            <SectionLabel>{t('{0} tin có thể khớp', data.results.length)}</SectionLabel>
             {data.results.map((r) => (
               <SearchResult key={r.item.id} result={r} from={me} />
             ))}
