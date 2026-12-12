@@ -119,6 +119,8 @@ function Screens({ signedIn, needsProfile, online, waking }: ScreensProps) {
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="(auth)/login" />
         </Stack.Protected>
+        {/* Xem được cả khi chưa đăng nhập. Để cuối: màn đầu tiên được phép là màn app mở lên. */}
+        <Stack.Screen name="legal/[page]" />
       </Stack>
       {/* Hai banner cùng chỗ: mất mạng quan trọng hơn (server không thể thức khi không có mạng). */}
       {!online ? (
