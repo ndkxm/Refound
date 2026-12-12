@@ -45,35 +45,33 @@ export default function InboxScreen() {
 
   return (
     <View className="flex-1 bg-stone-50 dark:bg-stone-950" style={{ paddingTop: insets.top }}>
-      <View className="flex-row items-center justify-between gap-2 px-4 pb-3 pt-6">
-        <View className="flex-1 gap-1">
-          <Text
-            accessibilityRole="header"
-            className="text-display font-bold tracking-tight text-stone-900 dark:text-stone-50"
-          >
-            Thông báo
-          </Text>
-          {rows.length > 0 ? (
-            <Text className="text-body text-stone-600 dark:text-stone-400">
-              {unread > 0 ? `${unread} thông báo chưa đọc` : 'Bạn đã đọc hết'}
-            </Text>
-          ) : null}
-        </View>
-        {unread > 0 ? (
-          <Button
-            title="Đã đọc hết"
-            variant="ghost"
-            loading={markAll.isPending}
-            onPress={() => markAll.mutate()}
-          />
-        ) : null}
+      <View className="gap-1 px-4 pb-3 pt-6">
+        <Text
+          accessibilityRole="header"
+          className="text-display font-bold tracking-tight text-stone-900 dark:text-stone-50"
+        >
+          Thông báo
+        </Text>
         {rows.length > 0 ? (
-          <Button
-            title="Xóa hết"
-            variant="ghost"
-            loading={clear.isPending}
-            onPress={confirmClear}
-          />
+          <View className="-mr-5 flex-row items-center">
+            <Text className="flex-1 text-body text-stone-600 dark:text-stone-400">
+              {unread > 0 ? `${unread} chưa đọc` : 'Bạn đã đọc hết'}
+            </Text>
+            {unread > 0 ? (
+              <Button
+                title="Đã đọc hết"
+                variant="ghost"
+                loading={markAll.isPending}
+                onPress={() => markAll.mutate()}
+              />
+            ) : null}
+            <Button
+              title="Xóa hết"
+              variant="ghost"
+              loading={clear.isPending}
+              onPress={confirmClear}
+            />
+          </View>
         ) : null}
       </View>
       <Screen
