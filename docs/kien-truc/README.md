@@ -28,7 +28,7 @@ Tài liệu kiến trúc theo mục 15 của `docs/yeu-cau-nghiep-vu.md`. Phiên
 
 **Ba phần khó, nằm trong code của nhóm, đều là hàm thuần có JUnit:**
 
-1. **Đối chiếu** (`MatchScorer`): `S = 0,5·s_v + 0,2·s_d + 0,15·s_t + 0,15·s_c`, mỗi thành phần chuẩn hóa về [0, 1] (cosine cắt theo `c0, c1`; khoảng cách và thời gian giảm theo hàm mũ; danh mục 1 / 0,5 / 0), có lọc cứng và lý do khớp bằng tiếng Việt. Ngưỡng lưu 0,45, thông báo 0,65. Ví dụ tính tay sẵn cho test.
+1. **Đối chiếu** (`MatchScorer`): `S = 0,5·s_v + 0,2·s_d + 0,25·s_t + 0,05·s_c` (tìm kiếm dùng 0,15 · 0,15 cho hai số cuối), mỗi thành phần chuẩn hóa về [0, 1] (cosine cắt theo `c0, c1`; khoảng cách và thời gian giảm theo hàm mũ; danh mục 1 / 0,5 / 0), có lọc cứng và lý do khớp bằng tiếng Việt. Ngưỡng lưu 0,50, thông báo 0,70. Ví dụ tính tay sẵn cho test.
 2. **Máy trạng thái** (`ItemStateMachine`, `ClaimStateMachine`): 14 chuyển trạng thái tin, 12 chuyển trạng thái claim; service ghi trong một transaction với `UPDATE ... WHERE status = :old`; bất biến quan trọng khóa thêm bằng partial unique index.
 3. **Phân quyền** (`*Access`): Spring Security chỉ xác thực JWT + vai trò admin; quyền sở hữu kiểm tra ở service; DTO tách theo người xem; 23 test truy cập chéo.
 

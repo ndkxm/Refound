@@ -49,12 +49,13 @@ Dùng cho hai việc: đo độ chính xác (`./mvnw test -Dgroups=eval`, 04 §4
 - `category`: một trong 14 mã ở migration P0 (`student_card`, `id_card`, `bank_card`, `wallet`, `bag`, `keys`, `phone`, `earphones`, `laptop`, `charger`, `clothing`, `bottle`, `book`, `other`).
 - `description` 5–1000 ký tự; tối đa 4 ảnh; tin found phải có ảnh; `radiusM` 50–2000 (mặc định 200).
 - Danh mục nhạy cảm (3 loại thẻ): ảnh không gửi AI (BR-08); tin lost nhạy cảm nạp demo không kèm ảnh.
+- `aiCaption` (tùy chọn): mô tả ảnh của Groq, lấy trước bằng đúng prompt của server (12/12/2026, `qwen/qwen3.8-27b`). Đổi ảnh thì xóa trường này hoặc lấy lại; thiếu thì embed không kèm mô tả.
 - Gõ sai tên trường thì test báo lỗi ngay.
 
 ## Chạy
 
 ```bash
-# Lần đầu: tính vector (cần key, khoảng 48 ảnh + 96 đoạn chữ, gửi theo lô 50) rồi lưu cache-gemini-embedding-2.json
+# Lần đầu: tính vector (cần key, khoảng 48 ảnh + 144 đoạn chữ, gửi theo lô 50) rồi lưu cache-gemini-embedding-2.json
 GEMINI_API_KEY=… ./mvnw test -Dgroups=eval
 # Các lần sau: đọc cache, không tốn request. Đổi ảnh/mô tả thì chỉ phần đổi được tính lại.
 ./mvnw test -Dgroups=eval
@@ -64,7 +65,6 @@ GEMINI_API_KEY=… ./mvnw test -Dgroups=eval
 ```
 
 Kết quả in bảng top-1, top-5, MRR cho 4 nhóm (chữ↔chữ, chữ↔ảnh, ảnh↔ảnh, kết hợp như `/search`), phân bố cosine
-của cặp đúng / sai (để chọn `c0`, `c1` ở H01) và p50 thời gian một lời gọi Gemini. Commit cả `cache-*.json`.
+của cặp đúng / sai (để chọn `c0`, `c1` ở H01), điểm tổng `S` đủ bốn thành phần với số cặp được lưu / báo, và p50 thời
+gian một lời gọi Gemini. Commit cả `cache-*.json`.
 Khóa vector ảnh là sha256 của ảnh đã thu nhỏ: JDK khác có thể nén ra byte khác, khi đó ảnh được tính lại (hoặc `--seed` để tin `pending` cho job).
-
-Chưa có: mô tả ảnh của Groq (`ai_caption`) không đưa vào chữ khi đo, nên số đo là cận dưới so với server thật.

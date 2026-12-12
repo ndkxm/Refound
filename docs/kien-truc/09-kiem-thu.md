@@ -33,7 +33,7 @@ Chuẩn bị: nạp dữ liệu mẫu (`./mvnw spring-boot:run -Dspring-boot.run
 | 2   | B                         | Tìm bằng chữ "tai nghe trắng hộp sứt góc"                            | Điểm + lý do; công thức 4.2              |
 | 3   | B                         | Đăng tin mất "tai nghe trắng", bán kính 200 m                        |                                          |
 | 4   | A                         | Đăng tin nhặt được: chụp tai nghe thật, câu hỏi kín "Hộp có dán gì?" | Đăng < 1 phút; không chờ AI              |
-| 5   | B                         | Nhận push "Có món giống đồ bạn mất"                                  | Đối chiếu nền, ngưỡng 0,65               |
+| 5   | B                         | Nhận push "Có món giống đồ bạn mất"                                  | Đối chiếu nền, ngưỡng 0,70               |
 | 6   | B                         | "Đây là đồ của tôi", trả lời câu hỏi                                 | Đáp án không bao giờ rời server tới B    |
 | 7   | A                         | Xem câu trả lời, chấp nhận                                           | Finder quyết (BR-03); máy trạng thái 5.2 |
 | 8   | A ↔ B                     | Chat hẹn gặp                                                         | Không lộ email (BR-04)                   |

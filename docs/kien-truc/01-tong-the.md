@@ -112,8 +112,8 @@ sequenceDiagram
       J->>DB: insert item_embeddings, embedding_status=done
       J->>DB: Lấy ứng viên loại đối ứng, đang open,<br/>lọc thô thời gian + bán kính 3 km, cosine max
       J->>J: MatchScorer.score() (hàm thuần)
-      J->>DB: upsert match_candidates (score ≥ 0.45)
-      J->>N: score ≥ 0.65 và chưa báo → thông báo cho chủ tin mất
+      J->>DB: upsert match_candidates (score ≥ 0.50)
+      J->>N: shouldNotify (score ≥ 0.70, 04 §4.4) và chưa báo → thông báo cho chủ tin mất
     end
   end
   N->>DB: insert notifications

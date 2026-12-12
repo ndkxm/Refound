@@ -60,18 +60,16 @@ public class SearchService {
     private final SearchQuota quota;
     private final CategoryRepository categories;
     private final ItemQueryService items;
-    private final MatchWeights weights;
     private final Clock clock;
 
     public SearchService(SearchRepository repo, EmbeddingClient embeddings, AiCircuit circuit, SearchQuota quota,
-            CategoryRepository categories, ItemQueryService items, MatchWeights weights, Clock clock) {
+            CategoryRepository categories, ItemQueryService items, Clock clock) {
         this.quota = quota;
         this.repo = repo;
         this.embeddings = embeddings;
         this.circuit = circuit;
         this.categories = categories;
         this.items = items;
-        this.weights = weights;
         this.clock = clock;
     }
 
@@ -124,7 +122,7 @@ public class SearchService {
             Input in = new Input(c.cosine(), c.distanceM(),
                     q.type() == ItemType.FOUND ? q.radiusM() : c.radiusM(),
                     deltaHours(q, c), queryCategory, new MatchScorer.Category(c.category(), c.groupCode()));
-            scored.add(new Scored(c, MatchScorer.score(in, weights), in));
+            scored.add(new Scored(c, MatchScorer.score(in, MatchWeights.SEARCH), in));
         }
         scored.sort(Comparator.comparingDouble((Scored x) -> x.s().total()).reversed()
                 .thenComparing(x -> x.c().happenedAt(), Comparator.reverseOrder()));

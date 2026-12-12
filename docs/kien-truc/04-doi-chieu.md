@@ -31,20 +31,22 @@ S = w_v·s_v + w_d·s_d + w_t·s_t + w_c·s_c          w_v + w_d + w_t + w_c = 1
 
 Lọc cứng trước khi chấm (trong SQL): khác loại (BR-01); tin đối ứng `open`, không `under_review`, chưa xóa; `F.happened_at ≥ L.happened_at − 24h` (nhặt trước lúc mất quá 1 ngày là vô lý; cho 1 ngày sai số vì người mất nhớ giờ không chính xác); `ST_DWithin(..., 3000)` (3 km ≈ phạm vi trường).
 
-Tham số khởi đầu _(chỉnh lại sau thử nghiệm 4.6)_:
+Tham số _(đo ở H01, xem 4.6)_. Hai bộ, vì đối chiếu nền so tài liệu với tài liệu còn `/search` so câu truy vấn với tài liệu, cosine lệch nhau khoảng 0,05:
 
-| Tham số              | Giá trị                   | Ý nghĩa                                                                                       |
-| -------------------- | ------------------------- | --------------------------------------------------------------------------------------------- |
-| `w_v, w_d, w_t, w_c` | 0,50 · 0,20 · 0,15 · 0,15 | Ảnh/mô tả là tín hiệu mạnh nhất                                                               |
-| `c0, c1`             | 0,70 · 0,95               | `c0` ≈ trung vị cosine của cặp **không** khớp, `c1` ≈ phân vị 90 của cặp khớp, đo trên bộ mẫu P0-13 ngày 11/12/2026 (H01, xem §4.6); số thiết kế ban đầu 0,15 · 0,60 |
-| `λ`                  | 300 m                     | Ra ngoài bán kính 300 m thì `s_d` còn 0,37                                                    |
-| `τ`                  | 72 h                      | Nhặt sau 3 ngày thì `s_t` còn 0,37                                                            |
-| Ngưỡng lưu ứng viên  | 0,45                      | Lưu `match_candidates` để chủ tin xem                                                         |
-| Ngưỡng thông báo     | 0,65                      | Gửi thông báo "có món giống" (một lần mỗi cặp)                                                |
+| Tham số              | Báo khớp (`DEFAULT`)      | Tìm kiếm (`SEARCH`)       | Ý nghĩa |
+| -------------------- | ------------------------- | ------------------------- | ------- |
+| `w_v, w_d, w_t, w_c` | 0,50 · 0,20 · 0,25 · 0,05 | 0,50 · 0,20 · 0,15 · 0,15 | Ảnh/mô tả là tín hiệu mạnh nhất. Danh mục nhẹ khi báo khớp vì tên danh mục đã nằm trong chữ được embed, và người dùng hay chọn lệch |
+| `c0, c1`             | 0,80 · 0,95               | 0,70 · 0,95               | `c0` ≈ trung vị cosine của cặp **không** khớp, `c1` ≈ phân vị 90 của cặp khớp; số thiết kế ban đầu 0,15 · 0,60 |
+| `λ`                  | 300 m                     | 300 m                     | Ra ngoài bán kính 300 m thì `s_d` còn 0,37 |
+| `τ`                  | 72 h                      | 72 h                      | Nhặt sau 3 ngày thì `s_t` còn 0,37 |
+| Ngưỡng lưu ứng viên  | 0,50                      | không dùng                | Lưu `match_candidates` để chủ tin xem; chỉ trùng chỗ và giờ (0,45) thì không lưu |
+| Ngưỡng thông báo     | 0,70                      | không dùng                | Gửi thông báo "có món giống" (một lần mỗi cặp) |
+
+Chữ hiện trong app ("Rất giống" ≥ 0,65, "Có thể" ≥ 0,45) là mức hiển thị, tách khỏi hai ngưỡng trên.
 
 ### Ví dụ tính tay (dùng làm đáp án trong `MatchScorerTest`)
 
-Ví dụ 1, 2 dùng bộ số thiết kế ban đầu (`c0 = 0,15`, `c1 = 0,60`); ví dụ 3 dùng `c0`, `c1` đã đo.
+Ví dụ 1, 2 dùng bộ số thiết kế ban đầu (trọng số 0,50 · 0,20 · 0,15 · 0,15, `c0 = 0,15`, `c1 = 0,60`, ngưỡng 0,45 / 0,65); ví dụ 3 dùng `DEFAULT`.
 
 **Ví dụ 1, khớp tốt.** L: tai nghe, mất 20/11 09:00, bán kính 200 m. F: tai nghe, nhặt 20/11 15:00, cách tâm 350 m, `cos = 0,48`.
 
@@ -66,12 +68,13 @@ Ví dụ 1, 2 dùng bộ số thiết kế ban đầu (`c0 = 0,15`, `c1 = 0,60`)
 | `s_c` | khác nhóm                    | 0                     |
 | `S`   | 0,1667 + 0,0037 + 0,1500 + 0 | **0,320** → không lưu |
 
-**Ví dụ 3, `c0 = 0,70`, `c1 = 0,95`.** Như ví dụ 1 (`s_d` 0,6065, `s_t` 0,9200, cùng mã) nhưng cosine lấy từ bộ mẫu:
+**Ví dụ 3, bộ `DEFAULT`.** Như ví dụ 1 (`s_d` 0,6065, `s_t` 0,9200, cùng mã) nên ngữ cảnh góp 0,1213 + 0,2300 + 0,0500 = 0,4013; cosine theo thang của bộ mẫu:
 
 | `cos`              | `s_v`                         | `S`                                              |
 | ------------------ | ----------------------------- | ------------------------------------------------ |
-| 0,896 (p50 cặp đúng) | (0,896 − 0,70) / 0,25 = 0,784 | 0,3920 + 0,1213 + 0,1380 + 0,1500 = **0,801** → báo |
-| 0,715 (p50 cặp sai)  | (0,715 − 0,70) / 0,25 = 0,060 | 0,0300 + 0,1213 + 0,1380 + 0,1500 = **0,439** → không lưu |
+| 0,93               | (0,93 − 0,80) / 0,15 = 0,8667 | 0,4333 + 0,4013 = **0,835** → báo                |
+| 0,88               | (0,88 − 0,80) / 0,15 = 0,5333 | 0,2667 + 0,4013 = **0,668** → lưu, không báo     |
+| 0,786              | dưới `c0` → 0                | 0 + 0,4013 = **0,401** → không lưu               |
 
 Test thêm biên: `cos ≤ c0` → `s_v = 0`; `cos ≥ c1` → `s_v = 1`; `d = r` → `s_d = 1`; `Δh = 0` → `s_t = 1`; tổng trọng số khác 1 → lỗi cấu hình khi khởi động.
 
@@ -120,17 +123,17 @@ Chạy **trong tiến trình Spring**, không thêm hàng đợi ngoài (ADR-01)
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Kích hoạt | (1) `@TransactionalEventListener(AFTER_COMMIT)` sau khi tạo/sửa tin → chạy ngay trên executor 1 luồng; (2) `@Scheduled(fixedDelay = 30s)` vét những gì còn sót (server khởi động lại, lỗi) |
 | Lấy việc  | `SELECT ... FROM items WHERE embedding_status='pending' AND next_embed_at <= now() ORDER BY next_embed_at LIMIT 5 FOR UPDATE SKIP LOCKED`                                                  |
-| Đối chiếu | Sau khi embed tin X: lấy tin đối ứng bằng SQL như 4.3 nhưng cosine là max trên cặp vector của **hai tin**; chấm bằng `MatchScorer`; upsert `match_candidates` nếu `S ≥ 0,45`               |
+| Đối chiếu | Sau khi embed tin X: lấy tin đối ứng bằng SQL như 4.3 nhưng cosine là max trên cặp vector của **hai tin**; chấm bằng `MatchScorer`; upsert `match_candidates` nếu `S ≥ 0,50`               |
 | Thông báo | `MatchScorer.shouldNotify` và `notified_at is null` → báo **cả hai** tác giả (tin mất: `match_found`, tin nhặt: `match_found_finder`), đặt `notified_at`. Ai đăng trước cũng vậy: cặp chỉ được chấm khi tin đăng sau có vector |
 | Độ trễ    | Server đang thức: vài giây sau khi đăng. Server ngủ: chính lần đăng tin đánh thức server, nên vẫn trong 2 phút (FR-MATCH-03)                                                               |
 
 Điều kiện báo (`shouldNotify`), chặt hơn ngưỡng lưu để điểm cao chỉ nhờ trùng danh mục/chỗ/giờ không gây thông báo:
 
-1. `S ≥ 0,65`;
-2. nội dung: `s_v ≥ 0,5` (`cos ≥ (c0 + c1)/2 = 0,825`);
+1. `S ≥ 0,70`;
+2. nội dung: `s_v ≥ 0,5` (`cos ≥ (c0 + c1)/2 = 0,875`);
 3. ngữ cảnh: ít nhất 2 trong 3 tín hiệu đồng ý: `s_d ≥ 0,5` (lệch vùng mất ≤ λ·ln2 ≈ 208 m), `s_t ≥ e⁻¹` (nhặt ≤ τ = 72 giờ sau; nới hơn hai tín hiệu kia vì đồ có thể nằm qua đêm, qua cuối tuần mới có người thấy), `s_c ≥ 0,5` (cùng nhóm). Cho phép sai một tín hiệu (chọn nhầm danh mục, nhớ sai chỗ).
 
-Cặp không qua điều kiện báo vẫn lưu nếu `S ≥ 0,45`, hai bên vẫn thấy trong "Món có thể khớp".
+Cặp không qua điều kiện báo vẫn lưu nếu `S ≥ 0,50`, hai bên vẫn thấy trong "Món có thể khớp".
 
 Báo khớp chủ động (FR-MATCH-06): Finder chọn tin `found` của mình → server chấm điểm cặp như trên, upsert `match_candidates` với `source='finder_report'` **bất kể ngưỡng**, thông báo ngay cho chủ tin mất. Chủ tin mất muốn nhận đồ vẫn phải gửi claim và trả lời câu hỏi kín (BR-14).
 
@@ -164,6 +167,17 @@ Trùng → `409 DUPLICATE_SUSPECTED` kèm id tin cũ; app hỏi "Bạn đã đă
 - đo độ trễ p50 một lời gọi và số request cho cả bộ (so với hạn mức free, U2);
 - lấy phân bố cosine của cặp đúng và cặp sai để chọn `c0`, `c1`.
 
-Số chiều **768** cố định (U3). Hiệu chỉnh `c0, c1` từ phân bố cosine thu được. Kết quả 11/12/2026 (18 cặp + 12 nhiễu): top-1 94,4%, top-5 100%, MRR 0,972 ở cả bốn cách đo; cosine cặp đúng p50 0,896 · p90 0,958, cặp sai p50 0,715 · p90 0,754 → `c0 = 0,70`, `c1 = 0,95`. Trọng số, λ, τ, ngưỡng giữ số thiết kế vì bộ đo chưa chấm đủ bốn thành phần. Chỉnh trọng số bằng lưới bước 0,05, chỉ đổi khi top-5 tăng ≥ 5 điểm (bộ mẫu nhỏ, tránh khớp quá mức). Mục tiêu G1: top-5 ≥ 70%. Nếu chỉ bằng cosine mà top-5 còn thấp xa mục tiêu, thử gộp chữ và ảnh của một tin thành một vector (nhiều phần trong một `content` cho ra một vector tổng hợp) trước khi tính tới đổi model.
+Số chiều **768** cố định (U3). Hiệu chỉnh `c0, c1` từ phân bố cosine thu được. Kết quả 11/12/2026 (18 cặp + 12 nhiễu): top-1 94,4%, top-5 100%, MRR 0,972 ở cả bốn cách đo; cosine cặp đúng p50 0,896 · p90 0,958, cặp sai p50 0,715 · p90 0,754 → `c0 = 0,70`, `c1 = 0,95`. Bộ này giờ là `SEARCH`.
 
-Chi phí: embedding miễn phí ở gói free; khoảng 48 ảnh + 96 đoạn chữ ≈ 145 phần đầu vào (hoặc ít hơn nếu gộp nhiều ảnh mỗi request), chạy lại dùng cache.
+**Tham số báo khớp (12/12/2026).** Đối chiếu nền embed cả hai tin dạng tài liệu, kèm mô tả ảnh của Groq (`aiCaption` trong `dataset.json`), nên thang cosine khác tìm kiếm: cặp đúng p50 0,932 · p90 0,958, cặp sai p50 0,751 · p90 0,799. Giờ và tọa độ của bộ mẫu là tự đặt, nên không chọn tham số thẳng trên đó mà mô phỏng: giữ cosine thật, gán lại ngẫu nhiên tòa, giờ, bán kính, có ảnh hay không, có mô tả ảnh hay không (85% có), 20 lượt mỗi kịch bản, 8 kịch bản (chuẩn; mọi món nhặt trong 2 ngày; nhặt chậm; chọn đúng danh mục; 60% nhớ sai chỗ; 90% chỉ có chữ; mọi tin có ảnh; Groq lỗi hết). Nhiều bộ ngang điểm nhau (F1 gộp 0,80–0,82); chọn bộ ít bỏ sót nhất trong số đó mà báo nhầm vẫn thấp, vì bỏ sót một món nặng hơn một thông báo thừa.
+
+| Mô phỏng | Trước (0,70/0,95, báo 0,65): báo đúng · báo nhầm mỗi tin mất | Sau |
+| --- | --- | --- |
+| Chuẩn | 99% · 0,83 | 89% · 0,13 |
+| Mọi món nhặt trong 2 ngày | 99% · 1,21 | 89% · 0,44 |
+| Nhặt chậm (nhiều món sau 1–3 ngày) | 98% · 0,83 | 84% · 0,13 |
+| Groq lỗi hết | 99% · 1,29 | 96% · 0,23 |
+
+Trên bộ mẫu (`MatchingEvalTest`): tin mất có ảnh báo 17/18 cặp đúng, 1/522 cặp sai; tin mất chỉ có chữ báo 16/18 cặp đúng, 0 cặp sai; cả hai trường hợp đều lưu 18/18 cặp đúng. Quy tắc "chỉ đổi trọng số khi top-5 tăng ≥ 5 điểm" không áp dụng được ở đây vì top-5 đã 100%. Chỉnh trọng số bằng lưới bước 0,05, chỉ đổi khi top-5 tăng ≥ 5 điểm (bộ mẫu nhỏ, tránh khớp quá mức). Mục tiêu G1: top-5 ≥ 70%. Nếu chỉ bằng cosine mà top-5 còn thấp xa mục tiêu, thử gộp chữ và ảnh của một tin thành một vector (nhiều phần trong một `content` cho ra một vector tổng hợp) trước khi tính tới đổi model.
+
+Chi phí: embedding miễn phí ở gói free; khoảng 48 ảnh + 144 đoạn chữ ≈ 190 phần đầu vào (hoặc ít hơn nếu gộp nhiều ảnh mỗi request), chạy lại dùng cache.

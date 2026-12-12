@@ -5,12 +5,13 @@
       "type": "found",
       "category": "phone",
       "description": "Nhặt được một điện thoại cũ, màn hình vỡ nứt nhiều đường, không bật lên được, để trên bàn cuối phòng học B105.",
-      "happenedAt": "2026-11-11T11:00:00+07:00",
-      "lat": 10.8703,
-      "lng": 106.8034,
+      "happenedAt": "2026-11-11T11:20:00+07:00",
+      "lat": 10.869976,
+      "lng": 106.803893,
       "images": [
         "f01a.jpg"
       ],
+      "aiCaption": "Điện thoại thông minh màu đen, mặt kính bị vỡ nặng và nhiều vết xước, viền kim loại bạc.",
       "question": "Điện thoại hiệu gì, mặt lưng thế nào?",
       "answer": "Vivo, nắp lưng bị bung, lộ cục pin"
     },
@@ -19,12 +20,13 @@
       "type": "found",
       "category": "other",
       "description": "Nhặt được khối rubik 3x3 không viền đen (stickerless), xoay khá trơn, để cạnh laptop ở phòng tự học tầng 2.",
-      "happenedAt": "2026-11-13T06:00:00+07:00",
-      "lat": 10.8706,
-      "lng": 106.8038,
+      "happenedAt": "2026-11-13T08:10:00+07:00",
+      "lat": 10.870439,
+      "lng": 106.803009,
       "images": [
         "f02a.jpg"
       ],
+      "aiCaption": "Xúc xắc Rubik 3x3 bằng nhựa, mặt trắng có logo chữ đỏ, mặt xanh dương, cạnh hồng, đặt trên bàn phím laptop.",
       "question": "Rubik hiệu gì?",
       "answer": "DaYan"
     },
@@ -33,12 +35,13 @@
       "type": "found",
       "category": "wallet",
       "description": "Nhặt được ví da màu đen loại gập đôi, da vân sần, cạnh hơi sờn, rơi ở ghế đá gần căng tin.",
-      "happenedAt": "2026-11-13T14:00:00+07:00",
-      "lat": 10.8709,
-      "lng": 106.8042,
+      "happenedAt": "2026-11-13T14:05:00+07:00",
+      "lat": 10.869807,
+      "lng": 106.804504,
       "images": [
         "f03a.jpg"
       ],
+      "aiCaption": "Ví da màu đen có bề mặt vân nổi, mép gấp đôi và đường chỉ may chắc chắn.",
       "question": "Mặt da ngoài của ví láng hay sần?",
       "answer": "Da sần có vân"
     },
@@ -47,12 +50,13 @@
       "type": "found",
       "category": "other",
       "description": "Nhặt được bàn phím cơ cỡ nhỏ, keycap trắng xám in chữ Hán, phím Enter màu đỏ, vỏ xanh xám có núm xoay màu bạc, ở phòng lab tầng 2.",
-      "happenedAt": "2026-11-12T18:00:00+07:00",
-      "lat": 10.8751,
-      "lng": 106.8038,
+      "happenedAt": "2026-11-12T17:50:00+07:00",
+      "lat": 10.869752,
+      "lng": 106.802602,
       "images": [
         "f04a.jpg"
       ],
+      "aiCaption": "Bàn phím cơ cơ học có khung nhôm màu xám, phím trắng, phím Enter đỏ và các phím chức năng màu xanh nhạt.",
       "question": "Mặt sau bàn phím có gì?",
       "answer": "Công tắc BT/2.4G và cổng Type-C"
     },
@@ -61,12 +65,13 @@
       "type": "found",
       "category": "other",
       "description": "Nhặt được chuột gaming có dây màu trắng, nút trái bị nứt xước, thân có vết bẩn màu tím, ở phòng máy tầng 1.",
-      "happenedAt": "2026-11-14T14:00:00+07:00",
-      "lat": 10.8712,
-      "lng": 106.8046,
+      "happenedAt": "2026-11-14T13:15:00+07:00",
+      "lat": 10.870086,
+      "lng": 106.803743,
       "images": [
         "f05a.jpg"
       ],
+      "aiCaption": "Chuột máy tính không dây màu trắng, chất liệu nhựa, có vết xước nhỏ ở mặt bên trái.",
       "question": "Chuột bị hư chỗ nào?",
       "answer": "Nút trái bị nứt"
     },
@@ -75,12 +80,13 @@
       "type": "found",
       "category": "other",
       "description": "Nhặt được đàn guitar classic Yamaha thân gỗ, dựng trên giá đỡ ở phòng sinh hoạt câu lạc bộ âm nhạc.",
-      "happenedAt": "2026-11-18T01:00:00+07:00",
-      "lat": 10.8715,
-      "lng": 106.803,
+      "happenedAt": "2026-11-16T17:45:00+07:00",
+      "lat": 10.868775,
+      "lng": 106.803766,
       "images": [
         "f06a.jpg"
       ],
+      "aiCaption": "Đàn guitar cổ điển màu gỗ nâu, chất liệu gỗ, có vòng trang trí hoa văn quanh lỗ đàn và đang đặt trên giá đỡ.",
       "question": "Bên hông thân đàn có gắn gì?",
       "answer": "Bộ EQ chỉnh âm của Yamaha"
     },
@@ -89,12 +95,13 @@
       "type": "found",
       "category": "other",
       "description": "Nhặt được mũ bảo hiểm nửa đầu màu xanh dương, dán rất nhiều sticker (Vans, Coca-Cola, xe van), viền mũ màu nâu, ở nhà xe.",
-      "happenedAt": "2026-11-17T14:00:00+07:00",
-      "lat": 10.8766,
-      "lng": 106.8038,
+      "happenedAt": "2026-11-17T16:45:00+07:00",
+      "lat": 10.871386,
+      "lng": 106.803023,
       "images": [
         "f07a.jpg"
       ],
+      "aiCaption": "Mũ bảo hiểm nửa đầu màu xanh dương, viền nỉ nâu, có nhiều nhãn dán hình hoa và xe máy, khóa cài màu đỏ.",
       "question": "Sticker Starbucks trên mũ có hình gì?",
       "answer": "Chuột Mickey"
     },
@@ -103,12 +110,13 @@
       "type": "found",
       "category": "other",
       "description": "Nhặt được cây dù cán dài, vải nhiều màu cam, xanh lá, trắng, đỏ, tay cầm gỗ cong hình chữ J, dựng ở sảnh nhà C.",
-      "happenedAt": "2026-11-16T11:00:00+07:00",
-      "lat": 10.8718,
-      "lng": 106.8034,
+      "happenedAt": "2026-11-16T11:10:00+07:00",
+      "lat": 10.869383,
+      "lng": 106.803137,
       "images": [
         "f08a.jpg"
       ],
+      "aiCaption": "Ô dù vải sọc caro nhiều màu gồm cam, xanh lá và trắng, có cán gỗ cong.",
       "question": "Tay cầm dù làm bằng gì, hình gì?",
       "answer": "Gỗ, cong hình chữ J"
     },
@@ -117,12 +125,13 @@
       "type": "found",
       "category": "earphones",
       "description": "Nhặt được hộp tai nghe bluetooth màu đen, còn đủ hai bên tai, để trên bàn thư viện tầng 1.",
-      "happenedAt": "2026-11-17T17:00:00+07:00",
-      "lat": 10.8721,
-      "lng": 106.8038,
+      "happenedAt": "2026-11-17T17:10:00+07:00",
+      "lat": 10.87066,
+      "lng": 106.803024,
       "images": [
         "f09a.jpg"
       ],
+      "aiCaption": "Hộp sạc tai nghe không dây màu đen, chất liệu nhựa nhám, có logo Redmi nổi trên mặt.",
       "question": "Hộp tai nghe hiệu gì?",
       "answer": "Redmi"
     },
@@ -130,13 +139,14 @@
       "id": "f10",
       "type": "found",
       "category": "other",
-      "description": "Nhặt được máy tính cầm tay Casio ClassWiz màu đen, có nắp trượt màu trắng, ở phòng thi H201.",
-      "happenedAt": "2026-11-22T05:00:00+07:00",
-      "lat": 10.8781,
-      "lng": 106.8038,
+      "description": "Nhặt được máy tính cầm tay Casio ClassWiz màu đen, có nắp trượt màu trắng, ở phòng thi C201.",
+      "happenedAt": "2026-11-21T09:50:00+07:00",
+      "lat": 10.869523,
+      "lng": 106.803087,
       "images": [
         "f10a.jpg"
       ],
+      "aiCaption": "Máy tính bỏ túi Casio màu đen, chất liệu nhựa, có viền trắng, mặt trước có chữ đỏ và các phím bấm đa màu.",
       "question": "Máy tính dòng gì?",
       "answer": "fx-580VN X"
     },
@@ -145,12 +155,13 @@
       "type": "found",
       "category": "wallet",
       "description": "Nhặt được ví da đen gập đôi, da trơn hơi bóng, góc có chữ dập chìm và hai đường chỉ may chéo, ở hành lang dãy A.",
-      "happenedAt": "2026-11-19T12:00:00+07:00",
-      "lat": 10.8724,
-      "lng": 106.8042,
+      "happenedAt": "2026-11-19T09:20:00+07:00",
+      "lat": 10.870359,
+      "lng": 106.802979,
       "images": [
         "f11a.jpg"
       ],
+      "aiCaption": "Ví da màu đen có bề mặt hơi bóng và một vài vết xước nhẹ ở góc.",
       "question": "Mặt ví có hoa văn gì?",
       "answer": "Chữ hiệu dập chìm nằm giữa hai đường chỉ chéo"
     },
@@ -159,12 +170,13 @@
       "type": "found",
       "category": "keys",
       "description": "Nhặt được chìa khóa xe máy Honda, móc khóa tròn màu đỏ in logo Honda, kèm mấy vòng khoen và móc dây đỏ, ở nhà xe.",
-      "happenedAt": "2026-11-19T10:00:00+07:00",
-      "lat": 10.8727,
-      "lng": 106.8046,
+      "happenedAt": "2026-11-19T10:05:00+07:00",
+      "lat": 10.871386,
+      "lng": 106.803023,
       "images": [
         "f12a.jpg"
       ],
+      "aiCaption": "Bó chìa khóa kim loại gồm chìa xe máy, ổ khóa tròn màu đen và móc khóa nhựa đỏ có logo Honda.",
       "question": "Ngoài chìa khóa còn treo thêm gì?",
       "answer": "Một đồng xu và móc dây đỏ"
     },
@@ -173,12 +185,13 @@
       "type": "found",
       "category": "earphones",
       "description": "Nhặt được hộp tai nghe không dây màu đen bóng, hình vuông bo góc, còn đủ hai bên tai, ở ghế đá sân trường.",
-      "happenedAt": "2026-11-20T12:00:00+07:00",
-      "lat": 10.873,
-      "lng": 106.803,
+      "happenedAt": "2026-11-20T12:15:00+07:00",
+      "lat": 10.869066,
+      "lng": 106.80327,
       "images": [
         "f13a.jpg"
       ],
+      "aiCaption": "Hộp sạc tai nghe không dây màu đen, chất liệu nhựa bóng, thiết kế vuông bo góc, đang mở nắp.",
       "question": "Nắp hộp tai nghe có chữ gì?",
       "answer": "QCY"
     },
@@ -187,12 +200,13 @@
       "type": "found",
       "category": "charger",
       "description": "Nhặt được dây cáp sạc màu trắng dài khoảng 1 m, đầu cắm hơi gỉ, còn cắm ở ổ điện phòng A105.",
-      "happenedAt": "2026-11-23T14:00:00+07:00",
-      "lat": 10.8739,
-      "lng": 106.8042,
+      "happenedAt": "2026-11-23T13:20:00+07:00",
+      "lat": 10.870409,
+      "lng": 106.802909,
       "images": [
         "f14a.jpg"
       ],
+      "aiCaption": "Cáp sạc màu trắng, chất liệu nhựa, đầu cắm kim loại, không có logo hay đặc điểm nhận dạng khác.",
       "question": "Hai đầu cáp là loại gì?",
       "answer": "USB-A và Type-C"
     },
@@ -201,12 +215,13 @@
       "type": "found",
       "category": "book",
       "description": "Nhặt được sách luyện thi tiếng Nhật Shin Kanzen Master, bản tiếng Việt, bìa xanh lá hoa văn trắng, ở bàn thư viện tầng 3.",
-      "happenedAt": "2026-11-14T12:00:00+07:00",
-      "lat": 10.8757,
-      "lng": 106.8046,
+      "happenedAt": "2026-11-14T11:40:00+07:00",
+      "lat": 10.87072,
+      "lng": 106.802944,
       "images": [
         "f15a.jpg"
       ],
+      "aiCaption": "Cuốn sách bìa mềm màu xanh lá cây, có dải băng màu kem ở phần dưới và họa tiết hoa văn trắng ở giữa.",
       "question": "Sách luyện kỹ năng gì, trình độ nào?",
       "answer": "Ngữ pháp N2"
     },
@@ -215,12 +230,13 @@
       "type": "found",
       "category": "other",
       "description": "Nhặt được chuột gaming có dây màu đen nhám, logo trên lưng phát đèn, có nút phụ bên hông, ở phòng máy tầng 2.",
-      "happenedAt": "2026-11-21T12:00:00+07:00",
-      "lat": 10.8733,
-      "lng": 106.8034,
+      "happenedAt": "2026-11-21T14:30:00+07:00",
+      "lat": 10.869976,
+      "lng": 106.803893,
       "images": [
         "f16a.jpg"
       ],
+      "aiCaption": "Chuột máy tính có dây màu đen, chất liệu nhựa, có logo hình tròn phát sáng màu đỏ ở mặt dưới.",
       "question": "Đèn logo trên chuột đổi được những màu nào?",
       "answer": "Đỏ và tím"
     },
@@ -229,12 +245,13 @@
       "type": "found",
       "category": "earphones",
       "description": "Nhặt được tai nghe nhét tai có dây, vỏ nhựa trong màu xanh lá, dây xám có móc vòng qua tai, ở hội trường.",
-      "happenedAt": "2026-11-25T09:00:00+07:00",
-      "lat": 10.8742,
-      "lng": 106.8046,
+      "happenedAt": "2026-11-25T08:40:00+07:00",
+      "lat": 10.869782,
+      "lng": 106.802702,
       "images": [
         "f17a.jpg"
       ],
+      "aiCaption": "Tai nghe nhét tai màu xanh lá cây bóng, dây màu vàng đồng.",
       "question": "Vỏ tai nghe màu gì?",
       "answer": "Xanh lá trong suốt"
     },
@@ -243,12 +260,13 @@
       "type": "found",
       "category": "other",
       "description": "Nhặt được bảng vẽ điện tử Wacom màu bạc viền đen, kèm bút cảm ứng có quai vải xanh, ở phòng lab thiết kế.",
-      "happenedAt": "2026-11-10T16:00:00+07:00",
-      "lat": 10.8745,
-      "lng": 106.803,
+      "happenedAt": "2026-11-10T16:20:00+07:00",
+      "lat": 10.869672,
+      "lng": 106.802572,
       "images": [
         "f18a.jpg"
       ],
+      "aiCaption": "Bảng vẽ đồ họa màu xám bạc, viền đen, kèm bút cảm ứng màu xanh dương và đen.",
       "question": "Quai vải trên bút màu gì?",
       "answer": "Xanh dương"
     },
@@ -257,12 +275,13 @@
       "type": "found",
       "category": "earphones",
       "description": "Nhặt được tai nghe không dây màu trắng hiệu Hykker, có hộp sạc trắng, ở bàn tự học tầng 3 thư viện.",
-      "happenedAt": "2026-11-22T13:00:00+07:00",
-      "lat": 10.8736,
-      "lng": 106.8038,
+      "happenedAt": "2026-11-21T13:30:00+07:00",
+      "lat": 10.87066,
+      "lng": 106.803024,
       "images": [
         "f19a.jpg"
       ],
+      "aiCaption": "Bộ tai nghe không dây màu trắng, chất liệu nhựa bóng, hãng Hykker, có hộp sạc đi kèm.",
       "question": "Trên nắp hộp sạc in chữ gì?",
       "answer": "HYKKER"
     },
@@ -271,12 +290,13 @@
       "type": "found",
       "category": "earphones",
       "description": "Nhặt được tai nghe chụp tai màu đen, đệm da, dây bọc vải, để quên trong phòng máy tầng 1.",
-      "happenedAt": "2026-11-14T03:00:00+07:00",
-      "lat": 10.8748,
-      "lng": 106.8034,
+      "happenedAt": "2026-11-14T09:00:00+07:00",
+      "lat": 10.870086,
+      "lng": 106.803743,
       "images": [
         "f20a.jpg"
       ],
+      "aiCaption": "Tai nghe chụp tai màu đen, chất liệu da và kim loại, có dây cáp xoắn và đệm tai dày.",
       "question": "Dây tai nghe bọc bằng gì?",
       "answer": "Bọc vải dù"
     },
@@ -285,12 +305,13 @@
       "type": "found",
       "category": "bottle",
       "description": "Nhặt được 2 bình nước kim loại, một bình xanh dương một bình bạc, nắp đen có quai xách, trên kệ ở căng tin.",
-      "happenedAt": "2026-11-13T10:00:00+07:00",
-      "lat": 10.8754,
-      "lng": 106.8042,
+      "happenedAt": "2026-11-13T12:45:00+07:00",
+      "lat": 10.869837,
+      "lng": 106.804604,
       "images": [
         "f21a.jpg"
       ],
+      "aiCaption": "Hai bình nước, một bằng thép không gỉ màu bạc và một bằng nhựa màu xanh dương, đều có nắp đen kèm dây đeo.",
       "question": "Hai bình màu gì?",
       "answer": "Xanh dương và bạc"
     },
@@ -299,12 +320,13 @@
       "type": "found",
       "category": "bottle",
       "description": "Nhặt được chai nước nhựa trong không nhãn, nắp xanh dương, còn gần đầy, trên ghế đá sân trường.",
-      "happenedAt": "2026-11-15T12:00:00+07:00",
-      "lat": 10.876,
-      "lng": 106.803,
+      "happenedAt": "2026-11-16T16:30:00+07:00",
+      "lat": 10.870018,
+      "lng": 106.803531,
       "images": [
         "f22a.jpg"
       ],
+      "aiCaption": "Chai nước nhựa trong suốt có nắp vặn màu xanh dương, thân chai có các đường gân nổi và không có nhãn dán.",
       "question": "Chai có nhãn không, nắp màu gì?",
       "answer": "Không nhãn, nắp xanh dương"
     },
@@ -313,12 +335,13 @@
       "type": "found",
       "category": "wallet",
       "description": "Nhặt được ví da màu nâu sáng, dáng dài, có quai da cài ở giữa, mặt trước có vết xước, ở hành lang dãy B.",
-      "happenedAt": "2026-11-17T07:00:00+07:00",
-      "lat": 10.8763,
-      "lng": 106.8034,
+      "happenedAt": "2026-11-17T07:20:00+07:00",
+      "lat": 10.869946,
+      "lng": 106.803793,
       "images": [
         "f23a.jpg"
       ],
+      "aiCaption": "Ví da màu nâu có quai cài, bề mặt xuất hiện nhiều vết xước và sờn cũ.",
       "question": "Ví cài bằng gì?",
       "answer": "Quai da luồn qua khuy"
     },
@@ -327,12 +350,13 @@
       "type": "found",
       "category": "bag",
       "description": "Nhặt được balo Champion màu đỏ đô phối xanh than, khóa kéo màu đỏ, ở chân cầu thang hội trường.",
-      "happenedAt": "2026-11-18T15:00:00+07:00",
-      "lat": 10.8769,
-      "lng": 106.8042,
+      "happenedAt": "2026-11-18T16:10:00+07:00",
+      "lat": 10.869752,
+      "lng": 106.802602,
       "images": [
         "f24a.jpg"
       ],
+      "aiCaption": "Ba lô vải thể thao hai màu đỏ và xanh navy, có logo thêu Champion ở mặt trước và phần trên.",
       "question": "Chữ in trên ngăn trước là gì?",
       "answer": "Champion"
     },
@@ -341,12 +365,13 @@
       "type": "found",
       "category": "bag",
       "description": "Nhặt được balo màu xám viền cam, mặt lưng có logo Ubuntu thêu màu cam, ở bãi giữ xe đạp.",
-      "happenedAt": "2026-11-19T17:00:00+07:00",
-      "lat": 10.8772,
-      "lng": 106.8046,
+      "happenedAt": "2026-11-19T17:05:00+07:00",
+      "lat": 10.871416,
+      "lng": 106.802843,
       "images": [
         "f25a.jpg"
       ],
+      "aiCaption": "Cặp sách vải màu xám đậm có đường chỉ cam, nổi bật với logo hình tròn màu cam ở mặt sau.",
       "question": "Logo thêu ở lưng balo là gì?",
       "answer": "Ubuntu"
     },
@@ -355,12 +380,13 @@
       "type": "found",
       "category": "clothing",
       "description": "Nhặt được mũ lưỡi trai màu xanh xám trơn, không có logo, ở sân bóng rổ.",
-      "happenedAt": "2026-11-23T03:00:00+07:00",
-      "lat": 10.8775,
-      "lng": 106.803,
+      "happenedAt": "2026-11-23T17:40:00+07:00",
+      "lat": 10.869068,
+      "lng": 106.80294,
       "images": [
         "f26a.jpg"
       ],
+      "aiCaption": "Mũ lưỡi trai màu xanh xám, chất liệu vải, có các đường chỉ may nổi trên vành và nút tròn ở đỉnh.",
       "question": "Mũ có in logo không?",
       "answer": "Không, mũ trơn"
     },
@@ -369,12 +395,13 @@
       "type": "found",
       "category": "book",
       "description": "Nhặt được sổ tay bìa giấy kraft nâu in hình vẽ đen, kẹp kèm cây bút thân xanh nắp trắng, ở bàn thư viện tầng 2.",
-      "happenedAt": "2026-11-21T18:00:00+07:00",
-      "lat": 10.8778,
-      "lng": 106.8034,
+      "happenedAt": "2026-11-21T16:20:00+07:00",
+      "lat": 10.87069,
+      "lng": 106.803124,
       "images": [
         "f27a.jpg"
       ],
+      "aiCaption": "Sổ tay bìa giấy kraft màu nâu in hình đen, kèm bút bi thân xanh dương, nắp trắng và viền kim loại.",
       "question": "Đi kèm sổ có gì?",
       "answer": "Bút thân xanh nắp trắng"
     },
@@ -383,12 +410,13 @@
       "type": "found",
       "category": "charger",
       "description": "Nhặt được củ sạc màu đen kèm dây cáp micro USB đen quấn gọn, cắm ở ổ điện phòng học A203.",
-      "happenedAt": "2026-11-24T05:00:00+07:00",
-      "lat": 10.8784,
-      "lng": 106.8042,
+      "happenedAt": "2026-11-24T09:35:00+07:00",
+      "lat": 10.870329,
+      "lng": 106.802879,
       "images": [
         "f28a.jpg"
       ],
+      "aiCaption": "Bộ sạc và cáp USB màu đen bằng nhựa, có đầu cắm hai chấu tròn và dây được buộc bằng kẹp Velcro.",
       "question": "Dây cáp được buộc bằng gì?",
       "answer": "Dây dán velcro màu đen"
     },
@@ -397,12 +425,13 @@
       "type": "found",
       "category": "keys",
       "description": "Nhặt được chùm chìa khóa có móc nhôm, remote ô tô màu đen, thẻ nhựa xanh lá và móc da có chữ Tom, ở nhà xe.",
-      "happenedAt": "2026-11-24T12:00:00+07:00",
-      "lat": 10.8787,
-      "lng": 106.8046,
+      "happenedAt": "2026-11-24T17:15:00+07:00",
+      "lat": 10.871356,
+      "lng": 106.802923,
       "images": [
         "f29a.jpg"
       ],
+      "aiCaption": "Bó chìa khóa kim loại gồm nhiều chiếc, kèm remote điều khiển màu đen và móc khóa vải đen có gắn thẻ xanh.",
       "question": "Móc khóa da có chữ gì?",
       "answer": "Tom"
     },
@@ -411,12 +440,13 @@
       "type": "found",
       "category": "other",
       "description": "Nhặt được ô gấp màu nâu, cán nhựa màu vàng nâu, có dây cài, ở sảnh nhà A.",
-      "happenedAt": "2026-11-10T13:00:00+07:00",
-      "lat": 10.879,
-      "lng": 106.803,
+      "happenedAt": "2026-11-10T12:50:00+07:00",
+      "lat": 10.870469,
+      "lng": 106.802829,
       "images": [
         "f30a.jpg"
       ],
+      "aiCaption": "Ô dù gấp màu nâu đất, chất liệu vải, có quai giữ bằng da và tay cầm nhựa màu vàng nhạt.",
       "question": "Cán ô màu gì?",
       "answer": "Vàng nâu"
     },
@@ -425,13 +455,14 @@
       "type": "lost",
       "category": "phone",
       "description": "Mình mất cái điện thoại Vivo cũ, màn đã bể từ trước, nắp lưng bị tháo ra nên thấy cả pin, viền máy màu xanh. Chắc để quên trong phòng học dãy B.",
-      "happenedAt": "2026-11-11T09:00:00+07:00",
-      "lat": 10.87075,
-      "lng": 106.8034,
-      "radiusM": 200,
+      "happenedAt": "2026-11-11T09:15:00+07:00",
+      "lat": 10.869946,
+      "lng": 106.803793,
+      "radiusM": 100,
       "images": [
         "l01a.jpg"
       ],
+      "aiCaption": "Điện thoại di động hãng Vivo, khung kim loại màu xanh dương, đang bị tháo rời lộ pin và bo mạch bên trong.",
       "expectedFoundId": "f01"
     },
     {
@@ -439,13 +470,14 @@
       "type": "lost",
       "category": "other",
       "description": "Mình làm rơi cục rubik 3x3 loại không dán sticker, mặt đỏ có in logo nhỏ ở ô giữa. Hôm qua ngồi phòng tự học xong về thì không thấy.",
-      "happenedAt": "2026-11-12T10:00:00+07:00",
-      "lat": 10.87105,
-      "lng": 106.8038,
-      "radiusM": 200,
+      "happenedAt": "2026-11-12T16:30:00+07:00",
+      "lat": 10.870409,
+      "lng": 106.802909,
+      "radiusM": 100,
       "images": [
         "l02a.jpg"
       ],
+      "aiCaption": "Xác lập phương nhựa màu trắng, đỏ và xanh lá, có logo nhỏ màu đỏ ở mặt bên.",
       "expectedFoundId": "f02"
     },
     {
@@ -453,13 +485,14 @@
       "type": "lost",
       "category": "wallet",
       "description": "Mất ví nam màu đen, kiểu gập đôi, da có vân hạt nhỏ, xài lâu nên mép bị mòn. Nhớ là đánh rơi ở sân trước nhà A.",
-      "happenedAt": "2026-11-13T11:00:00+07:00",
-      "lat": 10.8754,
-      "lng": 106.8042,
-      "radiusM": 200,
+      "happenedAt": "2026-11-13T11:30:00+07:00",
+      "lat": 10.870469,
+      "lng": 106.802829,
+      "radiusM": 100,
       "images": [
         "l03a.jpg"
       ],
+      "aiCaption": "Ví da màu đen có bề mặt vân nổi, đường chỉ may viền rõ ràng và không có logo hay phụ kiện trang trí.",
       "expectedFoundId": "f03"
     },
     {
@@ -467,13 +500,14 @@
       "type": "lost",
       "category": "laptop",
       "description": "Mất bàn phím cơ không dây (bluetooth), có núm vặn kim loại ở góc, keycap màu trắng xám có chữ tiếng Trung. Mang lên phòng lab rồi quên lấy về.",
-      "happenedAt": "2026-11-12T16:00:00+07:00",
-      "lat": 10.87555,
-      "lng": 106.8038,
-      "radiusM": 200,
+      "happenedAt": "2026-11-12T15:45:00+07:00",
+      "lat": 10.869702,
+      "lng": 106.802672,
+      "radiusM": 100,
       "images": [
         "l04a.jpg"
       ],
+      "aiCaption": "Bàn phím cơ cơ học có vỏ màu xanh nhạt, phím màu trắng và một nút xoay kim loại tròn ở góc trái.",
       "expectedFoundId": "f04"
     },
     {
@@ -481,13 +515,14 @@
       "type": "lost",
       "category": "other",
       "description": "Mất con chuột chơi game màu trắng, xài lâu nên ố bẩn, nút bấm bên trái bị nứt một đường. Để quên ở phòng máy.",
-      "happenedAt": "2026-11-14T12:00:00+07:00",
-      "lat": 10.87165,
-      "lng": 106.8046,
-      "radiusM": 200,
+      "happenedAt": "2026-11-14T10:30:00+07:00",
+      "lat": 10.870056,
+      "lng": 106.803923,
+      "radiusM": 100,
       "images": [
         "l05a.jpg"
       ],
+      "aiCaption": "Chuột máy tính không dây màu trắng, chất liệu nhựa, có logo Razer mờ và nhiều vết bẩn, trầy xước trên bề mặt.",
       "expectedFoundId": "f05"
     },
     {
@@ -495,13 +530,14 @@
       "type": "lost",
       "category": "other",
       "description": "Mình để quên cây guitar Yamaha màu gỗ, có gắn EQ ở bên hông đàn, ở phòng CLB âm nhạc dịp cuối tuần.",
-      "happenedAt": "2026-11-15T13:00:00+07:00",
-      "lat": 10.87195,
-      "lng": 106.803,
-      "radiusM": 200,
+      "happenedAt": "2026-11-14T16:30:00+07:00",
+      "lat": 10.868745,
+      "lng": 106.803666,
+      "radiusM": 100,
       "images": [
         "l06a.jpg"
       ],
+      "aiCaption": "Đàn guitar gỗ màu nâu, có gắn bộ khuếch đại âm thanh màu đen ở cạnh thân và dây đàn kim loại.",
       "expectedFoundId": "f06"
     },
     {
@@ -509,13 +545,14 @@
       "type": "lost",
       "category": "clothing",
       "description": "Mất cái nón bảo hiểm màu xanh dán đầy sticker, có cái Starbucks hình chuột Mickey, viền nâu. Gửi ở nhà xe rồi lúc về không thấy.",
-      "happenedAt": "2026-11-17T12:00:00+07:00",
-      "lat": 10.87705,
-      "lng": 106.8038,
-      "radiusM": 200,
+      "happenedAt": "2026-11-17T11:30:00+07:00",
+      "lat": 10.871356,
+      "lng": 106.802923,
+      "radiusM": 100,
       "images": [
         "l07a.jpg"
       ],
+      "aiCaption": "Mũ bảo hiểm màu xanh dương có viền nâu, dán đầy các nhãn sticker nhiều màu sắc, nổi bật với logo Vans.",
       "expectedFoundId": "f07"
     },
     {
@@ -524,12 +561,13 @@
       "category": "other",
       "description": "Mất cây dù dài vải sọc nhiều màu, tay cầm bằng gỗ cong. Hôm đó mưa, mình dựng ở sảnh rồi quên mang theo.",
       "happenedAt": "2026-11-16T14:00:00+07:00",
-      "lat": 10.87225,
-      "lng": 106.8034,
-      "radiusM": 200,
+      "lat": 10.869523,
+      "lng": 106.803087,
+      "radiusM": 100,
       "images": [
         "l08a.jpg"
       ],
+      "aiCaption": "Ô dù vải sọc xanh lá, cam và trắng, tay cầm gỗ cong, có vết xước nhẹ ở phần gỗ.",
       "expectedFoundId": "f08"
     },
     {
@@ -538,26 +576,28 @@
       "category": "earphones",
       "description": "Mất tai nghe không dây Xiaomi Redmi màu đen, hộp nhỏ bo tròn. Ngồi học ở thư viện xong về thì mất.",
       "happenedAt": "2026-11-17T15:00:00+07:00",
-      "lat": 10.87255,
-      "lng": 106.8038,
-      "radiusM": 200,
+      "lat": 10.87061,
+      "lng": 106.803094,
+      "radiusM": 100,
       "images": [
         "l09a.jpg"
       ],
+      "aiCaption": "Hộp sạc tai nghe không dây màu đen, chất liệu nhựa nhám, có logo hãng Redmi nổi trên nắp.",
       "expectedFoundId": "f09"
     },
     {
       "id": "l10",
       "type": "lost",
       "category": "other",
-      "description": "Mất máy tính cầm tay Casio nắp trắng hơi ngả màu, dùng để đi thi. Để quên trên bàn sau giờ thi ở dãy H.",
-      "happenedAt": "2026-11-22T08:00:00+07:00",
-      "lat": 10.87855,
-      "lng": 106.8038,
-      "radiusM": 200,
+      "description": "Mất máy tính cầm tay Casio nắp trắng hơi ngả màu, dùng để đi thi. Để quên trên bàn sau giờ thi ở dãy C.",
+      "happenedAt": "2026-11-21T11:00:00+07:00",
+      "lat": 10.869493,
+      "lng": 106.803267,
+      "radiusM": 100,
       "images": [
         "l10a.jpg"
       ],
+      "aiCaption": "Máy tính khoa học vỏ nhựa trắng, bàn phím đen và trắng với các phím chức năng màu xanh dương, có vết xước nhẹ trên bề mặt.",
       "expectedFoundId": "f10"
     },
     {
@@ -566,12 +606,13 @@
       "category": "wallet",
       "description": "Mình rơi cái ví da đen loại gập, góc ví có chữ hiệu in chìm với đường may chéo, da hơi trầy. Hôm qua có đi qua dãy A.",
       "happenedAt": "2026-11-18T16:00:00+07:00",
-      "lat": 10.87285,
-      "lng": 106.8042,
-      "radiusM": 200,
+      "lat": 10.870329,
+      "lng": 106.802879,
+      "radiusM": 100,
       "images": [
         "l11a.jpg"
       ],
+      "aiCaption": "Ví da màu đen có logo nổi, bề mặt xuất hiện vài vết xước nhẹ và bụi bẩn.",
       "expectedFoundId": "f11"
     },
     {
@@ -579,13 +620,14 @@
       "type": "lost",
       "category": "keys",
       "description": "Mất chùm chìa khóa xe Honda, có móc tròn màu đỏ của đại lý Honda, treo thêm đồng xu với nút dây màu đỏ. Rơi đâu đó ở nhà xe.",
-      "happenedAt": "2026-11-19T08:00:00+07:00",
-      "lat": 10.87315,
-      "lng": 106.8046,
-      "radiusM": 200,
+      "happenedAt": "2026-11-19T07:30:00+07:00",
+      "lat": 10.871356,
+      "lng": 106.802923,
+      "radiusM": 100,
       "images": [
         "l12a.jpg"
       ],
+      "aiCaption": "Bó chìa khóa kim loại có vỏ bọc đen, kèm móc khóa dây da và một tấm biển tròn màu đỏ.",
       "expectedFoundId": "f12"
     },
     {
@@ -594,12 +636,13 @@
       "category": "earphones",
       "description": "Mất tai nghe bluetooth QCY màu đen, hộp vuông vuông mặt bóng. Nhớ là để trên bàn ở thư viện.",
       "happenedAt": "2026-11-20T09:00:00+07:00",
-      "lat": 10.8775,
-      "lng": 106.803,
-      "radiusM": 200,
+      "lat": 10.87072,
+      "lng": 106.802944,
+      "radiusM": 100,
       "images": [
         "l13a.jpg"
       ],
+      "aiCaption": "Hộp sạc tai nghe không dây màu đen bóng, có logo QCY in mờ ở mặt trên.",
       "expectedFoundId": "f13"
     },
     {
@@ -607,13 +650,14 @@
       "type": "lost",
       "category": "phone",
       "description": "Mất dây sạc điện thoại màu trắng, đầu Type-C, đầu USB hơi gỉ. Cắm sạc trong lớp rồi quên rút ra.",
-      "happenedAt": "2026-11-23T12:00:00+07:00",
-      "lat": 10.87435,
-      "lng": 106.8042,
-      "radiusM": 200,
+      "happenedAt": "2026-11-23T11:45:00+07:00",
+      "lat": 10.870359,
+      "lng": 106.802979,
+      "radiusM": 100,
       "images": [
         "l14a.jpg"
       ],
+      "aiCaption": "Cáp sạc màu trắng, chất liệu nhựa và dây vải, có đầu cắm USB-A và Micro-USB, được quấn gọn gàng trên bàn phím laptop.",
       "expectedFoundId": "f14"
     },
     {
@@ -622,12 +666,13 @@
       "category": "book",
       "description": "Mất cuốn sách luyện thi tiếng Nhật bìa xanh lá, có chữ N2 to trên bìa. Hình như để quên ở căng tin.",
       "happenedAt": "2026-11-14T09:00:00+07:00",
-      "lat": 10.8802,
-      "lng": 106.8046,
-      "radiusM": 200,
+      "lat": 10.869917,
+      "lng": 106.804634,
+      "radiusM": 100,
       "images": [
         "l15a.jpg"
       ],
+      "aiCaption": "Sách giáo khoa tiếng Nhật bìa xanh lá cây, có họa tiết hoa văn trắng và dải băng màu trắng ở phần dưới.",
       "expectedFoundId": "f15"
     },
     {
@@ -636,12 +681,13 @@
       "category": "other",
       "description": "Mất con chuột chơi game màu đen nhám, logo phát sáng đổi màu, bên hông có hai nút phụ. Để quên ở phòng máy.",
       "happenedAt": "2026-11-21T10:00:00+07:00",
-      "lat": 10.87375,
-      "lng": 106.8034,
-      "radiusM": 200,
+      "lat": 10.869946,
+      "lng": 106.803793,
+      "radiusM": 100,
       "images": [
         "l16a.jpg"
       ],
+      "aiCaption": "Chuột máy tính màu đen, chất liệu nhựa, có logo phát sáng màu tím và phần ốp tay dạng lưới.",
       "expectedFoundId": "f16"
     },
     {
@@ -649,13 +695,14 @@
       "type": "lost",
       "category": "earphones",
       "description": "Mất tai nghe in-ear có dây loại vòng qua vành tai, vỏ xanh lá trong nhìn thấy linh kiện bên trong, núm cao su đen.",
-      "happenedAt": "2026-11-24T13:00:00+07:00",
-      "lat": 10.87465,
-      "lng": 106.8046,
-      "radiusM": 200,
+      "happenedAt": "2026-11-24T15:30:00+07:00",
+      "lat": 10.869752,
+      "lng": 106.802602,
+      "radiusM": 100,
       "images": [
         "l17a.jpg"
       ],
+      "aiCaption": "Tai nghe nhét tai màu xanh lá cây trong suốt, dây màu xám, có logo KZ trên thân.",
       "expectedFoundId": "f17"
     },
     {
@@ -664,12 +711,13 @@
       "category": "other",
       "description": "Mất bảng vẽ Wacom Intuos cỡ nhỏ, mặt bạc viền đen, có cây bút đi kèm. Để quên ở phòng lab.",
       "happenedAt": "2026-11-10T14:00:00+07:00",
-      "lat": 10.87495,
-      "lng": 106.803,
-      "radiusM": 200,
+      "lat": 10.869812,
+      "lng": 106.802522,
+      "radiusM": 100,
       "images": [
         "l18a.jpg"
       ],
+      "aiCaption": "Bút cảm ứng Wacom màu đen và bạc, có vòng xanh dương, đi kèm bảng vẽ màu trắng và đen.",
       "expectedFoundId": "f18"
     }
   ]

@@ -113,7 +113,8 @@ public class DemoSeeder implements ApplicationRunner {
             storage.upload("items/" + id + "/" + pos + "_thumb.jpg", thumb, "image/jpeg");
         }
 
-        Optional<float[]> text = cache.get(new Input.Text(EmbeddingText.forItem(category.nameVi(), item.description(), null)));
+        Optional<float[]> text = cache.get(
+                new Input.Text(EmbeddingText.forItem(category.nameVi(), item.description(), item.aiCaption())));
         List<Optional<float[]>> imageVectors = category.sensitive()
                 ? List.of()
                 : thumbs.stream().map(t -> cache.get(new Input.Image(t))).toList();
@@ -124,13 +125,13 @@ public class DemoSeeder implements ApplicationRunner {
         tx.executeWithoutResult(s -> {
             jdbc.update("""
                     insert into refound.items (id, author_id, type, category, description, happened_at, location,
-                      public_location, radius_m, embedding_status)
+                      public_location, radius_m, embedding_status, ai_caption)
                     values (?, ?, ?, ?, ?, ?, st_setsrid(st_makepoint(?, ?), 4326)::geography,
-                      st_setsrid(st_makepoint(?, ?), 4326)::geography, ?, ?)
+                      st_setsrid(st_makepoint(?, ?), 4326)::geography, ?, ?, ?)
                     """, id, author, type.db(), category.code(), item.description(), item.happenedAt(),
                     exact.lng(), exact.lat(), pub.lng(), pub.lat(),
                     type == ItemType.LOST ? (item.radiusM() == null ? 200 : item.radiusM()) : null,
-                    ready ? "done" : "pending");
+                    ready ? "done" : "pending", item.aiCaption());
             List<UUID> imageIds = new ArrayList<>();
             for (int pos = 0; pos < thumbs.size(); pos++) {
                 imageIds.add(jdbc.queryForObject("""

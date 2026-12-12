@@ -4,15 +4,22 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.refound.common.GeoPoint;
+import com.refound.item.domain.ItemType;
+import com.refound.item.domain.LocationRounding;
 import com.refound.matching.domain.EmbeddingText;
+import com.refound.matching.domain.MatchScorer;
+import com.refound.matching.domain.MatchWeights;
 import com.refound.matching.infrastructure.EmbeddingClient;
 import com.refound.matching.infrastructure.EmbeddingClient.Input;
 import com.refound.matching.infrastructure.GeminiEmbeddingClient;
+import com.refound.matching.infrastructure.SearchRepository;
 import com.refound.matching.seed.EvalDataset;
 import com.refound.matching.seed.JpegResize;
 import com.refound.matching.seed.VectorCache;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -29,8 +36,9 @@ import org.springframework.web.client.RestClient;
 
 /**
  * Đo độ chính xác đối chiếu trên bộ mẫu (04 §4.6, FR-MATCH-05): {@code ./mvnw test -Dgroups=eval}.
- * Chỉ dùng cosine (chưa có vị trí, thời gian, danh mục), giống bước lấy ứng viên của {@code /search}. Vector lưu ở
- * {@code eval/cache-<model>.json}; thiếu vector thì cần {@code GEMINI_API_KEY}. Test chỉ in số, không chặn build.
+ * Bốn dòng đầu chỉ dùng cosine; phần sau chấm đủ nội dung, vị trí, thời gian, danh mục bằng {@link MatchScorer} như đối
+ * chiếu nền và đếm số cặp được lưu / báo. Vector lưu ở {@code eval/cache-<model>.json}; thiếu vector thì cần
+ * {@code GEMINI_API_KEY}. Test chỉ in số, không chặn build.
  */
 @Tag("eval")
 @EnabledIfSystemProperty(named = "refound.groups", matches = ".*eval.*")
@@ -39,8 +47,8 @@ class MatchingEvalTest {
     static final Path DIR = Path.of("src/test/resources/eval");
     static final String MODEL = "gemini-embedding-2";
 
-    /** Vector của một tin: chữ dạng tài liệu (để nạp demo), chữ dạng truy vấn (chỉ tin lost), ảnh. */
-    record Vectors(float[] text, float[] query, List<float[]> images) {}
+    /** Vector của một tin: chữ dạng tài liệu kèm mô tả ảnh, như không kèm (tin không ảnh), chữ dạng truy vấn, ảnh. */
+    record Vectors(float[] text, float[] plain, float[] query, List<float[]> images) {}
 
     @Test
     void report() throws Exception {
@@ -55,6 +63,7 @@ class MatchingEvalTest {
         for (EvalDataset.Item it : data.items()) {
             Cat c = cats.get(it.category());
             List<Input> in = new ArrayList<>();
+            in.add(new Input.Text(EmbeddingText.forItem(c.name(), it.description(), it.aiCaption())));
             in.add(new Input.Text(EmbeddingText.forItem(c.name(), it.description(), null)));
             in.add(new Input.Text(EmbeddingText.forQuery(it.description())));
             if (!c.sensitive()) {
@@ -82,7 +91,7 @@ class MatchingEvalTest {
         Map<String, Vectors> v = new HashMap<>();
         inputs.forEach((id, in) -> {
             List<float[]> out = in.stream().map(i -> cache.get(i).orElseThrow()).toList();
-            v.put(id, new Vectors(out.get(0), out.get(1), out.subList(2, out.size())));
+            v.put(id, new Vectors(out.get(0), out.get(1), out.get(2), out.subList(3, out.size())));
         });
 
         List<EvalDataset.Item> found = data.items().stream().filter(EvalDataset.Item::found).toList();
@@ -110,22 +119,103 @@ class MatchingEvalTest {
         };
         row(out, "kết hợp (max, như /search)", lost, found, combined);
 
-        // Phân bố cosine của cặp đúng / sai (kết hợp) để chọn c0, c1 (H01)
-        List<Double> right = new ArrayList<>();
-        List<Double> wrong = new ArrayList<>();
-        for (EvalDataset.Item q : lost) {
-            for (EvalDataset.Item f : found) {
-                double s = combined.apply(q, f).stream().mapToDouble(Double::doubleValue).max().orElse(-1);
-                (f.id().equals(q.expectedFoundId()) ? right : wrong).add(s);
-            }
-        }
-        out.append(String.format("%nCosine cặp đúng: %s%nCosine cặp sai:  %s%n", spread(right), spread(wrong)));
+        // Phân bố cosine của cặp đúng / sai để chọn c0, c1 (H01)
+        spread(out, "tìm kiếm", lost, found, (q, f) -> max(combined.apply(q, f)));
+
+        // Đối chiếu nền: EmbeddingJob embed cả hai tin dạng tài liệu, không phải dạng câu truy vấn như /search
+        BiFunction<EvalDataset.Item, EvalDataset.Item, Double> textOnly = (q, f) -> {
+            List<Double> s = new ArrayList<>(List.of(cos(v.get(q.id()).plain(), v.get(f.id()).text())));
+            v.get(f.id()).images().forEach(b -> s.add(cos(v.get(q.id()).plain(), b)));
+            return max(s);
+        };
+        BiFunction<EvalDataset.Item, EvalDataset.Item, Double> withImage = (q, f) -> {
+            List<Double> s = new ArrayList<>(List.of(cos(v.get(q.id()).text(), v.get(f.id()).text())));
+            v.get(f.id()).images().forEach(b -> s.add(cos(v.get(q.id()).text(), b)));
+            v.get(q.id()).images().forEach(a -> {
+                s.add(cos(a, v.get(f.id()).text()));
+                v.get(f.id()).images().forEach(b -> s.add(cos(a, b)));
+            });
+            return max(s);
+        };
+        spread(out, "đối chiếu nền", lost, found, withImage);
+        fullScore(out, "tin mất có ảnh", lost, found, cats, withImage);
+        fullScore(out, "tin mất chỉ có chữ", lost, found, cats, textOnly);
         List<Long> ms = new ArrayList<>(cache.callMillis());
         ms.sort(null);
         out.append(ms.isEmpty()
                 ? "Gemini: 0 request (đủ vector trong cache)\n"
                 : String.format("Gemini: %d request, p50 %d ms (lô ≤ 50 phần)%n", ms.size(), ms.get(ms.size() / 2)));
         System.out.println(out);
+    }
+
+    /** Chấm như đối chiếu nền (04 §4.2, §4.4): lọc cứng, điểm tổng, ngưỡng lưu, điều kiện báo. */
+    private static void fullScore(StringBuilder out, String name, List<EvalDataset.Item> lost, List<EvalDataset.Item> found,
+            Map<String, Cat> cats, BiFunction<EvalDataset.Item, EvalDataset.Item, Double> cosine) {
+        MatchWeights w = MatchWeights.DEFAULT;
+        List<Integer> ranks = new ArrayList<>();
+        List<Integer> contextRanks = new ArrayList<>();
+        int[] stored = new int[2]; // [đúng, sai]
+        int[] notified = new int[2];
+        int filtered = 0;
+        StringBuilder notes = new StringBuilder();
+        for (EvalDataset.Item q : lost) {
+            Map<String, Double> scores = new HashMap<>();
+            Map<String, Double> context = new HashMap<>();
+            for (EvalDataset.Item f : found) {
+                boolean right = f.id().equals(q.expectedFoundId());
+                double meters = meters(q, f);
+                double hours = Duration.between(q.happenedAt(), f.happenedAt()).toMinutes() / 60.0;
+                if (meters > SearchRepository.MAX_DISTANCE_M || hours < -24) { // lọc cứng 4.2
+                    filtered++;
+                    if (right) {
+                        notes.append(String.format("  bỏ sót %s–%s: bị lọc cứng%n", q.id(), f.id()));
+                    }
+                    continue;
+                }
+                MatchScorer.Category lc = new MatchScorer.Category(q.category(), cats.get(q.category()).group());
+                MatchScorer.Category fc = new MatchScorer.Category(f.category(), cats.get(f.category()).group());
+                double cos = cosine.apply(q, f);
+                MatchScorer.Score s = MatchScorer.score(
+                        new MatchScorer.Input(cos, meters, q.radiusM(), hours, lc, fc), w);
+                scores.put(f.id(), s.total());
+                context.put(f.id(), MatchScorer.score(
+                        new MatchScorer.Input(null, meters, q.radiusM(), hours, lc, fc), w).total());
+                if (s.total() >= w.storeThreshold()) {
+                    stored[right ? 0 : 1]++;
+                }
+                boolean notify = MatchScorer.shouldNotify(s, w);
+                if (notify) {
+                    notified[right ? 0 : 1]++;
+                }
+                if (notify != right) {
+                    MatchScorer.Components c = s.components();
+                    notes.append(String.format("  %s %s–%s: S %.3f (cos %.3f · v %.2f · d %.2f · t %.2f · c %.1f)%n",
+                            right ? "bỏ sót" : "báo nhầm", q.id(), f.id(), s.total(), cos, c.v(), c.d(), c.t(), c.c()));
+                }
+            }
+            // đáp án bị lọc cứng thì rank = 0, tính là trượt
+            ranks.add(RankingMetrics.rank(scores, q.expectedFoundId()));
+            contextRanks.add(RankingMetrics.rank(context, q.expectedFoundId()));
+        }
+        int wrongPairs = lost.size() * (found.size() - 1);
+        out.append(String.format("%nChấm đủ bốn thành phần, %s (MatchWeights.DEFAULT, lọc cứng bỏ %d/%d cặp):%n", name,
+                filtered, lost.size() * found.size()));
+        line(out, "điểm tổng S", ranks);
+        line(out, "S không có nội dung (v = 0)", contextRanks);
+        out.append(String.format("Lưu (S ≥ %.2f): %d/%d cặp đúng, %d/%d cặp sai%n", w.storeThreshold(), stored[0],
+                lost.size(), stored[1], wrongPairs));
+        out.append(String.format("Báo khớp:       %d/%d cặp đúng, %d/%d cặp sai%n%s%n", notified[0], lost.size(),
+                notified[1], wrongPairs, notes));
+    }
+
+    /** Server đo tới vị trí công khai (tin nhặt làm tròn ~110 m, BR-11), nên ở đây cũng vậy. Haversine. */
+    private static double meters(EvalDataset.Item lost, EvalDataset.Item found) {
+        GeoPoint a = new GeoPoint(lost.lat(), lost.lng());
+        GeoPoint b = LocationRounding.publicLocation(ItemType.FOUND, new GeoPoint(found.lat(), found.lng()));
+        double sLat = Math.sin(Math.toRadians(b.lat() - a.lat()) / 2);
+        double sLng = Math.sin(Math.toRadians(b.lng() - a.lng()) / 2);
+        double h = sLat * sLat + Math.cos(Math.toRadians(a.lat())) * Math.cos(Math.toRadians(b.lat())) * sLng * sLng;
+        return 2 * 6_371_000 * Math.asin(Math.sqrt(h));
     }
 
     private static void row(StringBuilder out, String name, List<EvalDataset.Item> lost, List<EvalDataset.Item> found,
@@ -141,8 +231,29 @@ class MatchingEvalTest {
                 ranks.add(RankingMetrics.rank(scores, q.expectedFoundId()));
             }
         }
+        line(out, name, ranks);
+    }
+
+    private static void line(StringBuilder out, String name, List<Integer> ranks) {
         RankingMetrics m = RankingMetrics.of(ranks);
         out.append(String.format("%-28s %4d %6.1f%% %6.1f%% %7.3f%n", name, m.n(), m.top1() * 100, m.top5() * 100, m.mrr()));
+    }
+
+    private static double max(List<Double> xs) {
+        return xs.stream().mapToDouble(Double::doubleValue).max().orElseThrow();
+    }
+
+    private static void spread(StringBuilder out, String name, List<EvalDataset.Item> lost,
+            List<EvalDataset.Item> found, BiFunction<EvalDataset.Item, EvalDataset.Item, Double> cosine) {
+        List<Double> right = new ArrayList<>();
+        List<Double> wrong = new ArrayList<>();
+        for (EvalDataset.Item q : lost) {
+            for (EvalDataset.Item f : found) {
+                (f.id().equals(q.expectedFoundId()) ? right : wrong).add(cosine.apply(q, f));
+            }
+        }
+        out.append(String.format("%nCosine %s, cặp đúng: %s%nCosine %s, cặp sai:  %s%n", name, spread(right), name,
+                spread(wrong)));
     }
 
     private static String spread(List<Double> xs) {
@@ -185,15 +296,15 @@ class MatchingEvalTest {
         }
     }
 
-    record Cat(String name, boolean sensitive) {}
+    record Cat(String name, String group, boolean sensitive) {}
 
     /** Đọc danh mục từ migration P0 (nguồn duy nhất), để chữ embed giống hệt server và lệnh --seed. */
     private static Map<String, Cat> categories() throws Exception {
         String sql = Files.readString(Path.of("src/main/resources/db/migration/V202611230900__core_p0.sql"));
-        Matcher m = Pattern.compile("\\('(\\w+)',\\s*'([^']+)',\\s*'\\w+',\\s*(true|false)\\)").matcher(sql);
+        Matcher m = Pattern.compile("\\('(\\w+)',\\s*'([^']+)',\\s*'(\\w+)',\\s*(true|false)\\)").matcher(sql);
         Map<String, Cat> out = new HashMap<>();
         while (m.find()) {
-            out.put(m.group(1), new Cat(m.group(2), Boolean.parseBoolean(m.group(3))));
+            out.put(m.group(1), new Cat(m.group(2), m.group(3), Boolean.parseBoolean(m.group(4))));
         }
         assertThat(out).hasSize(14);
         return out;

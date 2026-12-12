@@ -1,6 +1,6 @@
 export type ScoreTone = 'strong' | 'maybe' | 'weak';
 
-/** Ngưỡng thông báo và ngưỡng lưu ứng viên của server (04 §4.1); đổi ở đó thì đổi ở đây. */
+/** Mức hiển thị, dùng chung cho tìm kiếm và "Món có thể khớp" (04 §4.2); không phải ngưỡng báo khớp của server. */
 const STRONG = 0.65;
 const MAYBE = 0.45;
 

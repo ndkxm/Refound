@@ -1,8 +1,8 @@
 package com.refound.matching.domain;
 
 /**
- * Tham số của công thức điểm khớp (04 §4.2). {@link #DEFAULT} dùng {@code c0}, {@code c1} đo ở H01 trên bộ mẫu P0-13;
- * trọng số, λ, τ và hai ngưỡng vẫn là số thiết kế (bộ đo chưa chấm đủ bốn thành phần).
+ * Tham số của công thức điểm khớp (04 §4.2), đo ở H01 trên bộ mẫu P0-13. Hai bộ vì hai luồng embed khác nhau: đối chiếu
+ * nền so tài liệu với tài liệu, tìm kiếm so câu truy vấn với tài liệu, cosine lệch nhau khoảng 0,05.
  * Kiểm tra ngay khi tạo, và bean ở {@code MatchingConfig} tạo lúc khởi động, nên cấu hình sai làm server không lên
  * thay vì chấm điểm sai âm thầm.
  *
@@ -21,8 +21,14 @@ public record MatchWeights(
         double storeThreshold,
         double notifyThreshold) {
 
-    /** c0 ≈ p50 cosine cặp sai (0,715), c1 ≈ p90 cặp đúng (0,958), làm tròn 0,05; đo 11/12/2026, n = 18. */
-    public static final MatchWeights DEFAULT = new MatchWeights(0.50, 0.20, 0.15, 0.15, 0.70, 0.95, 300, 72, 0.45, 0.65);
+    /**
+     * Đối chiếu nền và báo khớp: chọn 12/12/2026 bằng mô phỏng nhiều kịch bản (04 §4.6). Danh mục chỉ 0,05 vì tên danh mục
+     * đã nằm trong chữ được embed, và người dùng hay chọn lệch.
+     */
+    public static final MatchWeights DEFAULT = new MatchWeights(0.50, 0.20, 0.25, 0.05, 0.80, 0.95, 300, 72, 0.50, 0.70);
+
+    /** {@code /search}: c0 ≈ p50 cosine cặp sai (0,70), c1 ≈ p90 cặp đúng (0,958). Chỉ xếp hạng, không dùng hai ngưỡng. */
+    public static final MatchWeights SEARCH = new MatchWeights(0.50, 0.20, 0.15, 0.15, 0.70, 0.95, 300, 72, 0.45, 0.65);
 
     private static final double EPSILON = 1e-9;
 
