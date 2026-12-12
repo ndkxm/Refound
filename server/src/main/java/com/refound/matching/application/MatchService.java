@@ -33,7 +33,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Đối chiếu nền (04 §4.4, FR-MATCH-03): sau khi một tin có vector, chấm mọi tin đối ứng bằng {@link MatchScorer}, lưu
- * cặp có điểm ≥ ngưỡng lưu (0,45) vào {@code match_candidates}, báo cả chủ tin mất lẫn chủ tin nhặt khi
+ * cặp có điểm ≥ ngưỡng lưu ({@link MatchWeights#DEFAULT}) vào {@code match_candidates}, báo cả chủ tin mất lẫn chủ tin nhặt khi
  * {@link MatchScorer#shouldNotify} (một lần mỗi cặp).
  */
 @Service

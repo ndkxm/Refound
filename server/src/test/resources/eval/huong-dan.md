@@ -123,13 +123,23 @@ lệch của dòng đó. Không nhìn ảnh của A.
 
 > "question": "Trên hộp tai nghe có dán gì?", "answer": "Sticker ngôi sao"
 
-**Tọa độ `lat`, `lng`:** khung đang dùng tọa độ quanh `10.870, 106.803` để minh họa. **Thay bằng chỗ thật trong trường
-mình**: Google Maps → chuột phải vào điểm → bấm dòng số đầu tiên (đã chép, dạng `10.87012, 106.80311`) → dán: số đầu là
-`lat`, số sau là `lng`. Tin nhặt đặt đúng chỗ nhặt; tin mất "chuẩn" cách vài chục mét, "nhớ sai chỗ" cách khoảng 500 m.
+**Tọa độ `lat`, `lng`:** từ 12/12/2026 dùng tâm các tòa của UIT lấy từ OpenStreetMap (© OpenStreetMap contributors, ODbL),
+cộng lệch vài mét; tòa chọn theo nơi ghi trong `description`:
+
+| Nơi          | `lat`, `lng`           | Nơi                 | `lat`, `lng`           |
+| ------------ | ---------------------- | ------------------- | ---------------------- |
+| Tòa A        | 10.870409, 106.802909  | Thư viện            | 10.870660, 106.803024  |
+| Tòa B        | 10.870026, 106.803823  | Căn tin             | 10.869887, 106.804534  |
+| Tòa C        | 10.869463, 106.803167  | Nhà xe              | 10.871356, 106.802923  |
+| Tòa D        | 10.868825, 106.803696  | Sân bóng rổ         | 10.869118, 106.802870  |
+| Tòa E        | 10.869752, 106.802602  | Sân trường (ước lượng) | 10.869988, 106.803431 |
+
+Nơi mô tả không ghi tên tòa thì tạm đặt: phòng tự học ở A, phòng máy ở B, CLB âm nhạc ở D, phòng lab và hội trường ở E.
+Tin mất "chuẩn" ở cùng tòa; "nhớ sai chỗ" ở tòa khác, cách khoảng 200 m (khuôn viên chỉ rộng chừng đó).
 
 **Giờ `happenedAt`:** dạng `2026-11-20T09:30:00+07:00` (giữ `+07:00`). Tin mất là lúc mất; tin nhặt là lúc nhặt.
 
-**Các trường khác:** `category` là một trong 14 mã ở `README.md`; `radiusM` (tin mất) 50–2000, khung đặt 200;
+**Các trường khác:** `aiCaption` là mô tả ảnh của Groq, đổi ảnh thì xóa nó đi; `category` là một trong 14 mã ở `README.md`; `radiusM` (tin mất) 50–2000, bộ mẫu đặt 100 (200 trở lên thì gần như phủ cả trường);
 `expectedFoundId` (tin mất) đã trỏ đúng tin nhặt cùng số, **không sửa** trừ khi đổi cặp.
 
 Không thêm, bớt tên trường; JSON không cho phép chú thích (`//`). Gõ sai tên trường thì bước 4 báo lỗi ngay.
@@ -150,7 +160,7 @@ Bash:
 GEMINI_API_KEY=<key> ./mvnw test -Dgroups=eval
 ```
 
-Lần đầu gọi Gemini khoảng 145 phần đầu vào (vài lô), lưu vector vào `cache-gemini-embedding-2.json`. Các lần sau đọc
+Lần đầu gọi Gemini khoảng 190 phần đầu vào (vài lô), lưu vector vào `cache-gemini-embedding-2.json`. Các lần sau đọc
 cache, không cần key, không tốn request; sửa ảnh hay mô tả thì chỉ phần đã sửa được tính lại.
 
 Lỗi thường gặp: `Thiếu ảnh f07a.jpg` (sai tên hoặc chưa chép ảnh), `l13.category` (sai mã danh mục), `description
@@ -182,14 +192,19 @@ hiện tại không có tin nào như vậy nên cả bốn dòng đều 18. V�
 - Bộ mẫu này mọi tin mất đều có ảnh, còn thực tế nhiều người mất chỉ viết chữ, nên dòng "kết hợp" có phần lạc quan.
   Báo cáo kèm dòng chữ↔ảnh: đó là số đo cho tin mất chỉ có chữ.
 - Các dòng tách nhóm cho biết điểm yếu nằm ở đâu, ví dụ chữ↔ảnh thấp nghĩa là mô tả chữ khó khớp với ảnh.
-- **Hai dòng cosine** là nguyên liệu cho bước 5.
+- **Các dòng cosine** là nguyên liệu cho bước 5: "tìm kiếm" cho `MatchWeights.SEARCH`, "đối chiếu nền" cho `DEFAULT`. Hai thang khác nhau
+  vì tìm kiếm embed tin mất dạng câu truy vấn, đối chiếu nền embed cả hai tin dạng tài liệu.
+- **Phần "Chấm đủ bốn thành phần"** (in sau các dòng cosine, một lần cho tin mất có ảnh, một lần cho tin mất chỉ có chữ) dùng `MatchScorer` như đối chiếu nền: lọc cứng, điểm tổng `S`,
+  số cặp được lưu và được báo, kèm từng cặp báo nhầm / bỏ sót. Dòng "S không có nội dung" chỉ dùng vị trí, giờ, danh mục:
+  dòng này càng cao thì giờ và tọa độ tự đặt càng lộ đáp án, số của `S` càng phải đọc dè dặt.
 
 Lưu lại toàn bộ bảng in ra (chép vào ghi chú H01 trong `docs/tien-do.md`).
 
 ## Bước 5. Hiệu chỉnh `c0`, `c1`
 
 Công thức đổi cosine thành điểm nội dung: `s_v = (cos − c0) / (c1 − c0)`, cắt về 0..1. Số đoán lúc thiết kế là `c0 = 0,15`,
-`c1 = 0,60`; ngày 11/12/2026 đã đặt `c0 = 0,70`, `c1 = 0,95` theo bộ 18 cặp. Đo lại thì đặt theo cách sau:
+`c1 = 0,60`; hiện là `0,70 / 0,95` cho `SEARCH` và `0,80 / 0,95` cho `DEFAULT`. Đo lại thì đặt theo cách sau, mỗi bộ theo đúng
+dòng cosine của nó:
 
 - **`c0` ≈ p50 của cặp sai**: món khác thông thường được `s_v = 0`.
 - **`c1` ≈ p90 của cặp đúng**: món đúng rõ ràng được `s_v = 1`.
@@ -199,7 +214,7 @@ Công thức đổi cosine thành điểm nội dung: `s_v = (cos − c0) / (c1 
 Kiểm tra hợp lý trước khi sửa: p50 cặp đúng phải **lớn hơn** p90 cặp sai (minh họa: 0,611 > 0,421). Nếu không, đúng và
 sai chồng lấn nhiều; chỉnh tham số không cứu được, xem phần "Nếu chưa đạt" dưới.
 
-Sửa ở `server/src/main/java/com/refound/matching/domain/MatchWeights.java`, hằng `DEFAULT` (tham số thứ 5 và 6):
+Sửa ở `server/src/main/java/com/refound/matching/domain/MatchWeights.java`, hằng `DEFAULT` và `SEARCH` (tham số thứ 5 và 6), ví dụ:
 
 ```java
 public static final MatchWeights DEFAULT = new MatchWeights(0.50, 0.20, 0.15, 0.15, 0.30, 0.75, 300, 72, 0.45, 0.65);
@@ -207,18 +222,16 @@ public static final MatchWeights DEFAULT = new MatchWeights(0.50, 0.20, 0.15, 0.
 
 Sau khi sửa:
 
-1. `MatchScorerTest` sẽ đỏ vì các ví dụ tính tay của 04 §4.2 dùng `DEFAULT`. Trong test, thay `W = MatchWeights.DEFAULT`
-   bằng bộ số của thiết kế (`new MatchWeights(0.50, 0.20, 0.15, 0.15, 0.15, 0.60, 300, 72, 0.45, 0.65)`) để ví dụ tính
-   tay vẫn đúng, rồi **tự tính tay thêm một ví dụ** với `c0`, `c1` mới làm test cho `DEFAULT`.
+1. Ví dụ 3 trong `MatchScorerTest` và 04 §4.2 dùng `DEFAULT` nên sẽ đỏ: **tính tay lại** rồi sửa đáp án. `MatchIT`, `SearchIT`
+   dùng cosine giả theo thang cũ, cũng phải dời theo.
 2. Điều kiện báo `s_v ≥ 0,5` tính trên thang đã chuẩn hóa, nên tự dịch theo: giờ là `cos ≥ (c0 + c1) / 2`.
 3. Cập nhật bảng tham số ở `docs/kien-truc/04-doi-chieu.md` §4.2 (giá trị mới, ghi "đo trên bộ mẫu ngày …").
 4. Bước đo ở bước 4 chỉ xếp hạng bằng cosine, nên đổi `c0`, `c1` **không đổi** số top-5 (thứ tự giữ nguyên). Chúng
    ảnh hưởng tới ngưỡng lưu, ngưỡng báo và điểm hiện cho người dùng.
 
-**Trọng số, λ, τ và ngưỡng báo (0,45 / 0,65 / điều kiện báo):** bộ đo hiện **chưa** chấm đủ bốn thành phần nên chưa có
-số để chỉnh. Giữ mặc định. Muốn chỉnh thì cần bổ sung vào `MatchingEvalTest`: chấm bằng `MatchScorer` đủ vị trí, giờ,
-danh mục (khung đã có sẵn các trường này cho mục đích đó) và đếm thông báo đúng/sai theo `shouldNotify`. Nguyên tắc khi
-chỉnh (04 §4.6): lưới bước 0,05, chỉ đổi khi top-5 tăng ≥ 5 điểm, vì bộ mẫu 18 cặp dễ chỉnh khớp riêng với nó (5 điểm ≈ 1 tin).
+**Trọng số, λ, τ và ngưỡng lưu / báo:** giờ và tọa độ của bộ mẫu là số tự đặt nên **không** chỉnh thẳng trên đó. Bộ hiện tại chọn
+bằng mô phỏng nhiều kịch bản giờ/vị trí và kiểm chéo (04 §4.6); muốn đổi thì làm lại như vậy, lưới bước 0,05, vì 18 cặp rất dễ
+chỉnh khớp riêng.
 
 **Nếu chưa đạt top-5 ≥ 70%:**
 

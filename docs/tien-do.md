@@ -430,10 +430,20 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 
 ### H01
 
-- 11/12/2026: `MatchWeights.DEFAULT` đổi `c0` 0,15 → 0,70, `c1` 0,60 → 0,95 theo phân bố cosine ở P0-13 (p50 cặp sai 0,715, p90 cặp đúng 0,958, làm tròn 0,05). Điều kiện báo `s_v ≥ 0,5` giờ là `cos ≥ 0,825`: cặp đúng thấp nhất trong bộ mẫu (0,817) chỉ được lưu, không báo. Số top-5 không đổi (đo chỉ xếp theo cosine).
+- 11/12/2026: `MatchWeights.DEFAULT` đổi `c0` 0,15 → 0,70, `c1` 0,60 → 0,95 theo phân bố cosine ở P0-13 (p50 cặp sai 0,715, p90 cặp đúng 0,958, làm tròn 0,05). Điều kiện báo `s_v ≥ 0,5` giờ là `cos ≥ 0,825`: cặp đúng thấp nhất trong bộ mẫu (0,817) chỉ được lưu, không báo. Số top-5 không đổi (đo chỉ xếp theo cosine). **Chỉ đúng cho tìm kiếm**, xem ghi chú 12/12 dưới.
 - `c1` lấy từ 18 cặp nên p90 gần như là giá trị cao thứ hai, dễ dao động; mô tả tin mất do AI viết sau khi xem ảnh nên cosine thật có thể thấp hơn. Khi có bộ mô tả viết mù thì đo lại và đặt lại.
-- Trọng số, λ, τ, ngưỡng lưu 0,45 / báo 0,65 giữ số thiết kế: bộ đo chưa chấm đủ vị trí, thời gian, danh mục.
-- Test: `MatchScorerTest` giữ ví dụ 1, 2 bằng bộ số thiết kế, thêm ví dụ 3 cho `DEFAULT` (04 §4.2); `MatchReasonsTest` dùng bộ số thiết kế; `MatchIT`, `SearchIT` đổi cosine giả vào thang mới (0,35 → 0,80; 0,6/0,2 → 0,96/0,75; 0,5 → 0,9; 0,4/0,3 → 0,85/0,75).
+- 12/12/2026: bộ mẫu dùng tọa độ thật các tòa UIT (OpenStreetMap, bảng ở `huong-dan.md` bước 3), giờ đặt lại trong khoảng 7–18 h, `radiusM` 100; "dãy H" / "H201" ở cặp 10 đổi thành C vì UIT không có tòa H. `category` giữ nguyên, kể cả 3 tin mất cố ý chọn nhầm (04, 07, 14). `MatchingEvalTest` chấm thêm đủ bốn thành phần bằng `MatchScorer`:
+  - Đọc dè dặt: chỉ vị trí + giờ + danh mục đã cho top-1 50–72% (tùy trọng số), vì các tin rải trong 2 tuần nên giờ tự đặt lộ bớt đáp án. `l13` lên hạng 1 là nhờ `f09` nhặt trước đó 3 ngày nên bị lọc cứng; nếu cùng ngày thì `f09` vẫn đứng trên.
+  - Trường chỉ rộng vài trăm mét và vị trí tin nhặt làm tròn ~110 m, nên vị trí gần như không phân biệt được các tin trong cùng trường.
+- 12/12/2026, **hiệu chỉnh báo khớp**: bài đo trước đây embed tin mất dạng câu truy vấn, còn `EmbeddingJob` embed cả hai tin dạng tài liệu, và kèm mô tả ảnh của Groq. Đo lại đúng như server (48 mô tả lấy bằng `GroqVisionClient`, lưu ở `aiCaption` trong `dataset.json`) thì bộ `c0` 0,70 / `c1` 0,95 / báo 0,65 báo nhầm quá nhiều. Tách hai bộ:
+  - `MatchWeights.DEFAULT` (đối chiếu nền, báo khớp): trọng số 0,50 · 0,20 · 0,25 · 0,05, `c0` 0,80, `c1` 0,95, ngưỡng lưu 0,50, báo 0,70.
+  - `MatchWeights.SEARCH` (`/search`): giữ nguyên bộ cũ, kết quả tìm kiếm không đổi.
+  - Trên bộ mẫu: lưu 18/18 cặp đúng. Tin mất có ảnh: báo 17/18 cặp đúng, 1 cặp sai (`l14`–`f28`, cáp trắng với củ sạc đen). Chỉ có chữ: báo 16/18, 0 cặp sai. Bỏ sót `l01`–`f01` (hai ảnh chụp mặt trước và mặt lưng, Groq mô tả khác nhau) và `l13`–`f13` khi chỉ có chữ; cả hai vẫn nằm trong "Món có thể khớp".
+  - Cách chọn (mô phỏng 8 kịch bản) và số trước/sau ở 04 §4.6. Kịch bản mô phỏng là giả định của nhóm, không phải dữ liệu thật; có dữ liệu dùng thật thì đo lại.
+  - `--seed` giờ nạp kèm `ai_caption`, vector lấy từ cache như cũ.
+  - Gói free của Groq chặn 429 khi lấy liên tiếp nhiều ảnh (48 ảnh mất khoảng 20 phút). Nhiều người đăng cùng lúc thì một số tin sẽ thiếu mô tả ảnh; báo khớp vẫn chạy (kịch bản "Groq lỗi hết").
+  - Còn nợ: cặp đã lưu trong DB chỉ được chấm lại khi một trong hai tin embed lại.
+- Test: `MatchScorerTest` giữ ví dụ 1, 2 bằng bộ số thiết kế, thêm ví dụ 3 cho `DEFAULT` (04 §4.2); `MatchReasonsTest` dùng bộ số thiết kế; `MatchIT`, `SearchIT` đổi cosine giả vào thang mới (0,35 → 0,80; 0,6/0,2 → 0,96/0,75; 0,5 → 0,9; 0,4/0,3 → 0,85/0,75). 12/12: ví dụ 3 đổi theo `DEFAULT` mới, `MatchIT` 0,80 → 0,87.
 
 ### P1-15
 

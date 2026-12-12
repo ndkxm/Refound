@@ -147,26 +147,38 @@ class MatchScorerTest {
         return MatchScorer.shouldNotify(MatchScorer.score(new Input(cos, d, r, dh, lost, found), W), W);
     }
 
-    // --- DEFAULT sau H01 (c0 0,70, c1 0,95), đáp án tính tay ở 04 §4.2 ví dụ 3 ---
+    // --- Bộ số sau H01, đáp án tính tay ở 04 §4.2 ví dụ 3 ---
 
     @ParameterizedTest(name = "DEFAULT: cos {0} → s_v {1}")
-    @CsvSource({"0.50, 0", "0.70, 0", "0.825, 0.5", "0.95, 1", "1.0, 1"})
+    @CsvSource({"0.50, 0", "0.80, 0", "0.875, 0.5", "0.95, 1", "1.0, 1"})
     void defaultSimilarityUsesMeasuredC0C1(double cos, double expected) {
         assertThat(MatchScorer.similarity(cos, MatchWeights.DEFAULT)).isCloseTo(expected, within(1e-12));
     }
 
-    /** Ví dụ 1 với cos 0,896 (p50 cặp đúng): s_v 0,784, S = 0,801 → báo. Cos 0,715 (p50 cặp sai): S = 0,439 → không lưu. */
+    @ParameterizedTest(name = "SEARCH: cos {0} → s_v {1}")
+    @CsvSource({"0.70, 0", "0.825, 0.5", "0.95, 1"})
+    void searchKeepsItsOwnScale(double cos, double expected) {
+        assertThat(MatchScorer.similarity(cos, MatchWeights.SEARCH)).isCloseTo(expected, within(1e-12));
+    }
+
+    /** Ngữ cảnh ví dụ 1 góp 0,4013. Cos 0,93 → S 0,835, báo; cos 0,88 → S 0,668, chỉ lưu; cos 0,786 → S 0,401, không lưu. */
     @Test
     void example3DefaultWithMeasuredCosines() {
         MatchWeights d = MatchWeights.DEFAULT;
-        Score right = MatchScorer.score(new Input(0.896, 350.0, 200, 6.0, EARPHONES, EARPHONES), d);
-        assertThat(right.components().v()).isCloseTo(0.784, within(1e-4));
-        assertThat(right.total()).isCloseTo(0.8013, within(5e-4));
+        Score right = MatchScorer.score(new Input(0.93, 350.0, 200, 6.0, EARPHONES, EARPHONES), d);
+        assertThat(right.components().v()).isCloseTo(0.8667, within(1e-4));
+        assertThat(right.total()).isCloseTo(0.8347, within(5e-4));
         assertThat(MatchScorer.shouldNotify(right, d)).isTrue();
 
-        Score wrong = MatchScorer.score(new Input(0.715, 350.0, 200, 6.0, EARPHONES, EARPHONES), d);
-        assertThat(wrong.components().v()).isCloseTo(0.06, within(1e-4));
-        assertThat(wrong.total()).isCloseTo(0.4393, within(5e-4));
+        Score unsure = MatchScorer.score(new Input(0.88, 350.0, 200, 6.0, EARPHONES, EARPHONES), d);
+        assertThat(unsure.components().v()).isCloseTo(0.5333, within(1e-4));
+        assertThat(unsure.total()).isCloseTo(0.6680, within(5e-4));
+        assertThat(unsure.total()).isGreaterThanOrEqualTo(d.storeThreshold());
+        assertThat(MatchScorer.shouldNotify(unsure, d)).isFalse();
+
+        Score wrong = MatchScorer.score(new Input(0.786, 350.0, 200, 6.0, EARPHONES, EARPHONES), d);
+        assertThat(wrong.components().v()).isZero();
+        assertThat(wrong.total()).isCloseTo(0.4013, within(5e-4));
         assertThat(wrong.total()).isLessThan(d.storeThreshold());
     }
 

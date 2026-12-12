@@ -1,6 +1,6 @@
 import { scoreLabel } from './score-label';
 
-// Ngưỡng theo 04 §4.1: ≥ 0,65 là ngưỡng thông báo, ≥ 0,45 là ngưỡng lưu ứng viên.
+// Mức hiển thị (04 §4.2): ≥ 0,65 "Rất giống", ≥ 0,45 "Có thể".
 describe('scoreLabel', () => {
   it('ví dụ tính tay 0,776 của 04 §4.1 là "Rất giống"', () => {
     expect(scoreLabel(0.776)).toEqual({ text: 'Rất giống', tone: 'strong' });

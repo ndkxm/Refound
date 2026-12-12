@@ -96,14 +96,14 @@ class MatchIT {
         }
     }
 
-    /** Cùng danh mục, cùng chỗ, cùng giờ nhưng nội dung khác (cos 0,80, s_v 0,4): S ≈ 0,70 ≥ 0,65 nên lưu, nhưng không báo ai. */
+    /** Cùng danh mục, cùng chỗ, cùng giờ nhưng nội dung khác (cos 0,87, s_v 0,467): S ≈ 0,73 nên lưu, nhưng không báo ai. */
     @Test
     void sameCategoryPlaceTimeWithDifferentContentIsStoredButNotNotified() {
         TestUser a = users.a();
         TestUser b = users.b();
         Pair p = pair(a, b);
         embed(p.lost, FakeEmbeddingClient.axis(0));
-        embed(p.found, FakeEmbeddingClient.withCosine(0.80, 1));
+        embed(p.found, FakeEmbeddingClient.withCosine(0.87, 1));
 
         matcher.matchItem(p.found);
 
@@ -141,7 +141,7 @@ class MatchIT {
         matcher.matchItem(p.found);
         assertThat(score(p)).isNotNull();
 
-        // tin mất sửa mô tả, vector mới vuông góc, khác danh mục: điểm < 0,45
+        // tin mất sửa mô tả, vector mới vuông góc, khác danh mục: điểm < 0,50
         jdbc.update("delete from refound.item_embeddings where item_id = ?", p.lost);
         jdbc.update("update refound.items set category = 'phone' where id = ?", p.lost);
         embed(p.lost, FakeEmbeddingClient.axis(1));

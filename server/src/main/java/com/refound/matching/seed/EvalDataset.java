@@ -19,11 +19,12 @@ public record EvalDataset(Path dir, List<Item> items) {
 
     /**
      * @param expectedFoundId chỉ tin {@code lost}: id tin {@code found} đúng
+     * @param aiCaption mô tả ảnh của Groq, lấy trước để không gọi lại; null thì embed không kèm, như server khi Groq lỗi
      * @param images tên file trong {@code images/}, theo thứ tự vị trí 0–3
      */
     public record Item(String id, String type, String category, String description, OffsetDateTime happenedAt,
-            double lat, double lng, Integer radiusM, List<String> images, String question, String answer,
-            String expectedFoundId) {
+            double lat, double lng, Integer radiusM, List<String> images, String aiCaption, String question,
+            String answer, String expectedFoundId) {
 
         public boolean found() {
             return "found".equals(type);
