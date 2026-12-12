@@ -95,7 +95,7 @@ export const en = {
   'Chưa xóa được tài khoản': "Couldn't delete your account",
 
   // Thông báo
-  'Thông báo': 'Notifications',
+  'Thông báo': 'Inbox',
   'Thông báo Refound': 'Refound notifications',
   '{0} chưa đọc': '{0} unread',
   'Chưa đọc. ': 'Unread. ',
@@ -109,7 +109,7 @@ export const en = {
     'When something like your lost item turns up, or someone sends a claim, it shows here.',
   'Cài đặt thông báo': 'Notification settings',
   'Tắt một loại thì máy không báo nữa, nhưng bạn vẫn xem được trong tab Thông báo.':
-    'If you turn a type off, your phone stops alerting you, but you can still see it in the Notifications tab.',
+    'If you turn a type off, your phone stops alerting you, but you can still see it in the Inbox tab.',
   'Khi có món giống đồ bạn mất, có người báo nhặt được, hoặc có người quét nhãn QR của bạn.':
     'When something like your lost item turns up, someone reports finding it, or someone scans your QR tag.',
   'Gửi, chấp nhận, từ chối, bàn giao xong.': 'Sent, accepted, rejected, handed over.',
