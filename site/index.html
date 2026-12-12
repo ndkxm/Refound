@@ -10,7 +10,7 @@
     <main>
       <h1>Chính sách quyền riêng tư của Refound</h1>
       <p class="meta">
-        Có hiệu lực từ 28/11/2026 · <a href="xoa-tai-khoan.html">Xóa tài khoản và dữ liệu</a>
+        Có hiệu lực từ 12/12/2026 · <a href="xoa-tai-khoan.html">Xóa tài khoản và dữ liệu</a>
       </p>
 
       <p>
@@ -46,9 +46,17 @@
             <td>Hiển thị tin và tự đối chiếu tin mất với tin nhặt được.</td>
           </tr>
           <tr>
+            <td>Họ tên và 4 ký tự cuối trên giấy tờ (nếu bạn nhập)</td>
+            <td>
+              Đối chiếu tin giấy tờ. Chỉ lưu dạng băm một chiều, không lưu bản gốc; người khác chỉ
+              thấy chữ cái đầu của họ tên.
+            </td>
+          </tr>
+          <tr>
             <td>Câu hỏi và đáp án xác minh (tin nhặt được), câu trả lời khi bạn nhận đồ</td>
             <td>
-              Giúp người nhặt xác định đúng chủ nhân. Chỉ người nhặt và người gửi yêu cầu thấy.
+              Giúp người nhặt xác định đúng chủ nhân. Đáp án chỉ người nhặt đọc được; câu trả lời
+              chỉ hiện cho hai bên.
             </td>
           </tr>
           <tr>
@@ -56,8 +64,15 @@
             <td>Trao đổi để trả đồ, chống gian lận và xử lý vi phạm.</td>
           </tr>
           <tr>
-            <td>Vị trí của thiết bị (chỉ khi bạn cho phép và đang đăng tin hoặc tìm kiếm)</td>
-            <td>Điền sẵn vị trí cho tin. Ứng dụng không theo dõi vị trí khi chạy nền.</td>
+            <td>Nhãn QR bạn tạo, lượt quét, lời nhắn và vị trí người quét gửi kèm</td>
+            <td>Giúp người nhặt báo cho chủ món đồ mà hai bên không thấy danh tính của nhau.</td>
+          </tr>
+          <tr>
+            <td>Vị trí của thiết bị (chỉ khi bạn cho phép và đang mở ứng dụng)</td>
+            <td>
+              Điền sẵn vị trí cho tin, tìm quanh bạn, chia sẻ trong chat khi bạn bấm gửi. Ứng dụng
+              không theo dõi vị trí khi chạy nền.
+            </td>
           </tr>
           <tr>
             <td>Mã thông báo đẩy (push token) của thiết bị</td>
@@ -78,11 +93,18 @@
           chính xác chỉ hiện cho người được bạn chấp nhận trả đồ.
         </li>
         <li>
-          Ảnh của các loại giấy tờ (thẻ sinh viên, căn cước, thẻ ngân hàng) chỉ hiện cho người được
-          chấp nhận, và không được gửi cho dịch vụ AI.
+          Ảnh gốc trong tin giấy tờ (thẻ sinh viên, căn cước, thẻ ngân hàng) chỉ hiện cho người được
+          chấp nhận và quản trị viên, và không được gửi cho dịch vụ AI. Nếu bạn chọn hiện ảnh, người
+          khác thấy bản bạn đã tô che.
         </li>
-        <li>Câu hỏi, đáp án xác minh và tin nhắn chat chỉ hiện cho đúng hai người liên quan.</li>
-        <li>Quản trị viên của ứng dụng xem được tin và yêu cầu bị báo cáo để xử lý vi phạm.</li>
+        <li>
+          Câu trả lời xác minh và tin nhắn chat chỉ hiện cho đúng hai người liên quan; quản trị viên
+          không đọc được trong ứng dụng.
+        </li>
+        <li>
+          Quản trị viên xem được mọi tin, kể cả ảnh gốc, vị trí chính xác và tin đã xóa, để xử lý vi
+          phạm.
+        </li>
         <li>Email và số điện thoại của bạn không bao giờ hiện cho người dùng khác.</li>
       </ul>
 
@@ -99,8 +121,10 @@
         </li>
         <li><strong>Render</strong>: chạy máy chủ của ứng dụng (máy chủ tại Singapore).</li>
         <li>
-          <strong>Google Gemini API</strong>: nhận ảnh và mô tả của tin (trừ ảnh giấy tờ) để tạo dữ
-          liệu đối chiếu. Ứng dụng dùng gói miễn phí; theo điều khoản của gói này,
+          <strong>Google Gemini API</strong>: nhận mô tả và ảnh của tin (trừ ảnh trong tin giấy tờ),
+          cùng chữ và ảnh bạn dùng để tìm kiếm, để tạo dữ liệu đối chiếu. Ảnh dùng để tìm kiếm luôn
+          được gửi, nên đừng tìm bằng ảnh chụp giấy tờ. Ứng dụng dùng gói miễn phí; theo điều khoản
+          của gói này,
           <strong>Google có thể dùng nội dung gửi lên để cải thiện sản phẩm của Google</strong>
           và người của Google có thể xem nội dung đó. Đừng chụp thông tin cá nhân không cần thiết
           vào ảnh.
@@ -109,6 +133,9 @@
           <strong>Groq</strong>: nhận ảnh của tin (trừ ảnh giấy tờ) để tạo mô tả ngắn phục vụ đối
           chiếu. Mô tả này không hiện cho người dùng.
         </li>
+        <li>
+          <strong>OpenFreeMap</strong>: tải bản đồ, nên biết địa chỉ IP và vùng bản đồ bạn đang xem.
+        </li>
       </ul>
 
       <h2>4. Lưu trữ và xóa</h2>
@@ -116,6 +143,10 @@
         <li>
           Tin không có hoạt động trong 30 ngày sẽ hết hạn và không còn hiện công khai; bạn gia hạn
           lại được.
+        </li>
+        <li>
+          Tin bạn xóa không còn hiện với ai, nhưng dữ liệu của tin vẫn nằm trên máy chủ. Ảnh, câu
+          hỏi và đáp án của tin được xóa hẳn khi bạn xóa tài khoản.
         </li>
         <li>
           Bạn xóa được tài khoản ngay trong ứng dụng. Cách làm và dữ liệu bị xóa xem ở

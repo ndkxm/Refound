@@ -1,4 +1,5 @@
-import { ScrollView, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Button, Screen, Wordmark } from '@/components/ui';
 import { CampusMap } from '@/features/auth/components/campus-map';
@@ -51,11 +52,32 @@ export default function Login() {
               onPress={() => login.mutate()}
             />
             <Text className="text-center text-caption text-stone-500 dark:text-stone-400">
-              {t('Refound chỉ lưu tên hiển thị của bạn, không lưu email.')}
+              {t(
+                'Refound không lưu email của bạn. Khi tiếp tục, bạn đồng ý với hai văn bản dưới đây.',
+              )}
             </Text>
+            <View className="flex-row flex-wrap justify-center">
+              <TextLink
+                title={t('Điều khoản sử dụng')}
+                onPress={() => router.push('/legal/terms')}
+              />
+              <TextLink title={t('Quyền riêng tư')} onPress={() => router.push('/legal/privacy')} />
+            </View>
           </View>
         </View>
       </ScrollView>
     </Screen>
+  );
+}
+
+function TextLink({ title, onPress }: { title: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={onPress}
+      className="min-h-touch justify-center px-3"
+    >
+      <Text className="text-label text-brand-700 underline dark:text-brand-300">{title}</Text>
+    </Pressable>
   );
 }

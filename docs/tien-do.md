@@ -62,7 +62,7 @@ _Cập nhật: 30/11/2026_
 | D13 | Chấp nhận mọi giả định U còn lại mà không kiểm trước; sai thì theo phương án dự phòng                                                                                                                                                    | ✅ Chốt (Kiên)                            | 23/11/2026 | `docs/kien-truc/12-dieu-chua-chac.md`  |
 | D14 | Phát hành lên CH Play: không cắt P1-15; thêm chặn người dùng (R03) + màn đồng ý điều khoản (R04) ngoài đề cương; làm nhóm việc R01–R07                                                                                                   | ✅ Chốt (Kiên)                            | 23/11/2026 | Mục "Phát hành CH Play" ở dưới         |
 | D15 | Tin giấy tờ: mặc định ẩn ảnh; người nhặt được chọn hiện bản ảnh đã vẽ che (app vẽ nét, server vẽ lên ảnh; cảnh báo + tick xác nhận); nhận diện kín bằng họ tên + 4 ký tự cuối đã băm HMAC, trùng thì báo ngay cả hai bên; ngoài đề cương | ✅ Chốt (Kiên)                            | 09/12/2026 | ADR-19, `docs/kien-truc/13-giay-to.md` |
-| D16 | Bộ mẫu P0-13 giảm còn 18 cặp (18 found + 18 lost) + 12 tin found nhiễu (ảnh Commons CC0/PD), mỗi tin 1 ảnh; G1 cần ≥ 13/18                                                                                                                                | ✅ Chốt (Kiên)                            | 11/12/2026 | 04 §4.6, `eval/huong-dan.md`           |
+| D16 | Bộ mẫu P0-13 giảm còn 18 cặp (18 found + 18 lost) + 12 tin found nhiễu (ảnh Commons CC0/PD), mỗi tin 1 ảnh; G1 cần ≥ 13/18                                                                                                               | ✅ Chốt (Kiên)                            | 11/12/2026 | 04 §4.6, `eval/huong-dan.md`           |
 
 ## Việc
 
@@ -459,6 +459,8 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - 28/11/2026 (AI): `site/index.html` (chính sách quyền riêng tư), `site/xoa-tai-khoan.html`, `.github/workflows/pages.yml` đăng `site/` lên GitHub Pages khi push `main`.
 - **Trước khi công khai:** điền `[TÊN NHÓM / NGƯỜI PHÁT TRIỂN]`, `[EMAIL LIÊN HỆ]`; bật Settings → Pages → Source: GitHub Actions; cả nhóm đọc lại từng câu (trang mô tả cả P1-15 xóa tài khoản theo van-de V16 và cam kết xóa qua email trong 30 ngày).
 - 30/11/2026: trang xóa tài khoản ghi "chọn tab Hồ sơ" nhưng tab trong app tên "Của tôi"; mục "Dữ liệu bị xóa" hứa nhiều hơn P1-15 làm (xem ghi chú P1-15).
+- 12/12/2026 (AI): app có ba trang Về Refound, Quyền riêng tư, Điều khoản sử dụng (Việt / Anh, nội dung ở `src/i18n/legal.ts`), mở từ Hồ sơ và màn đăng nhập. Hai trang trong `site/` đã sửa cho khớp code hiện tại (che ảnh giấy tờ, nhãn QR, ảnh tìm kiếm gửi Gemini, xóa tài khoản). Đổi cách thu thập, gửi hay xóa dữ liệu thì sửa cả hai nơi.
+- Còn thiếu: email liên hệ (`CONTACT_EMAIL` trong `legal.ts` và chỗ trống trong `site/`), tên nhóm trong `site/`, bật Pages, người đọc lại nội dung pháp lý. Chưa ghi nhận việc đồng ý điều khoản ở server: đó là R04.
 
 ### R03, R04
 

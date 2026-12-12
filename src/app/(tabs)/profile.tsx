@@ -42,7 +42,7 @@ const languageOptions: { value: Language; label: string }[] = [
   { value: 'en', label: 'English' },
 ];
 
-/** Tab "Hồ sơ": thẻ hồ sơ, lối tắt, mọi tin mình đã đăng (mọi trạng thái), giao diện, đăng xuất, xóa tài khoản. */
+/** Tab "Hồ sơ": thẻ hồ sơ, lối tắt, mọi tin mình đã đăng (mọi trạng thái), giao diện, trang thông tin, đăng xuất, xóa tài khoản. */
 export default function Profile() {
   const insets = useSafeAreaInsets();
   const theme = useThemeColors();
@@ -168,6 +168,24 @@ export default function Profile() {
               value={language}
               onChange={setLanguage}
             />
+            <View>
+              <SectionLabel>{t('Thông tin')}</SectionLabel>
+              <Shortcut
+                icon="help"
+                title={t('Về Refound')}
+                onPress={() => router.push('/legal/about')}
+              />
+              <Shortcut
+                icon="lock"
+                title={t('Quyền riêng tư')}
+                onPress={() => router.push('/legal/privacy')}
+              />
+              <Shortcut
+                icon="list"
+                title={t('Điều khoản sử dụng')}
+                onPress={() => router.push('/legal/terms')}
+              />
+            </View>
             <SectionLabel>{t('Tài khoản')}</SectionLabel>
             <Button
               title={t('Đăng xuất')}

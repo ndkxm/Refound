@@ -698,6 +698,15 @@ export const en = {
   'Tin bị đóng, người đăng bị trừ 10 điểm uy tín và được báo.':
     'The post is closed, and the poster loses 10 reputation and is told.',
   'Khóa người đăng': 'Lock poster',
-  'Refound chỉ lưu tên hiển thị của bạn, không lưu email.':
-    'Refound only stores your display name, not your email.',
+
+  // Giới thiệu, quyền riêng tư, điều khoản (nội dung ở `legal.ts`)
+  'Thông tin': 'Information',
+  'Về Refound': 'About Refound',
+  'Quyền riêng tư': 'Privacy',
+  'Điều khoản sử dụng': 'Terms of service',
+  'Có hiệu lực từ {0}': 'Effective {0}',
+  'Phiên bản {0}': 'Version {0}',
+  'Liên hệ': 'Contact',
+  'Refound không lưu email của bạn. Khi tiếp tục, bạn đồng ý với hai văn bản dưới đây.':
+    'Refound does not store your email. By continuing, you agree to the two documents below.',
 };
