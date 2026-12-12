@@ -227,12 +227,12 @@ function LocationCard({ at, here }: { at: GeoPoint; here: GeoPoint | null }) {
       className="flex-row items-center gap-3 rounded-2xl bg-stone-200 px-3.5 py-3 active:opacity-70 dark:bg-stone-800"
     >
       <Icon name="map-pin" color={theme.found} />
-      <View>
+      <View className="shrink">
         <Text className="text-body font-semibold text-stone-900 dark:text-stone-100">
           Vị trí đã chia sẻ
         </Text>
         <Text className="text-caption text-stone-600 dark:text-stone-400">
-          {here ? `Cách bạn ${formatDistance(distanceMeters(here, at))} · ` : ''}Chạm để mở bản đồ
+          {here ? `Cách bạn ${formatDistance(distanceMeters(here, at))}\n` : ''}Chạm để mở bản đồ
         </Text>
       </View>
     </Pressable>
