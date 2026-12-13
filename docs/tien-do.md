@@ -137,6 +137,7 @@ _Cập nhật: 30/11/2026_
 | P2-03 | Nhãn NFC (FR-TAG-02)                                               | D4                    |                                                                        |                                                                                        | van-de V19                                             | ✂   |                                |
 | P2-04 | Nhắc quên đồ bằng geofence (FR-GEO-01)                             | D4                    |                                                                        |                                                                                        | van-de V19                                             | ✂   |                                |
 | P2-05 | Tab Chat: danh sách cuộc trò chuyện (ngoài đề cương, Kiên yêu cầu) | P1-09, P2-02          | `server/.../chat/`, `src/app/(tabs)/chats.tsx`, `src/features/claims/` | Mở lại được mọi cuộc chat, kể cả chat nhãn QR sau khi xóa hết thông báo; test X30 xanh | `docs/superpowers/specs/2026-12-13-tab-chat-design.md` | 🔵  | Kiên + AI · `feature/tab-chat` |
+| P2-07 | Thông báo từng tin nhắn kèm tên người gửi (ngoài đề cương, Kiên yêu cầu) | P2-05 | `server/.../notification/`, `server/.../chat/`, `src/features/notifications/` | Rời app hay vuốt tắt app vẫn có popup cho mỗi tin nhắn tới, không lộ nội dung | ADR-08 | 🔵 | Kiên + AI · `feature/thong-bao-tin-nhan` |
 
 ### Hoàn thiện (tuần 3)
 
@@ -573,7 +574,7 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - Nhánh tách từ `feature/p1-08-websocket`: gộp P1-06, P1-08 trước.
 - Module `chat/`: `GET /claims/{id}/messages?after&limit` (1–100, mặc định 50, cũ trước) trả `[{id, mine, body, createdAt}]`; `POST /claims/{id}/messages {body}` (1–1000 ký tự sau khi bỏ khoảng trắng) → 201.
 - Quyền đi qua `ClaimService.forParticipant`: người ngoài và admin → 404 (X14). Gửi khi claim không `accepted` → 409 (X15); câu INSERT kiểm lại `status='accepted'` lúc ghi. Đọc: claim chưa từng được chấp nhận trả `[]`, sau khi xong/hủy vẫn đọc được.
-- Gửi xong: sự kiện `message.created` cho hai bên sau commit; bên kia nhận thông báo `chat_message` (nhóm CHAT) **chỉ khi chưa có thông báo chat chưa đọc cho claim đó** (`NotificationService.notifyOnce`), để hộp thư không ngập.
+- Gửi xong: sự kiện `message.created` cho hai bên sau commit; bên kia nhận thông báo `chat_message` (nhóm CHAT) **chỉ khi chưa có thông báo chat chưa đọc cho claim đó** (`NotificationService.notifyOnce`), để hộp thư không ngập. **Sửa ở P2-07:** push từng tin, chỉ hộp thư còn gộp.
 - App: `src/features/claims/` (`claims-api.ts`, `use-claims.ts` với `claimKeys`, `use-chat.ts`, `chat-thread.tsx`), màn `src/app/claims/[id]/chat.tsx`. Tin tải lại theo sự kiện WebSocket, dự phòng tải lại mỗi 15 s khi đang mở màn. Icon `send` thêm vào `Icon`.
 - Chưa có nút mở chat từ chi tiết claim: màn chi tiết claim làm ở P1-07.
 - Mỗi tin nhắn đặt lại `last_activity_at` của tin nhặt được (05 §5.1), để claim hủy sau thời gian dài chat thì tin không hết hạn ngay mà không được báo.
@@ -668,6 +669,14 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - `ChatThread` gọi `/read` khi mở và khi có tin mới của người kia. Trước đây vào chat không qua thông báo thì thông báo cũ vẫn chưa đọc và các tin sau không báo nữa.
 - Còn thiếu: test truy cập chéo X30 (người làm tự viết); thử trên máy thật (nhãn 6 tab ở máy 360 dp và cỡ chữ lớn, hai tài khoản nhắn nhau).
 
+### P2-07
+
+- Server push từng tin (`NotificationService.notifyChat`, `notifyTagChat`); hộp thư vẫn một dòng chưa đọc cho mỗi cuộc. Tiêu đề "Tin nhắn mới từ <tên>"; chat nhãn QR không có tên vì hai bên ẩn danh. Không gửi nội dung tin.
+- Android: kênh riêng `messages` ưu tiên cao để bật popup, `priority: high` để tới nhanh khi máy ngủ, `tag` để mỗi cuộc chat chỉ chiếm một dòng trên khay. App đang mở thì không hiện gì.
+- Sửa kèm: rời app khi đang mở cuộc chat thì tin tới không còn bị tự đánh dấu đã đọc.
+- **Thứ tự phát hành: cả nhóm cài app mới trước, rồi mới deploy server.** Máy chưa có kênh `messages` sẽ không hiện thông báo chat.
+- Còn thiếu: thử trên hai máy thật (app chạy nền, vuốt tắt, màn khóa; máy Xiaomi, Oppo có thể chặn để tiết kiệm pin).
+
 ## Nhật ký
 
 | Ngày       | Ai                 | Việc                                                                                                                                                                                                                              |
@@ -716,3 +725,4 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 | 09/12/2026 | AI (Claude)        | G03: form tin giấy tờ (ẩn/hiện ảnh đã che, ô nhận diện, câu hỏi kín điền sẵn, `idHint`), cùng nhánh G01; chưa thử trên máy thật                                                                                                   |
 | 09/12/2026 | AI (Claude)        | G04: bỏ Skia (build EAS hết RAM), vẽ che bằng SVG, server vẽ bản che từ nét (`CoverPainter`), `feature/g04-server-ve-che`; chưa thử trên máy thật                                                                                 |
 | 13/12/2026 | Kiên + AI (Claude) | P2-05: tab Chat (`feature/tab-chat`), `ChatListIT` 4 ca; còn test X30 và thử trên máy thật                                                                                                                                        |
+| 13/12/2026 | Kiên + AI (Claude) | P2-07: push từng tin nhắn kèm tên người gửi (`feature/thong-bao-tin-nhan`); còn thử trên máy thật |

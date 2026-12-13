@@ -10,7 +10,6 @@ import com.refound.common.Viewer;
 import com.refound.common.WsEventPublisher;
 import com.refound.common.storage.StorageClient;
 import com.refound.notification.application.NotificationService;
-import com.refound.notification.domain.NotificationType;
 import com.refound.tag.application.TagService;
 import com.refound.tag.infrastructure.TagRepository;
 import com.refound.tag.infrastructure.TagRepository.Participants;
@@ -26,7 +25,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * Chat ẩn danh sau khi quét nhãn QR (P2-02): mỗi lượt quét là một cuộc trò chuyện giữa người quét và chủ nhãn, tin
  * đầu là lời nhắn lúc quét. Chỉ hai bên đọc/gửi được (người khác, kể cả admin → 404); mở đến khi chủ xóa nhãn.
- * Gửi qua REST, hai bên nhận sự kiện {@code message.created} có {@code scanId}, bên kia nhận một thông báo chat.
+ * Gửi qua REST, hai bên nhận sự kiện {@code message.created} có {@code scanId}, bên kia nhận push cho từng tin, không có tên người gửi.
  * Tin chữ, ảnh, vị trí như chat của claim ({@link ChatService}).
  */
 @Service
@@ -76,7 +75,7 @@ public class TagChatService {
         Message m = tx.execute(s -> {
             Message saved = messages.insertScan(scanId, me.id(), content, clock.instant())
                     .orElseThrow(TagChatService::notFound);
-            notifications.notifyOnce(other, NotificationType.TAG_MESSAGE, scanId);
+            notifications.notifyTagChat(other, scanId);
             Map<String, Object> event = Map.of("type", "message.created", "scanId", scanId,
                     "messageId", saved.id());
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {

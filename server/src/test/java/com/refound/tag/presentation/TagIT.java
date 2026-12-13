@@ -5,12 +5,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.refound.auth.infrastructure.UserRepository;
+import com.refound.support.FakePushClient;
 import com.refound.support.FakeStorage;
 import com.refound.support.IntegrationTest;
 import com.refound.support.TestUsers;
@@ -50,6 +52,9 @@ class TagIT {
 
     @Autowired
     FakeStorage storage;
+
+    @Autowired
+    FakePushClient push;
 
     @Test
     void scanNotifiesOwnerWithMessageAndLocation() throws Exception {
@@ -107,6 +112,30 @@ class TagIT {
                 where user_id = ? and type = 'tag_message' and payload->>'screen' = 'tag-chat' and payload->>'id' = ?
                 """, Integer.class, b.id(), Long.toString(scanId))).isEqualTo(1);
         send(b, chat, " ").andExpect(status().isBadRequest());
+    }
+
+    /** Chat nhãn QR ẩn danh: mỗi tin một push nhưng không có tên người gửi, tên nhãn hay nội dung. */
+    @Test
+    void tagChatPushNeverNamesTheSender() throws Exception {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        jdbc.update("update refound.users set display_name = 'Minh Anh' where id = ?", a.id());
+        String token = "ExpoPushToken[" + UUID.randomUUID().toString().replace("-", "") + "]";
+        call(b, put("/api/v1/me/push-token").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"token\":\"" + token + "\"}")).andExpect(status().isNoContent());
+        String code = tree(create(a, "Ví đen").andReturn().getResponse().getContentAsString()).get("code").asText();
+        long scanId = tree(scan(b, code, "Mình nhặt được", null).andReturn().getResponse().getContentAsString())
+                .get("scanId").asLong();
+
+        String chat = "/api/v1/tags/scans/" + scanId + "/messages";
+        send(a, chat, "Cảm ơn bạn").andExpect(status().isCreated());
+        send(a, chat, "5h mình qua").andExpect(status().isCreated());
+
+        assertThat(push.chatTo(token)).hasSize(2).allSatisfy(p -> {
+            assertThat(p.title() + p.body()).doesNotContain("Minh Anh", "Ví đen", "Cảm ơn bạn", "5h mình qua");
+            assertThat(p.data()).containsEntry("screen", "tag-chat").containsEntry("id", Long.toString(scanId));
+            assertThat(p.chatTag()).isEqualTo("tag_message-" + scanId);
+        });
     }
 
     /**

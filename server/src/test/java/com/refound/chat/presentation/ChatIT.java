@@ -4,16 +4,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.refound.support.FakePushClient;
 import com.refound.support.FakeStorage;
 import com.refound.support.IntegrationTest;
 import com.refound.support.TestItems;
 import com.refound.support.TestUsers;
 import com.refound.support.TestUsers.TestUser;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -47,6 +50,9 @@ class ChatIT {
     @Autowired
     FakeStorage storage;
 
+    @Autowired
+    FakePushClient push;
+
     private static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x00};
 
     @Test
@@ -78,6 +84,35 @@ class ChatIT {
         call(a, post("/api/v1/claims/" + claim + "/manual-complete").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"reason\":\"Đã trả tận tay ở thư viện\"}")).andExpect(status().isOk());
         call(b, get("/api/v1/claims/" + claim + "/messages")).andExpect(jsonPath("$.length()").value(3));
+    }
+
+    /** Mỗi tin một push có tên người gửi, không có nội dung; hộp thư vẫn chỉ một dòng cho mỗi cuộc. */
+    @Test
+    void everyMessagePushesSenderNameWithoutContent() throws Exception {
+        TestUser a = users.a();
+        TestUser b = users.b();
+        String token = registerToken(a);
+        String senderToken = registerToken(b);
+        jdbc.update("update refound.users set display_name = 'Minh Anh' where id = ?", b.id());
+        String claim = acceptedClaim(a, b);
+
+        send(b, claim, "Mã tủ là 4821").andExpect(status().isCreated());
+        send(b, claim, "Bạn tới chưa").andExpect(status().isCreated());
+
+        assertThat(push.chatTo(token)).hasSize(2).allSatisfy(p -> {
+            assertThat(p.title()).isEqualTo("Tin nhắn mới từ Minh Anh");
+            assertThat(p.body()).doesNotContain("4821", "tới chưa");
+            assertThat(p.data()).containsEntry("type", "chat_message").containsEntry("id", claim)
+                    .containsEntry("notificationId", chatNotificationId(a));
+            assertThat(p.chatTag()).isEqualTo("chat_message-" + claim);
+        });
+        assertThat(push.chatTo(senderToken)).isEmpty();
+        assertThat(chatNotifications(a)).isEqualTo(1);
+
+        call(a, put("/api/v1/me/notification-prefs").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"match\":true,\"claim\":true,\"chat\":false,\"expiry\":true}")).andExpect(status().isOk());
+        send(b, claim, "Tin thứ ba").andExpect(status().isCreated());
+        assertThat(push.chatTo(token)).hasSize(2);
     }
 
     @Test
@@ -165,6 +200,18 @@ class ChatIT {
 
     private ResultActions call(TestUser user, MockHttpServletRequestBuilder req) throws Exception {
         return mvc.perform(req.header("Authorization", user.bearer()));
+    }
+
+    private String registerToken(TestUser user) throws Exception {
+        String token = "ExpoPushToken[" + UUID.randomUUID().toString().replace("-", "") + "]";
+        call(user, put("/api/v1/me/push-token").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"token\":\"" + token + "\"}")).andExpect(status().isNoContent());
+        return token;
+    }
+
+    private long chatNotificationId(TestUser user) {
+        return jdbc.queryForObject("select id from refound.notifications where user_id = ? and type = 'chat_message'",
+                Long.class, user.id());
     }
 
     private int chatNotifications(TestUser user) {

@@ -71,6 +71,11 @@ public class ProfileService {
         return load(userId).notificationPrefs();
     }
 
+    /** Tên hiện trong push tin nhắn; không ký URL ảnh. */
+    public String displayName(UUID userId) {
+        return load(userId).displayName();
+    }
+
     public UserPublicDto publicProfile(UUID userId) {
         User u = users.findById(userId).orElseThrow(() -> ApiException.notFound("Không tìm thấy người dùng."));
         return new UserPublicDto(u.id(), u.displayName(), avatarUrl(u.avatarPath()), u.reputation());
