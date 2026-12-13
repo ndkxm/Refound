@@ -53,7 +53,7 @@ test('chưa đăng nhập: mở app vào màn đăng nhập, đọc được đi
 
   await act(async () => router.push('/legal/terms'));
   await settle();
-  expect(screen.getByText('Effective 12/12/2026')).toBeTruthy();
+  expect(screen.getByText('Effective 13/12/2026')).toBeTruthy();
 
   await fireEvent.press(screen.getByLabelText('Go back'));
   await settle();

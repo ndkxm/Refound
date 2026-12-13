@@ -20,6 +20,7 @@ import { heatFeatures } from '../utils/heat-features';
 import { HeatLayer, HourPicker } from './explore-heat';
 import { ItemPin } from './item-pin';
 import { ItemRow } from './item-row';
+import { PlaceSearch } from './place-search';
 
 type Props = {
   filter: ExploreFilter;
@@ -71,6 +72,14 @@ export function ExploreMap({ filter, me, onLocate, topInset, heat = false }: Pro
     if (p) camera.current?.easeTo({ center: toLngLat(p), zoom: 16, duration: 500 });
   };
 
+  const mapCenter = (): GeoPoint =>
+    bbox ? { lng: (bbox[0] + bbox[2]) / 2, lat: (bbox[1] + bbox[3]) / 2 } : (me ?? DEFAULT_CENTER);
+
+  const goTo = (p: GeoPoint) => {
+    centered.current = true; // vị trí của mình tới sau thì không kéo bản đồ đi chỗ khác
+    camera.current?.easeTo({ center: toLngLat(p), zoom: 16, duration: 500 });
+  };
+
   return (
     <View className="flex-1">
       <MapView
@@ -120,6 +129,9 @@ export function ExploreMap({ filter, me, onLocate, topInset, heat = false }: Pro
         className="absolute inset-x-0 items-center"
         style={{ top: topInset + 8 }}
       >
+        <View pointerEvents="box-none" className="w-full px-3 pb-2">
+          <PlaceSearch center={mapCenter} onPick={goTo} />
+        </View>
         {heat ? (
           heatmap.isFetching ? (
             <StatusPill>
