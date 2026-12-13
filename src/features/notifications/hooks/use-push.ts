@@ -11,7 +11,7 @@ import { queryClient } from '@/lib/query-client';
 
 import { deletePushToken, markNotificationRead, savePushToken } from '../api/notifications-api';
 import { notificationRoute } from '../utils/notification-route';
-import { notificationKeys } from './use-notifications';
+import { notificationKeys, refreshNotifications } from './use-notifications';
 
 // ADR-08: app đang mở thì không hiện banner, chỉ cập nhật hộp thư (WebSocket cũng báo, đây là dự phòng).
 Notifications.setNotificationHandler({
@@ -58,7 +58,7 @@ function open(response: Notifications.NotificationResponse) {
   const id = typeof data?.notificationId === 'number' ? data.notificationId : null;
   if (id !== null) {
     void markNotificationRead(id)
-      .then(() => queryClient.invalidateQueries({ queryKey: notificationKeys.all }))
+      .then(refreshNotifications)
       .catch(() => undefined);
   }
   const type = typeof data?.type === 'string' ? data.type : undefined;

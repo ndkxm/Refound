@@ -69,6 +69,51 @@ public class ChatRepository {
         return insert("scan_id", scanId, "select 1 from refound.tag_scans where id = ?", senderId, content, now);
     }
 
+    /** Một cuộc chat trong danh sách của một người; các ô như {@code ChatListService.ChatSummaryDto}. */
+    public record Thread(String kind, String id, String title, String lastType, String lastBody, boolean lastMine,
+            Instant lastAt, boolean unread) {}
+
+    /**
+     * Cuộc chat của {@code me}, tin mới nhất trước. Claim: đang {@code accepted}, hoặc đã kết thúc mà có tin nhắn.
+     * Lượt quét: tên nhãn chỉ trả cho chủ nhãn.
+     */
+    public List<Thread> threads(UUID me, int limit) {
+        return jdbc.query("""
+                with threads as (
+                  select 'claim' as kind, c.id::text as id, u.display_name as title, m.sender_id, m.body, m.image_path,
+                         m.created_at as sent_at, coalesce(m.created_at, c.updated_at) as last_at,
+                         'chat_message' as noti
+                  from refound.claims c
+                  join refound.users u on u.id = case when c.claimant_id = ? then c.finder_id else c.claimant_id end
+                  left join lateral (select sender_id, body, image_path, created_at from refound.chat_messages
+                                     where claim_id = c.id order by id desc limit 1) m on true
+                  where (c.claimant_id = ? or c.finder_id = ?)
+                    and (c.status = 'accepted'
+                         or (c.status in ('completed', 'cancelled', 'disputed') and m.created_at is not null))
+                  union all
+                  select 'scan', s.id::text, case when t.owner_id = ? then t.label end, m.sender_id, m.body,
+                         m.image_path, m.created_at, m.created_at, 'tag_message'
+                  from refound.tag_scans s
+                  join refound.tags t on t.id = s.tag_id
+                  join lateral (select sender_id, body, image_path, created_at from refound.chat_messages
+                                where scan_id = s.id order by id desc limit 1) m on true
+                  where t.owner_id = ? or s.scanner_id = ?
+                )
+                select kind, id, title, left(body, 200) as last_body, last_at,
+                       case when sent_at is null then null when body is not null then 'text'
+                            when image_path is not null then 'image' else 'location' end as last_type,
+                       coalesce(sender_id = ?, false) as last_mine,
+                       exists (select 1 from refound.notifications n
+                               where n.user_id = ? and n.read_at is null and n.type = threads.noti
+                                 and n.payload->>'id' = threads.id) as unread
+                from threads order by last_at desc, id limit ?
+                """,
+                (rs, i) -> new Thread(rs.getString("kind"), rs.getString("id"), rs.getString("title"),
+                        rs.getString("last_type"), rs.getString("last_body"), rs.getBoolean("last_mine"),
+                        rs.getObject("last_at", OffsetDateTime.class).toInstant(), rs.getBoolean("unread")),
+                me, me, me, me, me, me, me, me, limit);
+    }
+
     private Optional<Message> insert(String thread, Object threadId, String guard, UUID senderId, Content content,
             Instant now) {
         GeoPoint at = content.location();

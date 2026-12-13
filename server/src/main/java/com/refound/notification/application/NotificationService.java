@@ -121,6 +121,11 @@ public class NotificationService {
         }
     }
 
+    /** Mọi thông báo chưa đọc loại {@code type} về {@code targetId} của chính người gọi → đã đọc; không có thì thôi. */
+    public void markTargetRead(UUID me, NotificationType type, String targetId) {
+        notifications.markTargetRead(me, type, targetId, clock.instant());
+    }
+
     public void markAllRead(UUID me) {
         notifications.markAllRead(me, clock.instant());
     }

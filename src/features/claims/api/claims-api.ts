@@ -1,6 +1,8 @@
 import { api } from '@/lib/api-client';
 import { jpegPart } from '@/features/items/api/items-api';
-import type { ChatMessage, Claim, ClaimSummary, GeoPoint, Page } from '@/types/api';
+import type { ChatMessage, ChatSummary, Claim, ClaimSummary, GeoPoint, Page } from '@/types/api';
+
+import type { ChatRef } from '../utils/chat-cache';
 
 export const getClaim = (id: string) => api<Claim>(`/claims/${id}`);
 
@@ -47,6 +49,13 @@ export function runClaimCommand(id: string, { kind, ...body }: ClaimCommand) {
 /** C5b: mã mới thay mã cũ, hết hạn sau 10 phút. */
 export const createHandoverCode = (id: string) =>
   api<{ code: string; expiresAt: string }>(`/claims/${id}/handover-code`, { method: 'POST' });
+
+/** Mọi cuộc chat của mình (nhận đồ và nhãn QR), mới nhất trước. */
+export const listChats = () => api<ChatSummary[]>('/chats');
+
+/** Đã mở cuộc chat: thông báo chat của cuộc đó thành đã đọc, tin sau mới có thông báo mới. */
+export const markChatRead = ({ kind, id }: ChatRef) =>
+  api<void>(`/chats/${kind}/${id}/read`, { method: 'POST' });
 
 const PAGE = 100; // giới hạn của server
 

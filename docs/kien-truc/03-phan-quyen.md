@@ -102,6 +102,7 @@ Mỗi dòng là một test `@SpringBootTest` + MockMvc với hai user A, B có s
 | X27 | `POST /users/{id}/block`                                                    | A chặn B khi có claim `accepted` giữa hai người                                                 | Claim `cancelled`, tin về `open`; B gửi chat → 409                   |
 | X28 | `GET /me/blocks`, `DELETE /users/{id}/block`                                | C xem / xóa danh sách chặn của A                                                                | Chỉ thấy và chỉ xóa được dòng của mình                               |
 | X29 | Mọi endpoint ngoài danh sách miễn ở 3.5                                     | Chưa đồng ý điều khoản phiên bản hiện hành                                                      | 403 `TERMS_NOT_ACCEPTED`; `DELETE /me` vẫn được                      |
+| X30 | `GET /chats`, `POST /chats/{kind}/{id}/read`                                | C và admin khi A, B có chat claim và chat nhãn QR chưa đọc                                      | `[]`; `/read` trả 204 nhưng thông báo của A, B vẫn chưa đọc          |
 
 ## 3.5 Chặn người dùng (R03) và đồng ý điều khoản (R04)
 

@@ -144,6 +144,21 @@ export type ChatMessage = {
   createdAt: string;
 };
 
+/**
+ * Một dòng của `GET /chats`. `id` là id claim hoặc id lượt quét; `title` null với người quét nhãn;
+ * `lastType` null khi chưa có tin nào.
+ */
+export type ChatSummary = {
+  kind: 'claim' | 'scan';
+  id: string;
+  title: string | null;
+  lastType: 'text' | 'image' | 'location' | null;
+  lastBody: string | null;
+  lastMine: boolean;
+  lastAt: string;
+  unread: boolean;
+};
+
 /** Một dòng của `GET /claims`. */
 export type ClaimSummary = {
   id: string;
