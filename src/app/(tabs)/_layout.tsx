@@ -73,7 +73,7 @@ export default function TabsLayout() {
         name="inbox"
         options={{
           title: t('Thông báo'),
-          tabBarIcon: tabIcon('inbox'),
+          tabBarIcon: tabIcon('bell'),
           tabBarBadge: unread > 0 ? (unread > 99 ? '99+' : unread) : undefined,
         }}
       />
