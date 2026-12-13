@@ -85,6 +85,9 @@
     ],
     "testPathIgnorePatterns": [
       "/node_modules/"
+    ],
+    "modulePathIgnorePatterns": [
+      "<rootDir>/\\.claude/"
     ]
   }
 }
