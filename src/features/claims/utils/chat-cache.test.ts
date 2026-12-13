@@ -1,6 +1,6 @@
 import type { ChatMessage } from '@/types/api';
 
-import { chatKey, chatPath, withSent } from './chat-cache';
+import { chatKey, chatPath, latestReceivedId, withSent } from './chat-cache';
 
 const msg = (id: number, body = `m${id}`): ChatMessage => ({
   id,
@@ -43,5 +43,16 @@ describe('chatPath, chatKey', () => {
     expect(chatPath({ kind: 'scan', id: '42' })).toBe('/tags/scans/42/messages');
     expect(chatKey({ kind: 'claim', id: 'c1' })).toEqual(['claims', 'c1', 'messages']);
     expect(chatKey({ kind: 'scan', id: '42' })).toEqual(['tags', 'scans', '42', 'messages']);
+  });
+});
+
+describe('latestReceivedId', () => {
+  it('lấy tin mới nhất của người kia, bỏ qua tin của mình và tin đang gửi', () => {
+    expect(latestReceivedId([{ ...msg(1), mine: false }, msg(2), msg(-5)])).toBe(1);
+  });
+
+  it('chưa tải xong hoặc người kia chưa nhắn thì null', () => {
+    expect(latestReceivedId(undefined)).toBeNull();
+    expect(latestReceivedId([msg(1)])).toBeNull();
   });
 });

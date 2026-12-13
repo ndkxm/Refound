@@ -1,11 +1,36 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
 
 import { queryClient } from '@/lib/query-client';
 import { prepareFull } from '@/features/items/api/prepare-upload';
+import { refreshNotifications } from '@/features/notifications/hooks/use-notifications';
 import type { ChatMessage, GeoPoint } from '@/types/api';
 
-import { listMessages, sendImage, sendMessage } from '../api/claims-api';
-import { chatKey, chatPath, type ChatRef, withSent } from '../utils/chat-cache';
+import { listChats, listMessages, markChatRead, sendImage, sendMessage } from '../api/claims-api';
+import {
+  chatKey,
+  chatListKey,
+  chatPath,
+  type ChatRef,
+  latestReceivedId,
+  withSent,
+} from '../utils/chat-cache';
+
+/** Danh sách cuộc chat của tab Chat; tải lại khi có sự kiện WebSocket (`ws-events.ts`). */
+export function useChats() {
+  return useQuery({ queryKey: chatListKey, queryFn: listChats });
+}
+
+/** Đang mở cuộc chat thì mỗi tin mới của người kia được tính là đã đọc. Lỗi mạng thì bỏ qua, lần mở sau làm lại. */
+export function useMarkChatRead({ kind, id }: ChatRef, messages: ChatMessage[] | undefined) {
+  const latest = latestReceivedId(messages);
+  useEffect(() => {
+    if (latest === null) return;
+    markChatRead({ kind, id })
+      .then(refreshNotifications)
+      .catch(() => undefined);
+  }, [kind, id, latest]);
+}
 
 /** Tin nhắn tải lại khi có sự kiện WebSocket; mất kết nối thì vẫn tự tải lại mỗi 15 giây khi đang mở màn. */
 export function useMessages(ref: ChatRef) {

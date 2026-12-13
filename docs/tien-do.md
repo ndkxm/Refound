@@ -137,6 +137,13 @@ _Cập nhật: 30/11/2026_
 | P2-03 | Nhãn NFC (FR-TAG-02)                   | D4                    |                                            |                                                   | van-de V19 | ✂   |                    |
 | P2-04 | Nhắc quên đồ bằng geofence (FR-GEO-01) | D4                    |                                            |                                                   | van-de V19 | ✂   |                    |
 | P2-06 | Tìm địa chỉ trên bản đồ (ngoài đề cương, Kiên yêu cầu) | P1 | `src/features/items/components/place-search.tsx`, `explore-map.tsx`, `location-picker.tsx` | Gõ địa chỉ, chọn kết quả thì bản đồ bay tới đó, ở Khám phá và màn chọn vị trí | `docs/superpowers/specs/2026-12-13-tim-dia-chi-ban-do-design.md` | 🔵 | Kiên + AI · `feature/tim-dia-chi-ban-do` |
+| Mã    | Việc                                                               | Cần trước             | File chính                                                             | Kết quả cần có                                                                         | Thiết kế                                               | TT  | Người · nhánh / PR             |
+| ----- | ------------------------------------------------------------------ | --------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------ | --- | ------------------------------ |
+| P2-01 | Bản đồ nhiệt (FR-HEAT-01)                                          | Điểm cắt              | `GET /stats/heatmap`, lớp heatmap MapLibre                             | Chỉ hiện ô có ≥ 3 tin                                                                  | 06 §6.2 P2                                             | ⬜  |                                |
+| P2-02 | Nhãn QR dán đồ (FR-TAG-01)                                         | P2-01 hoặc người rảnh | bảng `tags`, `/tags/*`                                                 | Quét nhãn → chủ nhận tin nhắn, không lộ danh tính                                      | 10 §10.4                                               | ⬜  |                                |
+| P2-03 | Nhãn NFC (FR-TAG-02)                                               | D4                    |                                                                        |                                                                                        | van-de V19                                             | ✂   |                                |
+| P2-04 | Nhắc quên đồ bằng geofence (FR-GEO-01)                             | D4                    |                                                                        |                                                                                        | van-de V19                                             | ✂   |                                |
+| P2-05 | Tab Chat: danh sách cuộc trò chuyện (ngoài đề cương, Kiên yêu cầu) | P1-09, P2-02          | `server/.../chat/`, `src/app/(tabs)/chats.tsx`, `src/features/claims/` | Mở lại được mọi cuộc chat, kể cả chat nhãn QR sau khi xóa hết thông báo; test X30 xanh | `docs/superpowers/specs/2026-12-13-tab-chat-design.md` | 🔵  | Kiên + AI · `feature/tab-chat` |
 
 ### Hoàn thiện (tuần 3)
 
@@ -667,6 +674,12 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - Mỗi lần tìm gọi hai câu, nguyên văn và thêm "TP.HCM": tìm "Đại học Bách khoa" một mình chỉ ra Hà Nội.
 - Chữ người dùng gõ gửi cho dịch vụ địa chỉ của điện thoại (thường là Google), đã ghi vào trang Quyền riêng tư và `site/`.
 - Còn thiếu: thử trên máy thật (bàn phím, danh sách che bản đồ, máy 360 dp).
+### P2-05
+
+- API: `GET /chats`, `POST /chats/{kind}/{id}/read` (06 §6.2). Một câu SQL gộp chat của claim và của lượt quét nhãn (`ChatRepository.threads`), không migration. Người quét nhận `title` null: không được biết tên nhãn.
+- "Chưa đọc" lấy từ thông báo chat, nên "Đã đọc hết" hay "Xóa hết" ở Thông báo cũng làm mất chấm. Lời nhắn đầu khi quét nhãn là thông báo `tag_scanned` nên chưa có chấm.
+- `ChatThread` gọi `/read` khi mở và khi có tin mới của người kia. Trước đây vào chat không qua thông báo thì thông báo cũ vẫn chưa đọc và các tin sau không báo nữa.
+- Còn thiếu: test truy cập chéo X30 (người làm tự viết); thử trên máy thật (nhãn 6 tab ở máy 360 dp và cỡ chữ lớn, hai tài khoản nhắn nhau).
 
 ## Nhật ký
 
@@ -716,3 +729,4 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 | 09/12/2026 | AI (Claude)        | G03: form tin giấy tờ (ẩn/hiện ảnh đã che, ô nhận diện, câu hỏi kín điền sẵn, `idHint`), cùng nhánh G01; chưa thử trên máy thật                                                                                                   |
 | 09/12/2026 | AI (Claude)        | G04: bỏ Skia (build EAS hết RAM), vẽ che bằng SVG, server vẽ bản che từ nét (`CoverPainter`), `feature/g04-server-ve-che`; chưa thử trên máy thật                                                                                 |
 | 13/12/2026 | Kiên + AI (Claude) | P2-06: ô tìm địa chỉ trên bản đồ (`feature/tim-dia-chi-ban-do`); còn thử trên máy thật |
+| 13/12/2026 | Kiên + AI (Claude) | P2-05: tab Chat (`feature/tab-chat`), `ChatListIT` 4 ca; còn test X30 và thử trên máy thật                                                                                                                                        |

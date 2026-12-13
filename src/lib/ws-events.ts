@@ -15,10 +15,10 @@ export function keysFor(event: { type: string; claimId?: string; scanId?: number
     case 'notification.created':
       return [['notifications']];
     case 'claim.updated':
-      return [['claims']];
+      return [['claims'], ['chats']];
     case 'message.created':
-      if (event.claimId) return [['claims', event.claimId]];
-      return event.scanId ? [['tags', 'scans', String(event.scanId)]] : [];
+      if (event.claimId) return [['claims', event.claimId], ['chats']];
+      return event.scanId ? [['tags', 'scans', String(event.scanId)], ['chats']] : [];
     default:
       return [];
   }

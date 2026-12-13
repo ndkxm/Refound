@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
 
+import { chatListKey } from '@/features/claims/utils/chat-cache';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth-store';
 
@@ -23,18 +24,22 @@ export function useNotifications() {
   });
 }
 
-const refresh = () => queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+/** Đọc hay xóa thông báo cũng đổi chấm chưa đọc ở tab Chat (lấy từ thông báo chat). */
+export const refreshNotifications = () => {
+  void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
+  void queryClient.invalidateQueries({ queryKey: chatListKey });
+};
 
 export function useMarkRead() {
-  return useMutation({ mutationFn: markNotificationRead, onSuccess: refresh });
+  return useMutation({ mutationFn: markNotificationRead, onSuccess: refreshNotifications });
 }
 
 export function useMarkAllRead() {
-  return useMutation({ mutationFn: markAllNotificationsRead, onSuccess: refresh });
+  return useMutation({ mutationFn: markAllNotificationsRead, onSuccess: refreshNotifications });
 }
 
 export function useDeleteAll() {
-  return useMutation({ mutationFn: deleteAllNotifications, onSuccess: refresh });
+  return useMutation({ mutationFn: deleteAllNotifications, onSuccess: refreshNotifications });
 }
 
 export function useUpdatePrefs() {

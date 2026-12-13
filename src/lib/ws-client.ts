@@ -9,7 +9,7 @@ const invalidate = (keys: string[][]) =>
 
 /**
  * Giữ một kết nối STOMP khi đã đăng nhập (ADR-07). Mất kết nối (server Render ngủ, mạng yếu) thì tự nối lại sau 5 s
- * và tải lại hộp thư, claim để bù sự kiện đã lỡ.
+ * và tải lại hộp thư, claim, danh sách chat để bù sự kiện đã lỡ.
  */
 export function useLiveEvents(token: string | null) {
   useEffect(() => {
@@ -26,7 +26,7 @@ export function useLiveEvents(token: string | null) {
       forceBinaryWSFrames: true,
       appendMissingNULLonIncoming: true,
       onConnect: () => {
-        if (connectedBefore) invalidate([['notifications'], ['claims']]);
+        if (connectedBefore) invalidate([['notifications'], ['claims'], ['chats']]);
         connectedBefore = true;
         client.subscribe('/user/queue/events', (frame) => {
           try {

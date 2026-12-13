@@ -63,6 +63,13 @@ public class NotificationRepository {
                 """, utc(now), id, userId) == 1;
     }
 
+    public void markTargetRead(UUID userId, NotificationType type, String targetId, Instant now) {
+        jdbc.update("""
+                update refound.notifications set read_at = ?
+                where user_id = ? and type = ? and payload->>'id' = ? and read_at is null
+                """, utc(now), userId, type.db(), targetId);
+    }
+
     public void markAllRead(UUID userId, Instant now) {
         jdbc.update("update refound.notifications set read_at = ? where user_id = ? and read_at is null", utc(now), userId);
     }

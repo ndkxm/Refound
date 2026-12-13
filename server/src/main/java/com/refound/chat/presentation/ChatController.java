@@ -1,5 +1,7 @@
 package com.refound.chat.presentation;
 
+import com.refound.chat.application.ChatListService;
+import com.refound.chat.application.ChatListService.ChatSummaryDto;
 import com.refound.chat.application.ChatService;
 import com.refound.chat.application.ChatService.MessageDto;
 import com.refound.chat.application.TagChatService;
@@ -27,7 +29,7 @@ import org.springframework.web.multipart.MultipartFile;
 /**
  * Chat của claim (06 §6.2, FR-CLAIM-03) và của lượt quét nhãn QR (P2-02). Quyền kiểm ở {@link ChatService} (X14,
  * X15) và {@link TagChatService}. Tin chữ {@code {body}}, tin vị trí {@code {location: {lat, lng}}}; tin ảnh gửi
- * multipart phần {@code image} (JPEG ≤ 1 MB) tới {@code .../messages/image}.
+ * multipart phần {@code image} (JPEG ≤ 1 MB) tới {@code .../messages/image}. {@code /chats} là danh sách của tab Chat.
  */
 @RestController
 public class ChatController {
@@ -37,10 +39,23 @@ public class ChatController {
 
     private final ChatService service;
     private final TagChatService tagChat;
+    private final ChatListService chats;
 
-    public ChatController(ChatService service, TagChatService tagChat) {
+    public ChatController(ChatService service, TagChatService tagChat, ChatListService chats) {
         this.service = service;
         this.tagChat = tagChat;
+        this.chats = chats;
+    }
+
+    @GetMapping("/api/v1/chats")
+    public List<ChatSummaryDto> chats(JwtAuthenticationToken auth) {
+        return chats.list(CurrentUser.viewer(auth));
+    }
+
+    @PostMapping("/api/v1/chats/{kind}/{id}/read")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void markRead(JwtAuthenticationToken auth, @PathVariable String kind, @PathVariable String id) {
+        chats.markRead(CurrentUser.viewer(auth), kind, id);
     }
 
     @GetMapping("/api/v1/claims/{id}/messages")
