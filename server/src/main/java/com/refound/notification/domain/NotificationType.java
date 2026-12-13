@@ -4,8 +4,8 @@ import com.refound.auth.domain.NotificationPrefs;
 
 /**
  * Loại thông báo (FR-NOTI-01): mã lưu ở cột {@code type}, nhóm bật/tắt trong {@code notification_prefs} (FR-NOTI-03),
- * chữ hiện cho người dùng và màn app mở khi chạm. Chữ cố định, không chép nội dung tin hay tên người, để thông báo
- * hiện trên màn khóa không lộ gì (BR-04). Loại đối chiếu, chat, hết hạn thêm ở P1-02/P1-12, P1-09, P1-14.
+ * chữ hiện cho người dùng và màn app mở khi chạm. Chữ cố định, không chép nội dung tin, để thông báo hiện trên màn khóa
+ * không lộ gì (BR-04); riêng push tin nhắn của claim có tên người gửi ({@code NotificationService.pushChat}). Loại đối chiếu, chat, hết hạn thêm ở P1-02/P1-12, P1-09, P1-14.
  */
 public enum NotificationType {
     CLAIM_SUBMITTED("claim_submitted", Group.CLAIM, "Có yêu cầu nhận đồ",

@@ -14,6 +14,7 @@ import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import org.springframework.context.ApplicationEventPublisher;
@@ -39,6 +40,13 @@ public class NotificationService {
 
     /** Phát sau khi ghi hộp thư; người nghe chạy sau commit. */
     public record Created(long id, UUID userId, NotificationType type, String targetId) {}
+
+    /**
+     * Một tin nhắn chat. {@code senderId} null là chat ẩn danh; {@code newRow} false là hộp thư đã có sẵn dòng chưa
+     * đọc của cuộc này nên app không cần tải lại. Người nghe chạy sau commit.
+     */
+    public record ChatReceived(long id, boolean newRow, UUID userId, NotificationType type, String targetId,
+            UUID senderId) {}
 
     private final NotificationRepository notifications;
     private final PushClient push;
@@ -73,37 +81,66 @@ public class NotificationService {
     }
 
     private void notify(UUID userId, NotificationType type, String targetId) {
-        if (!TransactionSynchronizationManager.isActualTransactionActive()) {
-            throw new IllegalStateException("NotificationService.notify phải chạy trong transaction (ADR-08)");
-        }
+        requireTransaction();
         long id = notifications.insert(userId, type, targetId, clock.instant());
         events.publishEvent(new Created(id, userId, type, targetId));
     }
 
-    /** Như {@link #notify} nhưng bỏ qua nếu người nhận còn một thông báo chưa đọc cùng loại cho cùng đối tượng. */
-    public void notifyOnce(UUID userId, NotificationType type, UUID targetId) {
-        notifyOnce(userId, type, targetId.toString());
+    /** Tin nhắn của claim: push từng tin kèm tên người gửi. Hộp thư chỉ giữ một dòng chưa đọc cho mỗi cuộc. */
+    public void notifyChat(UUID userId, UUID claimId, UUID senderId) {
+        notifyChat(userId, NotificationType.CHAT_MESSAGE, claimId.toString(), senderId);
     }
 
-    public void notifyOnce(UUID userId, NotificationType type, long targetId) {
-        notifyOnce(userId, type, Long.toString(targetId));
+    /** Như trên cho chat của lượt quét nhãn: hai bên không được biết nhau nên push không có tên. */
+    public void notifyTagChat(UUID userId, long scanId) {
+        notifyChat(userId, NotificationType.TAG_MESSAGE, Long.toString(scanId), null);
     }
 
-    private void notifyOnce(UUID userId, NotificationType type, String targetId) {
-        if (!notifications.hasUnread(userId, type, targetId)) {
-            notify(userId, type, targetId);
+    private void notifyChat(UUID userId, NotificationType type, String targetId, UUID senderId) {
+        requireTransaction();
+        Optional<Long> unread = notifications.unreadId(userId, type, targetId);
+        long id = unread.orElseGet(() -> notifications.insert(userId, type, targetId, clock.instant()));
+        events.publishEvent(new ChatReceived(id, unread.isEmpty(), userId, type, targetId, senderId));
+    }
+
+    private static void requireTransaction() {
+        if (!TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException("NotificationService.notify phải chạy trong transaction (ADR-08)");
         }
     }
 
     @TransactionalEventListener // AFTER_COMMIT
     public void push(Created n) {
         ws.send(n.userId(), Map.of("type", "notification.created", "notificationId", n.id()));
-        List<String> tokens = notifications.pushTokens(n.userId());
-        if (tokens.isEmpty() || !n.type().pushEnabled(profiles.notificationPrefs(n.userId()))) {
+        List<String> tokens = enabledTokens(n.userId(), n.type());
+        if (!tokens.isEmpty()) {
+            push.send(tokens, n.type().title(), n.type().body(), data(n.id(), n.type(), n.targetId()));
+        }
+    }
+
+    @TransactionalEventListener // AFTER_COMMIT
+    public void pushChat(ChatReceived n) {
+        if (n.newRow()) {
+            ws.send(n.userId(), Map.of("type", "notification.created", "notificationId", n.id()));
+        }
+        List<String> tokens = enabledTokens(n.userId(), n.type());
+        if (tokens.isEmpty()) {
             return;
         }
-        push.send(tokens, n.type().title(), n.type().body(), Map.of("type", n.type().db(),
-                "screen", n.type().screen(), "id", n.targetId(), "notificationId", n.id()));
+        String title = n.senderId() == null ? n.type().title()
+                : "Tin nhắn mới từ " + profiles.displayName(n.senderId());
+        push.sendChat(tokens, title, n.type().body(), data(n.id(), n.type(), n.targetId()),
+                n.type().db() + "-" + n.targetId());
+    }
+
+    /** Máy của người nhận; rỗng nếu họ đã tắt loại này (FR-NOTI-03). */
+    private List<String> enabledTokens(UUID userId, NotificationType type) {
+        List<String> tokens = notifications.pushTokens(userId);
+        return tokens.isEmpty() || !type.pushEnabled(profiles.notificationPrefs(userId)) ? List.of() : tokens;
+    }
+
+    private static Map<String, Object> data(long id, NotificationType type, String targetId) {
+        return Map.of("type", type.db(), "screen", type.screen(), "id", targetId, "notificationId", id);
     }
 
     public NotificationPage list(UUID me, String cursor, int limit) {

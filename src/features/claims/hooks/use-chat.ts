@@ -1,9 +1,11 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
 
 import { queryClient } from '@/lib/query-client';
 import { prepareFull } from '@/features/items/api/prepare-upload';
 import { refreshNotifications } from '@/features/notifications/hooks/use-notifications';
+import { dismissChatNotification } from '@/features/notifications/utils/chat-notification';
 import type { ChatMessage, GeoPoint } from '@/types/api';
 
 import { listChats, listMessages, markChatRead, sendImage, sendMessage } from '../api/claims-api';
@@ -21,15 +23,25 @@ export function useChats() {
   return useQuery({ queryKey: chatListKey, queryFn: listChats });
 }
 
-/** Đang mở cuộc chat thì mỗi tin mới của người kia được tính là đã đọc. Lỗi mạng thì bỏ qua, lần mở sau làm lại. */
+const watchAppState = (onChange: () => void) => {
+  const sub = AppState.addEventListener('change', onChange);
+  return () => sub.remove();
+};
+
+/**
+ * Đang mở cuộc chat thì mỗi tin mới của người kia được tính là đã đọc và thông báo của cuộc đó bị gỡ khỏi khay. App
+ * chạy nền thì chưa tính, vì người dùng chưa thấy tin. Lỗi mạng thì bỏ qua, lần mở sau làm lại.
+ */
 export function useMarkChatRead({ kind, id }: ChatRef, messages: ChatMessage[] | undefined) {
   const latest = latestReceivedId(messages);
+  const visible = useSyncExternalStore(watchAppState, () => AppState.currentState !== 'background');
   useEffect(() => {
-    if (latest === null) return;
+    if (latest === null || !visible) return;
+    dismissChatNotification({ kind, id }).catch(() => undefined);
     markChatRead({ kind, id })
       .then(refreshNotifications)
       .catch(() => undefined);
-  }, [kind, id, latest]);
+  }, [kind, id, latest, visible]);
 }
 
 /** Tin nhắn tải lại khi có sự kiện WebSocket; mất kết nối thì vẫn tự tải lại mỗi 15 giây khi đang mở màn. */

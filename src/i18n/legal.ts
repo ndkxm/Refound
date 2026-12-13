@@ -147,7 +147,7 @@ const privacy: Record<Language, LegalDoc> = {
           'Để hoạt động, Refound gửi một phần dữ liệu cho các dịch vụ sau:',
           [
             'Google Firebase: đăng nhập bằng Google và chuyển thông báo đẩy.',
-            'Expo: chuyển thông báo đẩy.',
+            'Expo: chuyển thông báo đẩy. Thông báo tin nhắn có tên hiển thị của người gửi, không có nội dung tin.',
             'Supabase: lưu cơ sở dữ liệu và ảnh, máy chủ ở Ấn Độ.',
             'Render: chạy máy chủ của app, ở Singapore.',
             'Google Gemini: nhận mô tả và ảnh của tin, cùng chữ và ảnh bạn dùng để tìm kiếm, để đối chiếu. Refound dùng gói miễn phí, nên Google có thể dùng nội dung này để cải thiện sản phẩm và nhân viên của Google có thể xem.',
@@ -251,7 +251,7 @@ const privacy: Record<Language, LegalDoc> = {
           'To work, Refound sends some data to these services:',
           [
             'Google Firebase: Google sign-in and push notification delivery.',
-            'Expo: push notification delivery.',
+            'Expo: push notification delivery. Message notifications include the display name of the sender, not the message itself.',
             'Supabase: stores the database and photos, on servers in India.',
             'Render: runs our server, in Singapore.',
             'Google Gemini: receives post descriptions and photos, plus the text and photos you search with, for matching. Refound uses the free tier, so Google may use this content to improve its products and Google staff may view it.',

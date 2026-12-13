@@ -18,7 +18,6 @@ import com.refound.common.WsEventPublisher;
 import com.refound.common.storage.StorageClient;
 import com.refound.item.application.ItemService;
 import com.refound.notification.application.NotificationService;
-import com.refound.notification.domain.NotificationType;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
@@ -36,7 +35,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * Chat ẩn danh giữa hai bên của claim (FR-CLAIM-03, 03 §3.2 dòng ChatMessage): chỉ hai bên, gửi khi claim
  * {@code accepted}, đọc lại được sau khi claim kết thúc. Gửi qua REST; hai bên nhận sự kiện {@code message.created}
- * (ADR-07), bên kia nhận một thông báo chat nếu chưa có thông báo chat chưa đọc cho claim này. Mỗi tin là chữ, một ảnh
+ * (ADR-07), bên kia nhận push cho từng tin, hộp thư chỉ giữ một dòng chưa đọc cho mỗi claim. Mỗi tin là chữ, một ảnh
  * JPEG hoặc một vị trí.
  */
 @Service
@@ -110,7 +109,7 @@ public class ChatService {
             Message saved = messages.insert(claimId, me.id(), content, clock.instant())
                     .orElseThrow(ChatService::chatClosed);
             items.touchActivity(c.foundItemId()); // 05 §5.1: tin nhắn là hoạt động, claim hủy thì tin không hết hạn ngay
-            notifications.notifyOnce(other, NotificationType.CHAT_MESSAGE, claimId);
+            notifications.notifyChat(other, claimId, me.id());
             Map<String, Object> event = Map.of("type", "message.created", "claimId", claimId.toString(),
                     "messageId", saved.id());
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {

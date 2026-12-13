@@ -2,6 +2,7 @@ package com.refound.notification.infrastructure;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -41,12 +42,27 @@ public class ExpoPushClient implements PushClient {
         this.executor = executor;
     }
 
+    /** Kênh thông báo chat app tạo lúc đăng ký push ({@code use-push.ts}); máy chưa có kênh này thì không hiện gì. */
+    private static final String CHAT_CHANNEL = "messages";
+
     @Override
     public void send(List<String> tokens, String title, String body, Map<String, Object> data) {
+        send(tokens, Map.of("title", title, "body", body, "data", data, "sound", "default"));
+    }
+
+    @Override
+    public void sendChat(List<String> tokens, String title, String body, Map<String, Object> data, String tag) {
+        send(tokens, Map.of("title", title, "body", body, "data", data, "sound", "default",
+                "priority", "high", "channelId", CHAT_CHANNEL, "tag", tag));
+    }
+
+    private void send(List<String> tokens, Map<String, Object> message) {
         // shortcut: một request tối đa 100 tin (giới hạn của Expo); một người không có tới 100 máy.
-        List<Map<String, Object>> messages = tokens.stream().limit(100)
-                .map(t -> Map.<String, Object>of("to", t, "title", title, "body", body, "data", data, "sound", "default"))
-                .toList();
+        List<Map<String, Object>> messages = tokens.stream().limit(100).map(t -> {
+            Map<String, Object> m = new HashMap<>(message);
+            m.put("to", t);
+            return m;
+        }).toList();
         executor.execute(() -> {
             try {
                 http.post().contentType(MediaType.APPLICATION_JSON).body(messages).retrieve().toBodilessEntity();
