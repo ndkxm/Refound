@@ -17,6 +17,13 @@ export function withSent(
   return [...real, ...rest.filter(isPending)];
 }
 
+/** Id tin mới nhất người kia gửi (danh sách xếp cũ trước); null nếu chưa có. */
+export const latestReceivedId = (list: ChatMessage[] | undefined) =>
+  list?.filter((m) => !m.mine).at(-1)?.id ?? null;
+
+/** Khóa cache danh sách cuộc chat (tab Chat). */
+export const chatListKey = ['chats'] as const;
+
 /** Một cuộc chat: của yêu cầu nhận đồ (`claim`) hoặc của một lượt quét nhãn QR (`scan`). */
 export type ChatRef = { kind: 'claim' | 'scan'; id: string };
 

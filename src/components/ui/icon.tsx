@@ -54,6 +54,7 @@ const glyphs = {
       <Path d="m21.854 2.147-10.94 10.939" />
     </>
   ),
+  message: <Path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
   clock: (
     <>
       <Circle cx={12} cy={12} r={10} />

@@ -29,10 +29,16 @@ const tabIcon = (name: IconName) =>
     return <TabIcon name={name} {...props} />;
   };
 
-/** Nhãn mặc định cắt "..." khi máy dùng cỡ chữ lớn; ở đây chữ chỉ phóng tới 1,2 lần nên luôn hiện đủ. */
+/** Nhãn mặc định cắt "..." khi máy dùng cỡ chữ lớn; ở đây chữ chỉ phóng tới 1,2 lần và tự co cho vừa 6 tab. */
 function TabLabel({ color, children }: { color: ColorValue; children: string }) {
   return (
-    <Text maxFontSizeMultiplier={1.2} style={{ color, fontSize: 11, fontWeight: '600' }}>
+    <Text
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      minimumFontScale={0.8}
+      maxFontSizeMultiplier={1.2}
+      style={{ color, fontSize: 11, fontWeight: '600' }}
+    >
       {children}
     </Text>
   );
@@ -62,6 +68,7 @@ export default function TabsLayout() {
         name="post"
         options={{ title: t('Đăng tin'), tabBarIcon: tabIcon('plus-square') }}
       />
+      <Tabs.Screen name="chats" options={{ title: t('Chat'), tabBarIcon: tabIcon('message') }} />
       <Tabs.Screen
         name="inbox"
         options={{

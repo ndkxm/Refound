@@ -15,7 +15,7 @@ import { queryClient } from '@/lib/query-client';
 import type { ChatMessage, GeoPoint } from '@/types/api';
 import { cn } from '@/utils/cn';
 
-import { type Outgoing, useMessages, useSendMessage } from '../hooks/use-chat';
+import { type Outgoing, useMarkChatRead, useMessages, useSendMessage } from '../hooks/use-chat';
 import { useKnownLocation } from '../hooks/use-known-location';
 import { type ChatRef, isPending } from '../utils/chat-cache';
 import { mapsUrl } from '../utils/maps-url';
@@ -31,6 +31,7 @@ export function ChatThread({ thread, canWrite }: { thread: ChatRef; canWrite: bo
   const insets = useSafeAreaInsets();
   const theme = useThemeColors();
   const messages = useMessages(thread);
+  useMarkChatRead(thread, messages.data);
   const send = useSendMessage(thread);
   const here = useKnownLocation(!!messages.data?.some((m) => m.location));
   const [draft, setDraft] = useState('');

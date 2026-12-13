@@ -10,9 +10,15 @@ describe('wsUrl', () => {
 describe('keysFor', () => {
   it('mỗi loại sự kiện tải lại đúng dữ liệu', () => {
     expect(keysFor({ type: 'notification.created' })).toEqual([['notifications']]);
-    expect(keysFor({ type: 'claim.updated', claimId: 'c1' })).toEqual([['claims']]);
-    expect(keysFor({ type: 'message.created', claimId: 'c1' })).toEqual([['claims', 'c1']]);
-    expect(keysFor({ type: 'message.created', scanId: 42 })).toEqual([['tags', 'scans', '42']]);
+    expect(keysFor({ type: 'claim.updated', claimId: 'c1' })).toEqual([['claims'], ['chats']]);
+    expect(keysFor({ type: 'message.created', claimId: 'c1' })).toEqual([
+      ['claims', 'c1'],
+      ['chats'],
+    ]);
+    expect(keysFor({ type: 'message.created', scanId: 42 })).toEqual([
+      ['tags', 'scans', '42'],
+      ['chats'],
+    ]);
   });
 
   it('sự kiện lạ thì không làm gì', () => {

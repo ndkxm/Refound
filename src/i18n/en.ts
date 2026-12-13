@@ -559,6 +559,12 @@ export const en = {
 
   // Trò chuyện
   'Trò chuyện': 'Chat',
+  Chat: 'Chat',
+  'Chưa có cuộc trò chuyện nào': 'No chats yet',
+  'Khi yêu cầu nhận đồ được chấp nhận hoặc có người quét nhãn QR, cuộc trò chuyện hiện ở đây.':
+    'Chats appear here when a claim is accepted or someone scans a QR tag.',
+  'Bạn: {0}': 'You: {0}',
+  '[Ảnh]': '[Photo]',
   'Chưa có tin nhắn': 'No messages yet',
   'Hẹn giờ và chỗ gặp để trả đồ. Đừng gửi số điện thoại hay mật khẩu.':
     "Agree on a time and place to return the item. Don't send phone numbers or passwords.",
