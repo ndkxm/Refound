@@ -47,8 +47,8 @@ public class ChatListService {
     }
 
     /**
-     * Người gọi đã mở cuộc chat: thông báo chat của cuộc đó thành đã đọc, nhờ vậy tin sau lại có thông báo mới
-     * ({@link NotificationService#notifyOnce}). Chỉ chạm thông báo của chính người gọi nên không cần kiểm hai bên.
+     * Người gọi đã mở cuộc chat: thông báo chat của cuộc đó thành đã đọc, nhờ vậy tin sau lại có dòng mới trong hộp
+     * thư ({@link NotificationService#notifyChat}). Chỉ chạm thông báo của chính người gọi nên không cần kiểm hai bên.
      */
     public void markRead(Viewer me, String kind, String id) {
         NotificationType type = switch (kind) {

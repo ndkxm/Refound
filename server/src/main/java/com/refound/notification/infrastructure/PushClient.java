@@ -7,4 +7,9 @@ import java.util.Map;
 public interface PushClient {
 
     void send(List<String> tokens, String title, String body, Map<String, Object> data);
+
+    /**
+     * Thông báo chat: bật popup trên máy. Thông báo sau cùng {@code tag} thay thông báo trước trên khay, vẫn kêu lại.
+     */
+    void sendChat(List<String> tokens, String title, String body, Map<String, Object> data, String tag);
 }

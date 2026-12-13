@@ -10,16 +10,18 @@ import { t } from '@/i18n';
 import { queryClient } from '@/lib/query-client';
 
 import { deletePushToken, markNotificationRead, savePushToken } from '../api/notifications-api';
+import { CHAT_CHANNEL, isChatNotification } from '../utils/chat-notification';
 import { notificationRoute } from '../utils/notification-route';
 import { notificationKeys, refreshNotifications } from './use-notifications';
 
 // ADR-08: app đang mở thì không hiện banner, chỉ cập nhật hộp thư (WebSocket cũng báo, đây là dự phòng).
+// Tin nhắn không đưa vào khay luôn: kênh của nó ưu tiên cao nên vào khay là Android bật popup.
 Notifications.setNotificationHandler({
-  handleNotification: async () => {
+  handleNotification: async ({ request }) => {
     void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
     return {
       shouldShowBanner: false,
-      shouldShowList: true,
+      shouldShowList: !isChatNotification(request.content.data?.type),
       shouldPlaySound: false,
       shouldSetBadge: false,
     };
@@ -35,6 +37,11 @@ async function register() {
     await Notifications.setNotificationChannelAsync('default', {
       name: t('Thông báo Refound'),
       importance: AndroidImportance.DEFAULT,
+    });
+    // Android không cho app đổi mức ưu tiên của kênh đã tạo, nên tin nhắn cần kênh riêng mới bật popup được.
+    await Notifications.setNotificationChannelAsync(CHAT_CHANNEL, {
+      name: t('Tin nhắn'),
+      importance: AndroidImportance.HIGH,
     });
   }
   const current = await Notifications.getPermissionsAsync();

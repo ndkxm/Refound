@@ -8,6 +8,7 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -42,12 +43,13 @@ public class NotificationRepository {
                 """, NotificationRepository::map, userId, beforeId, beforeId, limit);
     }
 
-    /** Đã có thông báo chưa đọc cùng loại, cùng đối tượng (gộp tin nhắn chat, P1-09). */
-    public boolean hasUnread(UUID userId, NotificationType type, String targetId) {
-        return Boolean.TRUE.equals(jdbc.queryForObject("""
-                select exists (select 1 from refound.notifications
-                               where user_id = ? and type = ? and payload->>'id' = ? and read_at is null)
-                """, Boolean.class, userId, type.db(), targetId));
+    /** Thông báo chưa đọc mới nhất cùng loại, cùng đối tượng (gộp tin nhắn chat trong hộp thư, P1-09). */
+    public Optional<Long> unreadId(UUID userId, NotificationType type, String targetId) {
+        return jdbc.queryForList("""
+                select id from refound.notifications
+                where user_id = ? and type = ? and payload->>'id' = ? and read_at is null
+                order by id desc limit 1
+                """, Long.class, userId, type.db(), targetId).stream().findFirst();
     }
 
     public int unreadCount(UUID userId) {
