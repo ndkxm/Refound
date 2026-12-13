@@ -17,6 +17,7 @@ import type { GeoPoint, ItemType } from '@/types/api';
 
 import { useCurrentLocation } from '../hooks/use-location';
 import { ItemPin } from './item-pin';
+import { PlaceSearch } from './place-search';
 
 /** Kéo bản đồ cho ghim giữa màn trùng chỗ nhặt/mất đồ. Kết quả ghi vào bản nháp của form. */
 export function LocationPicker({ type }: { type: ItemType }) {
@@ -69,6 +70,16 @@ export function LocationPicker({ type }: { type: ItemType }) {
             <ItemPin type={type} selected />
             <View className="h-3 w-0.5 bg-stone-900 dark:bg-stone-100" />
           </View>
+        </View>
+
+        <View className="absolute inset-x-3 top-3">
+          <PlaceSearch
+            center={() => center}
+            onPick={(p) => {
+              moved.current = true; // vị trí của mình tới sau thì không kéo ghim đi chỗ khác
+              camera.current?.easeTo({ center: toLngLat(p), zoom: 17, duration: 500 });
+            }}
+          />
         </View>
 
         <View className="absolute bottom-4 right-4">

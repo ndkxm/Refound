@@ -147,6 +147,14 @@ export const en = {
   'Khung giờ': 'Time of day',
   'Cả ngày': 'All day',
   '{0}–{1} giờ': '{0}:00–{1}:00',
+  'Tìm địa chỉ trên bản đồ': 'Find an address on the map',
+  'Xóa ô tìm địa chỉ': 'Clear address search',
+  'Đang tìm địa chỉ…': 'Finding address…',
+  'Chưa tìm được địa chỉ. Kiểm tra mạng rồi thử lại.':
+    "Couldn't look up the address. Check your connection and try again.",
+  'Không tìm thấy địa chỉ này. Thử thêm số nhà, tên đường hoặc quận.':
+    'Address not found. Try adding a house number, street or district.',
+  'Cách tâm bản đồ {0}': '{0} from map center',
   'Đang tải bản đồ nhiệt…': 'Loading heatmap…',
   'Chưa tải được bản đồ nhiệt · Chạm để thử lại': "Couldn't load heatmap · Tap to try again",
   'Chưa đủ dữ liệu: chỉ hiện nơi có từ 3 tin trở lên':
