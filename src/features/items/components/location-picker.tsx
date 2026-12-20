@@ -13,17 +13,29 @@ import { Button, Header, IconButton } from '@/components/ui';
 import { t } from '@/i18n';
 import { DEFAULT_CENTER, MAP_STYLE_URL, toLngLat } from '@/lib/map';
 import { useDraftStore } from '@/stores/draft-store';
+import { useSearchLocation } from '@/stores/search-location-store';
 import type { GeoPoint, ItemType } from '@/types/api';
 
 import { useCurrentLocation } from '../hooks/use-location';
 import { ItemPin } from './item-pin';
 import { PlaceSearch } from './place-search';
 
-/** Kéo bản đồ cho ghim giữa màn trùng chỗ nhặt/mất đồ. Kết quả ghi vào bản nháp của form. */
-export function LocationPicker({ type }: { type: ItemType }) {
+/**
+ * Kéo bản đồ cho ghim giữa màn trùng chỗ nhặt/mất đồ. Kết quả ghi vào bản nháp của form, hoặc vào chỗ tìm kiếm
+ * ({@code forSearch}) để không ghi đè vị trí trong bản nháp đăng tin.
+ */
+export function LocationPicker({
+  type,
+  forSearch = false,
+}: {
+  type: ItemType;
+  forSearch?: boolean;
+}) {
   const insets = useSafeAreaInsets();
   const camera = useRef<CameraRef>(null);
-  const saved = useDraftStore.getState().get(type).location;
+  const saved = forSearch
+    ? useSearchLocation.getState().point
+    : useDraftStore.getState().get(type).location;
   const { point: me, locate } = useCurrentLocation();
   const [center, setCenter] = useState<GeoPoint>(saved ?? DEFAULT_CENTER);
   const moved = useRef(!!saved);
@@ -42,7 +54,8 @@ export function LocationPicker({ type }: { type: ItemType }) {
   };
 
   const confirm = () => {
-    useDraftStore.getState().save(type, { location: center });
+    if (forSearch) useSearchLocation.getState().set(center);
+    else useDraftStore.getState().save(type, { location: center });
     router.back();
   };
 

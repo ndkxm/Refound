@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import type { Me } from '@/types/api';
 
 import { useDraftStore } from './draft-store';
+import { useSearchLocation } from './search-location-store';
 
 const TOKEN_KEY = 'refound.jwt';
 const USER_KEY = 'refound.me';
@@ -64,6 +65,7 @@ export const useAuthStore = create<State>((set) => ({
     set({ status: 'signedOut', token: null, user: null, needsProfile: false });
     // Bản nháp có ảnh, câu hỏi kín và đáp án: người sau trên cùng máy không được thấy.
     useDraftStore.setState({ drafts: {} });
+    useSearchLocation.getState().set(null);
     await Promise.all([
       SecureStore.deleteItemAsync(TOKEN_KEY),
       SecureStore.deleteItemAsync(USER_KEY),

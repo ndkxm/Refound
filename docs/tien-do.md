@@ -742,3 +742,4 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 | 13/12/2026 | Kiên + AI (Claude) | P2-05: tab Chat (`feature/tab-chat`), `ChatListIT` 4 ca; còn test X30 và thử trên máy thật                                                                                                                                        |
 | 13/12/2026 | Kiên + AI (Claude) | P2-07: push từng tin nhắn kèm tên người gửi (`feature/thong-bao-tin-nhan`); còn thử trên máy thật |
 | 20/12/2026 | Kiên + AI (Claude) | P1-02: tin mở lại (claim bị trả, khôi phục, gia hạn) được đối chiếu lại với tin đăng trong lúc bị khóa (`feature/doi-chieu-khi-mo-lai`) |
+| 20/12/2026 | Kiên + AI (Claude) | P0-12: tab Tìm kiếm chọn được vị trí trên bản đồ, chip vị trí đổi ngay, trạng thái rỗng không tràn lên (`feature/tim-kiem-vi-tri`); chưa thử trên máy thật |

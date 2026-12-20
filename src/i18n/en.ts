@@ -188,8 +188,10 @@ export const en = {
   'Ví dụ: ví da nâu, có thẻ sinh viên': 'E.g. brown leather wallet with a student card',
   'Ví dụ: tai nghe trắng, hộp sạc trầy': 'E.g. white earbuds, scratched charging case',
   'Ảnh (không bắt buộc)': 'Photo (optional)',
-  'Mất quanh chỗ tôi đang đứng': 'Lost near where I am now',
-  'Nhặt quanh chỗ tôi đang đứng': 'Found near where I am now',
+  'Mọi nơi': 'Anywhere',
+  'Quanh chỗ tôi đứng': 'Near me',
+  'Chọn trên bản đồ': 'Pick on map',
+  'Đổi chỗ trên bản đồ': 'Change spot on map',
   'Chưa lấy được vị trí': "Couldn't get your location",
   'Bật quyền vị trí cho Refound để tìm quanh chỗ bạn.':
     'Allow Refound to use your location to search nearby.',
