@@ -21,6 +21,7 @@ import type { Photo } from '@/features/items/utils/item-form-schema';
 import { SearchResult } from '@/features/matching/components/search-result';
 import { useSearch } from '@/features/matching/hooks/use-search';
 import { t } from '@/i18n';
+import { useSearchLocation } from '@/stores/search-location-store';
 import type { ItemType } from '@/types/api';
 
 /** Giá trị là loại tin cần tìm: người mất đồ tìm trong tin "nhặt được" và ngược lại. */
@@ -30,8 +31,11 @@ const modes = (): { value: ItemType; label: string }[] => [
 ];
 
 const MAX_TEXT = 500;
-/** Khu vực mất quanh vị trí hiện tại, bằng mức bán kính giữa của form đăng tin. */
+/** Khu vực mất quanh điểm đã chọn, bằng mức bán kính giữa của form đăng tin. */
 const NEAR_RADIUS_M = 300;
+
+/** Khu vực tìm: không giới hạn, quanh vị trí hiện tại, hoặc một điểm chọn trên bản đồ. */
+type Place = 'any' | 'me' | 'map';
 
 /** Tab "Tìm kiếm" (FR-MATCH-01): tìm bằng chữ và/hoặc một ảnh, kết quả xếp theo mức khớp. */
 export default function Search() {
@@ -40,26 +44,44 @@ export default function Search() {
   const [type, setType] = useState<ItemType>('found');
   const [text, setText] = useState('');
   const [photos, setPhotos] = useState<Photo[]>([]);
-  const [nearMe, setNearMe] = useState(false);
+  const [place, setPlace] = useState<Place>('any');
+  const [locating, setLocating] = useState(false);
   const { point: me, locate } = useCurrentLocation();
+  const picked = useSearchLocation((s) => s.point);
   const searchMutation = useSearch();
 
   const canSearch = text.trim().length > 0 || photos.length > 0;
+  // Bỏ dở màn bản đồ khi chưa từng chọn thì chưa có điểm: coi như "Mọi nơi".
+  const point = place === 'me' ? me : place === 'map' ? picked : null;
 
   const changeType = (t: ItemType) => {
     setType(t);
     searchMutation.reset();
   };
 
-  const toggleNearMe = async () => {
-    if (nearMe) return setNearMe(false);
-    if (await locate()) return setNearMe(true);
+  const chooseMyLocation = async () => {
+    // Đã có vị trí trong cache thì đổi ngay; trước đây lần nào cũng chờ GPS nên bấm nhanh thì chip không đổi.
+    if (me) return setPlace('me');
+    if (locating) return;
+    setLocating(true);
+    const p = await locate();
+    setLocating(false);
+    if (p) return setPlace('me');
     Alert.alert(t('Chưa lấy được vị trí'), t('Bật quyền vị trí cho Refound để tìm quanh chỗ bạn.'));
   };
 
+  const pickOnMap = () => {
+    setPlace('map');
+    router.push({
+      pathname: '/items/location',
+      params: { type: type === 'found' ? 'lost' : 'found', for: 'search' },
+    });
+  };
+
   const submit = () => {
-    const where =
-      nearMe && me ? { location: me, radiusM: type === 'found' ? NEAR_RADIUS_M : undefined } : {};
+    const where = point
+      ? { location: point, radiusM: type === 'found' ? NEAR_RADIUS_M : undefined }
+      : {};
     searchMutation.mutate({
       params: { type, text: text.trim() || undefined, ...where },
       photo: photos[0] ?? null,
@@ -118,18 +140,26 @@ export default function Search() {
           <PhotoPicker photos={photos} onChange={setPhotos} max={1} />
         </View>
 
-        <View className="flex-row">
-          <Chip
-            role="checkbox"
-            icon="locate"
-            label={
-              type === 'found'
-                ? t('Mất quanh chỗ tôi đang đứng')
-                : t('Nhặt quanh chỗ tôi đang đứng')
-            }
-            selected={nearMe}
-            onPress={() => void toggleNearMe()}
-          />
+        <View className="gap-3">
+          <SectionLabel>
+            {type === 'found' ? t('Nơi có thể đã mất') : t('Nơi nhặt được')}
+          </SectionLabel>
+          <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2">
+            <Chip label={t('Mọi nơi')} selected={!point} onPress={() => setPlace('any')} />
+            <Chip
+              icon="locate"
+              label={locating ? t('Đang lấy vị trí…') : t('Quanh chỗ tôi đứng')}
+              selected={place === 'me' && !!me}
+              disabled={locating}
+              onPress={() => void chooseMyLocation()}
+            />
+            <Chip
+              icon="map"
+              label={place === 'map' && picked ? t('Đổi chỗ trên bản đồ') : t('Chọn trên bản đồ')}
+              selected={place === 'map' && !!picked}
+              onPress={pickOnMap}
+            />
+          </View>
         </View>
 
         <Button
@@ -195,7 +225,7 @@ export default function Search() {
           <>
             <SectionLabel>{t('{0} tin có thể khớp', data.results.length)}</SectionLabel>
             {data.results.map((r) => (
-              <SearchResult key={r.item.id} result={r} from={me} />
+              <SearchResult key={r.item.id} result={r} from={point ?? me} />
             ))}
           </>
         ) : null}

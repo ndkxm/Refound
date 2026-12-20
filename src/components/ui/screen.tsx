@@ -134,6 +134,8 @@ function Badge({ children }: { children: React.ReactNode }) {
   );
 }
 
+// grow chứ không flex-1: flex-1 đặt flexBasis 0, nằm trong ScrollView (tab Tìm kiếm) có lúc khung cao 0, nội dung
+// căn giữa quanh khung đó nên tràn ngược lên đè phần trên. grow vẫn lấp đầy khi cha có chiều cao cố định.
 function Centered({ children }: { children: React.ReactNode }) {
-  return <View className="flex-1 items-center justify-center gap-4 px-6 py-10">{children}</View>;
+  return <View className="grow items-center justify-center gap-4 px-6 py-10">{children}</View>;
 }
