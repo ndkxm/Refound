@@ -513,6 +513,7 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - App: nút "Xem món có thể khớp" ở chi tiết tin của mình (khi tin `open`), màn `src/app/items/[id]/matches.tsx` dùng lại `SearchResult`, có nút "Không phải đồ này".
 - Chấm lại chỉ xóa ứng viên `auto` khi tin bên kia cũng vừa được chấm (đang `open`, có vector). Tin bên kia tạm `claimed`, chờ duyệt hay đang embed lại thì giữ dòng, để không mất `notified_at` rồi báo lần hai khi nó mở lại.
 - Test: `MatchIT` 7 ca (lưu và báo một lần, giữ cặp khi tin kia tạm đóng, xóa cặp yếu đi, đi qua job embedding, hai bên cùng thấy và ẩn, X7, X25).
+- 20/12/2026 (AI): tin quay về `open` (claim bị trả I4, admin khôi phục I11, gia hạn I9) phát `ItemReopened`; `ReopenedMatcher` chấm lại đối chiếu nền và nhận diện kín sau commit. Trước đó tin đối ứng đăng trong lúc tin bị khóa không bao giờ được so với nó, nên chủ thật bị lỡ thông báo khi có người nhận nhầm. Test: `MatchIT.reopenedItemIsMatchedAgainstItemsPostedWhileItWasLocked` (cả ba đường mở lại).
 
 ### P1-03
 
@@ -740,3 +741,4 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 | 13/12/2026 | Kiên + AI (Claude) | P2-06: ô tìm địa chỉ trên bản đồ (`feature/tim-dia-chi-ban-do`); còn thử trên máy thật |
 | 13/12/2026 | Kiên + AI (Claude) | P2-05: tab Chat (`feature/tab-chat`), `ChatListIT` 4 ca; còn test X30 và thử trên máy thật                                                                                                                                        |
 | 13/12/2026 | Kiên + AI (Claude) | P2-07: push từng tin nhắn kèm tên người gửi (`feature/thong-bao-tin-nhan`); còn thử trên máy thật |
+| 20/12/2026 | Kiên + AI (Claude) | P1-02: tin mở lại (claim bị trả, khôi phục, gia hạn) được đối chiếu lại với tin đăng trong lúc bị khóa (`feature/doi-chieu-khi-mo-lai`) |
