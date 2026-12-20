@@ -62,6 +62,14 @@ const config: ExpoConfig = {
     '@react-native-firebase/auth',
     '@react-native-google-signin/google-signin',
     [
+      'expo-notifications',
+      {
+        // Android chỉ lấy kênh alpha làm icon nhỏ: thiếu thì icon app màu hiện thành ô trắng.
+        icon: './assets/images/notification-icon.png',
+        color: '#315e42',
+      },
+    ],
+    [
       'expo-location',
       {
         locationWhenInUsePermission:
