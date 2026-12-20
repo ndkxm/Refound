@@ -288,6 +288,9 @@ public class ItemService {
         if (!items.changeStatus(id, item.status(), to, null, reopened, clock.instant())) {
             throw changedMeanwhile();
         }
+        if (reopened) {
+            events.publishEvent(new ItemReopened(id));
+        }
     }
 
     /**
@@ -311,6 +314,9 @@ public class ItemService {
         if (action == ItemAction.REMOVE) {
             events.publishEvent(new ItemWithdrawn(id, ItemWithdrawn.Reason.REMOVED));
         }
+        if (reopened) {
+            events.publishEvent(new ItemReopened(id));
+        }
         return true;
     }
 
@@ -329,6 +335,9 @@ public class ItemService {
             }
             if (action == ItemAction.CLOSE) {
                 events.publishEvent(new ItemWithdrawn(id, ItemWithdrawn.Reason.CLOSED));
+            }
+            if (action == ItemAction.RENEW) {
+                events.publishEvent(new ItemReopened(id));
             }
         });
         return ownerView(id);

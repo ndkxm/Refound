@@ -6,6 +6,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.refound.item.application.ItemService;
+import com.refound.item.domain.ItemAction;
 import com.refound.matching.infrastructure.EmbeddingRepository;
 import com.refound.support.FakeEmbeddingClient;
 import com.refound.support.IntegrationTest;
@@ -22,6 +24,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Đối chiếu nền (04 §4.4) và màn "Món có thể khớp" (06). A mất đồ, B nhặt được, cùng chỗ cùng giờ cùng danh mục.
@@ -50,6 +53,12 @@ class MatchIT {
 
     @Autowired
     MockMvc mvc;
+
+    @Autowired
+    ItemService itemService;
+
+    @Autowired
+    TransactionTemplate tx;
 
     @BeforeEach
     void isolate() {
@@ -129,6 +138,33 @@ class MatchIT {
         jdbc.update("update refound.items set status = 'open' where id = ?", p.found); // claim bị hủy
         matcher.matchItem(p.found);
         assertThat(notified(a)).isEqualTo(1);
+    }
+
+    /**
+     * Tin nhặt đang khóa (claimed, under_review, expired) lúc tin mất được đăng nên không được chấm. Mở lại bằng đường
+     * thật (claim bị trả, admin khôi phục, gia hạn) thì phải chấm lại ngay và báo chủ tin mất, không chờ ai gọi tay.
+     */
+    @Test
+    void reopenedItemIsMatchedAgainstItemsPostedWhileItWasLocked() throws Exception {
+        for (String locked : new String[] {"claimed", "under_review", "expired"}) {
+            TestUser a = users.a();
+            TestUser b = users.b();
+            Pair p = pair(a, b);
+            embed(p.found, FakeEmbeddingClient.axis(0));
+            jdbc.update("update refound.items set status = ? where id = ?", locked, p.found);
+            embed(p.lost, FakeEmbeddingClient.axis(0));
+            matcher.matchItem(p.lost);
+            assertThat(score(p)).as(locked).isNull();
+
+            switch (locked) {
+                case "claimed" -> tx.executeWithoutResult(s -> itemService.applyClaimEvent(p.found, ItemAction.CLAIM_RELEASED));
+                case "under_review" -> tx.executeWithoutResult(s -> itemService.applyModeration(p.found, ItemAction.RESTORE));
+                default -> call(b, post("/api/v1/items/" + p.found + "/renew")).andExpect(status().isOk());
+            }
+
+            assertThat(score(p)).as(locked).isNotNull();
+            assertThat(notified(a)).as(locked).isEqualTo(1);
+        }
     }
 
     @Test
