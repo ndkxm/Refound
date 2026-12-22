@@ -1,6 +1,6 @@
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { Button, Chip, useThemeColors } from '@/components/ui';
+import { Button, Chip, InlineLoading } from '@/components/ui';
 import { t, tr } from '@/i18n';
 
 import { useCategories, useCategoryName } from '../hooks/use-items';
@@ -15,7 +15,6 @@ type Props = {
 
 /** Bảng chọn danh mục và thời gian của "Khám phá" (FR-ITEM-03). Đổi là lọc ngay, "Xong" chỉ đóng bảng. */
 export function ExploreFilters({ filter, onChange, onClose, maxHeight }: Props) {
-  const theme = useThemeColors();
   const categories = useCategories();
 
   return (
@@ -51,7 +50,7 @@ export function ExploreFilters({ filter, onChange, onClose, maxHeight }: Props) 
             {t('Loại đồ')}
           </Text>
           {categories.isPending ? (
-            <ActivityIndicator style={{ alignSelf: 'flex-start' }} color={theme.spinner} />
+            <InlineLoading />
           ) : categories.isError ? (
             <Pressable accessibilityRole="button" onPress={() => void categories.refetch()}>
               <Text className="text-label text-danger-700 dark:text-danger-300">

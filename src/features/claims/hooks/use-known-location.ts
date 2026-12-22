@@ -18,6 +18,7 @@ export function useKnownLocation(enabled: boolean): GeoPoint | null {
     enabled,
     staleTime: 60_000,
     retry: false,
+    networkMode: 'always', // đọc trên máy, không cần mạng
   });
   return query.data ?? null;
 }

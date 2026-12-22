@@ -1,6 +1,6 @@
 import { Modal, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { initialWindowMetrics } from 'react-native-safe-area-context';
 
 import { t } from '@/i18n';
 
@@ -10,7 +10,6 @@ import { ZoomableImage } from './zoomable-image';
 
 /** Ảnh toàn màn hình, phóng to được; chạm một lần, nút ✕ hoặc nút Back để đóng. */
 export function ImageViewer({ url, onClose }: { url: string | null; onClose: () => void }) {
-  const insets = useSafeAreaInsets();
   const theme = useThemeColors();
   return (
     <Modal visible={!!url} transparent animationType="fade" onRequestClose={onClose}>
@@ -18,7 +17,11 @@ export function ImageViewer({ url, onClose }: { url: string | null; onClose: () 
       <GestureHandlerRootView style={{ flex: 1 }}>
         <View className="flex-1 bg-black">
           {url ? <ZoomableImage url={url} onTap={onClose} /> : null}
-          <View className="absolute right-3" style={{ top: insets.top + 8 }}>
+          {/* Không dùng useSafeAreaInsets: khi có dải thông báo thì top = 0, mà Modal vẫn nằm dưới thanh trạng thái */}
+          <View
+            className="absolute right-3"
+            style={{ top: (initialWindowMetrics?.insets.top ?? 0) + 8 }}
+          >
             <IconButton icon="x" label={t('Đóng ảnh')} color={theme.onOverlay} onPress={onClose} />
           </View>
         </View>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { initialWindowMetrics } from 'react-native-safe-area-context';
 
 import { Button, Icon, Segmented, useThemeColors } from '@/components/ui';
 import { t } from '@/i18n';
@@ -37,7 +37,6 @@ type Props = {
 export function CoverSection(props: Props) {
   const { photos, covers, publicImages, confirmed } = props;
   const theme = useThemeColors();
-  const insets = useSafeAreaInsets();
   const [editing, setEditing] = useState<Photo | null>(null);
 
   return (
@@ -140,7 +139,11 @@ export function CoverSection(props: Props) {
         animationType="slide"
         onRequestClose={() => setEditing(null)}
       >
-        <View className="flex-1 bg-stone-950" style={{ paddingTop: insets.top }}>
+        {/* Không dùng useSafeAreaInsets: xem ImageViewer */}
+        <View
+          className="flex-1 bg-stone-950"
+          style={{ paddingTop: initialWindowMetrics?.insets.top ?? 0 }}
+        >
           {editing ? (
             <CoverEditor
               photo={editing}

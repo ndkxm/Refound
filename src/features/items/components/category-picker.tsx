@@ -1,6 +1,6 @@
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { Chip, useThemeColors } from '@/components/ui';
+import { Chip, InlineLoading } from '@/components/ui';
 import { t, tr } from '@/i18n';
 import type { Category } from '@/types/api';
 
@@ -14,11 +14,9 @@ type Props = {
 
 /** Chọn một danh mục; danh mục giấy tờ, thẻ có ổ khóa vì ảnh của chúng không công khai (BR-08). */
 export function CategoryPicker({ value, onChange, error }: Props) {
-  const theme = useThemeColors();
   const categories = useCategories();
 
-  if (categories.isPending)
-    return <ActivityIndicator style={{ alignSelf: 'flex-start' }} color={theme.spinner} />;
+  if (categories.isPending) return <InlineLoading />;
   if (categories.isError) {
     return (
       <Pressable accessibilityRole="button" onPress={() => void categories.refetch()}>

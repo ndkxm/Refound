@@ -485,6 +485,7 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 - Đăng xuất bằng mọi đường (cả JWT hết hạn) đều xóa cache và bản lưu trên máy. Nội dung đang soạn khi gửi lỗi đã được giữ bằng `draft-store` từ P0-07.
 - Chưa làm: `onlineManager` với NetInfo (mất mạng thì query vẫn thử 3 lần rồi thôi, dữ liệu cũ vẫn hiện); báo "đang xem dữ liệu đã lưu". Ảnh dùng URL ký hạn 1 giờ: ảnh đã tải nằm trong cache đĩa của `expo-image` nên thường vẫn hiện, ảnh chưa tải thì không.
 - 30/11/2026: `auth-store.signOut` xóa luôn bản nháp đăng tin (`draft-store`); trước đó người sau trên cùng máy thấy ảnh, câu hỏi kín và đáp án của người trước. Đổi lại, bị đăng xuất vì JWT hết hạn cũng mất bản nháp đang soạn. Test `src/stores/auth-store.test.ts`.
+- 22/12/2026: dải mất mạng nằm trong bố cục, đẩy nội dung xuống thay vì đè lên đầu màn; khi dải hiện thì `insets.top` của các màn bằng 0, nên nội dung trong `Modal` phải lấy `initialWindowMetrics`. Mất mạng thì `LoadingState`, `InlineLoading` báo "Không có kết nối mạng" thay vì xoay (query tạm dừng chứ không lỗi). Chờ server quá 5 giây thì hiện dải "Mạng yếu hoặc máy chủ phản hồi chậm" (`use-slow-request.ts`). Lấy vị trí chạy được khi mất mạng.
 
 ### P0-14
 
@@ -743,3 +744,4 @@ Thêm mục `### <mã việc>` khi xong việc: đã làm khác thiết kế ở
 | 13/12/2026 | Kiên + AI (Claude) | P2-07: push từng tin nhắn kèm tên người gửi (`feature/thong-bao-tin-nhan`); còn thử trên máy thật |
 | 20/12/2026 | Kiên + AI (Claude) | P1-02: tin mở lại (claim bị trả, khôi phục, gia hạn) được đối chiếu lại với tin đăng trong lúc bị khóa (`feature/doi-chieu-khi-mo-lai`) |
 | 20/12/2026 | Kiên + AI (Claude) | P0-12: tab Tìm kiếm chọn được vị trí trên bản đồ, chip vị trí đổi ngay, trạng thái rỗng không tràn lên (`feature/tim-kiem-vi-tri`); chưa thử trên máy thật |
+| 22/12/2026 | Kiên + AI (Claude) | P1-16: dải mất mạng không che đầu màn, báo rõ khi mất mạng hoặc máy chủ chậm thay vì chỉ xoay; chưa thử trên máy thật |

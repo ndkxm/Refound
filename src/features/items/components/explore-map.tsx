@@ -43,7 +43,10 @@ export function ExploreMap({ filter, me, onLocate, topInset, heat = false }: Pro
   const centered = useRef(false);
   const [bbox, setBbox] = useState<[number, number, number, number] | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const { data, isFetching, isError, refetch } = useMapItems(filter, heat ? null : bbox);
+  const { data, isFetching, isError, isPaused, isPlaceholderData, refetch } = useMapItems(
+    filter,
+    heat ? null : bbox,
+  );
   const items = heat ? [] : (data?.items ?? []);
   const [hour, setHour] = useState<number | null>(null);
   const heatmap = useHeatmap(hour, heat);
@@ -148,6 +151,12 @@ export function ExploreMap({ filter, me, onLocate, topInset, heat = false }: Pro
                 </Text>
               </StatusPill>
             </Pressable>
+          ) : heatmap.isPaused && (!heatmap.data || heatmap.isPlaceholderData) ? (
+            <StatusPill>
+              <Text className="text-label text-stone-700 dark:text-stone-300">
+                {t('Không có mạng, chưa tải được khu vực này')}
+              </Text>
+            </StatusPill>
           ) : heatmap.data && heatmap.data.length === 0 ? (
             <StatusPill>
               <Text className="text-label text-stone-700 dark:text-stone-300">
@@ -170,6 +179,12 @@ export function ExploreMap({ filter, me, onLocate, topInset, heat = false }: Pro
               </Text>
             </StatusPill>
           </Pressable>
+        ) : isPaused && (!data || isPlaceholderData) ? (
+          <StatusPill>
+            <Text className="text-label text-stone-700 dark:text-stone-300">
+              {t('Không có mạng, chưa tải được khu vực này')}
+            </Text>
+          </StatusPill>
         ) : data && items.length === 0 ? (
           <StatusPill>
             <Text className="text-label text-stone-700 dark:text-stone-300">

@@ -1,4 +1,5 @@
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { onlineManager } from '@tanstack/react-query';
+import { act, render, screen, userEvent } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
 import { Screen } from './screen';
@@ -10,6 +11,16 @@ describe('Screen', () => {
     await render(<Screen loading>{content}</Screen>);
     expect(screen.getByText('Đang tải…')).toBeOnTheScreen();
     expect(screen.queryByText('Nội dung màn')).not.toBeOnTheScreen();
+  });
+
+  it('đang tải mà mất mạng: báo không có mạng thay vì xoay, có mạng lại thì tải tiếp', async () => {
+    await render(<Screen loading>{content}</Screen>);
+    await act(async () => onlineManager.setOnline(false));
+    expect(screen.getByText('Không có kết nối mạng')).toBeOnTheScreen();
+    expect(screen.queryByText('Đang tải…')).not.toBeOnTheScreen();
+
+    await act(async () => onlineManager.setOnline(true));
+    expect(screen.getByText('Đang tải…')).toBeOnTheScreen();
   });
 
   it('lỗi: hiện câu lỗi, bấm "Thử lại" gọi onRetry', async () => {

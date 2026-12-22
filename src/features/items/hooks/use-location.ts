@@ -24,6 +24,7 @@ export function useCurrentLocation() {
     queryFn: currentPosition,
     staleTime: 60_000,
     retry: false,
+    networkMode: 'always', // GPS không cần mạng; mặc định thì mất mạng là treo mãi
   });
   const locate = async () => (await query.refetch()).data ?? null;
   return { point: query.data ?? null, locate };

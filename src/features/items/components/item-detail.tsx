@@ -1,7 +1,14 @@
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Icon, IconButton, type IconName, useThemeColors } from '@/components/ui';
+import {
+  Button,
+  Icon,
+  IconButton,
+  type IconName,
+  InlineLoading,
+  useThemeColors,
+} from '@/components/ui';
 import { t, trUserText } from '@/i18n';
 import { formatDateTime, formatRelative } from '@/lib/format-time';
 import type { ItemDetail, ItemOwner } from '@/types/api';
@@ -186,7 +193,7 @@ function SecretCard({ id }: { id: string }) {
         </Text>
       </View>
       {secret.isPending ? (
-        <ActivityIndicator color={theme.spinner} />
+        <InlineLoading />
       ) : secret.isError ? (
         <Text className="text-label text-danger-700 dark:text-danger-300">
           {secret.error.message}
