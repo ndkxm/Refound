@@ -63,7 +63,11 @@ export default function InboxScreen() {
                 title={t('Đã đọc hết')}
                 variant="ghost"
                 loading={markAll.isPending}
-                onPress={() => markAll.mutate()}
+                onPress={() =>
+                  markAll.mutate(undefined, {
+                    onError: (e) => Alert.alert(t('Chưa thực hiện được'), e.message),
+                  })
+                }
               />
             ) : null}
             <Button

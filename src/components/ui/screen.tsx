@@ -2,6 +2,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 import { useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 
 import { t } from '@/i18n';
+import { useOnline } from '@/lib/use-online';
 
 import { Button } from './button';
 import { Icon, type IconName } from './icon';
@@ -61,14 +62,37 @@ export function Screen({
   );
 }
 
+/** Mất mạng thì query tạm dừng chứ không lỗi: báo rõ thay vì xoay mãi. Có mạng lại thì query tự chạy tiếp. */
 export function LoadingState() {
   const theme = useThemeColors();
+  const online = useOnline();
+  if (!online)
+    return (
+      <EmptyState
+        icon="wifi-off"
+        title={t('Không có kết nối mạng')}
+        hint={t('Bật Wi-Fi hoặc dữ liệu di động. Nội dung sẽ tự tải khi có mạng lại.')}
+      />
+    );
   return (
     <Centered>
       <ActivityIndicator size="large" color={theme.spinner} />
       <Text className="text-label text-stone-500 dark:text-stone-400">{t('Đang tải…')}</Text>
     </Centered>
   );
+}
+
+/** Như {@link LoadingState} nhưng cho một phần nhỏ trong màn. */
+export function InlineLoading() {
+  const theme = useThemeColors();
+  const online = useOnline();
+  if (!online)
+    return (
+      <Text className="text-label text-stone-500 dark:text-stone-400">
+        {t('Không có mạng. Phần này sẽ tự tải khi có mạng lại.')}
+      </Text>
+    );
+  return <ActivityIndicator style={{ alignSelf: 'flex-start' }} color={theme.spinner} />;
 }
 
 export function ErrorState({ message, onRetry }: { message?: string; onRetry?: () => void }) {

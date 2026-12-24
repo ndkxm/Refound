@@ -101,7 +101,8 @@ export function ChatThread({ thread, canWrite }: { thread: ChatRef; canWrite: bo
     ]);
 
   return (
-    <KeyboardAvoidingView behavior="padding" className="flex-1">
+    // automaticOffset: đo theo cửa sổ, không thì dải thông báo ở đầu app làm bàn phím che ô nhập
+    <KeyboardAvoidingView behavior="padding" automaticOffset className="flex-1">
       <Screen
         edges={[]}
         loading={messages.isPending}

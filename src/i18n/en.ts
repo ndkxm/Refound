@@ -26,8 +26,18 @@ export const en = {
   'Mất kết nối mạng, đang xem dữ liệu đã lưu': "You're offline. Showing saved data",
   'Máy chủ đang khởi động, có thể mất tới 1 phút…':
     'The server is starting up. This can take up to 1 minute…',
+  'Mạng yếu hoặc máy chủ phản hồi chậm, vui lòng chờ…':
+    'Weak connection or slow server. Please wait…',
+  'Không có kết nối mạng': 'No internet connection',
+  'Bật Wi-Fi hoặc dữ liệu di động. Nội dung sẽ tự tải khi có mạng lại.':
+    "Turn on Wi-Fi or mobile data. This will load once you're back online.",
+  'Không có mạng. Phần này sẽ tự tải khi có mạng lại.':
+    "You're offline. This will load once you're back online.",
+  'Không có mạng, chưa tải được khu vực này': "You're offline. Can't load this area",
 
   // Lỗi kết nối
+  'Không có kết nối mạng. Bật Wi-Fi hoặc dữ liệu di động rồi thử lại.':
+    'No internet connection. Turn on Wi-Fi or mobile data and try again.',
   'Đã hủy.': 'Cancelled.',
   'Máy chủ phản hồi quá lâu. Thử lại sau.': 'The server took too long to respond. Try again later.',
   'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.':

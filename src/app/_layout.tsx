@@ -5,12 +5,15 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { View } from 'react-native';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
+import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Banner, useThemeColors } from '@/components/ui';
 import { CACHE_MAX_AGE, queryClient, queryPersister, shouldPersist } from '@/lib/query-client';
 import { useServerWarmup } from '@/lib/server-warmup';
 import { useOnline } from '@/lib/use-online';
+import { useSlowRequest } from '@/lib/use-slow-request';
 import { usePush } from '@/features/notifications/hooks/use-push';
 import { t } from '@/i18n';
 import { useLiveEvents } from '@/lib/ws-client';
@@ -82,53 +85,60 @@ type ScreensProps = { signedIn: boolean; needsProfile: boolean; online: boolean;
 
 function Screens({ signedIn, needsProfile, online, waking }: ScreensProps) {
   const theme = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const slow = useSlowRequest();
+
+  // Mất mạng quan trọng nhất: không có mạng thì server không thể thức hay trả lời.
+  let notice: string | null = null;
+  if (!online) notice = t('Mất kết nối mạng, đang xem dữ liệu đã lưu');
+  else if (waking) notice = t('Máy chủ đang khởi động, có thể mất tới 1 phút…');
+  else if (slow) notice = t('Mạng yếu hoặc máy chủ phản hồi chậm, vui lòng chờ…');
+
   return (
-    <>
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: theme.background },
-          animation: 'slide_from_right',
-        }}
-      >
-        <Stack.Protected guard={signedIn && !needsProfile}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="items/[id]/index" />
-          <Stack.Screen name="items/[id]/edit" options={{ animation: 'slide_from_bottom' }} />
-          <Stack.Screen name="items/[id]/matches" />
-          <Stack.Screen name="items/[id]/report" />
-          <Stack.Screen name="items/new" options={{ animation: 'slide_from_bottom' }} />
-          <Stack.Screen name="items/location" />
-          <Stack.Screen name="items/[id]/claim" options={{ animation: 'slide_from_bottom' }} />
-          <Stack.Screen name="items/[id]/flag" options={{ animation: 'slide_from_bottom' }} />
-          <Stack.Screen name="admin/index" />
-          <Stack.Screen name="claims/index" />
-          <Stack.Screen name="claims/[id]/index" />
-          <Stack.Screen name="claims/[id]/handover" />
-          <Stack.Screen name="claims/[id]/chat" />
-          <Stack.Screen name="settings/notifications" />
-          <Stack.Screen name="tags/index" />
-          <Stack.Screen name="tags/[id]" />
-          <Stack.Screen name="tags/scan" />
-          <Stack.Screen name="tags/scans/[id]" />
-          <Stack.Screen name="tag/[code]" options={{ animation: 'slide_from_bottom' }} />
-        </Stack.Protected>
-        <Stack.Protected guard={signedIn && needsProfile}>
-          <Stack.Screen name="(auth)/profile-setup" />
-        </Stack.Protected>
-        <Stack.Protected guard={!signedIn}>
-          <Stack.Screen name="(auth)/login" />
-        </Stack.Protected>
-        {/* Xem được cả khi chưa đăng nhập. Để cuối: màn đầu tiên được phép là màn app mở lên. */}
-        <Stack.Screen name="legal/[page]" />
-      </Stack>
-      {/* Hai banner cùng chỗ: mất mạng quan trọng hơn (server không thể thức khi không có mạng). */}
-      {!online ? (
-        <Banner message={t('Mất kết nối mạng, đang xem dữ liệu đã lưu')} />
-      ) : waking ? (
-        <Banner message={t('Máy chủ đang khởi động, có thể mất tới 1 phút…')} />
-      ) : null}
+    <View className="flex-1 bg-stone-50 dark:bg-stone-950">
+      {notice ? <Banner message={notice} /> : null}
+      {/* Dải thông báo đã chừa thanh trạng thái, các màn bên dưới không chừa thêm lần nữa. */}
+      <SafeAreaInsetsContext.Provider value={notice ? { ...insets, top: 0 } : insets}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: theme.background },
+            animation: 'slide_from_right',
+          }}
+        >
+          <Stack.Protected guard={signedIn && !needsProfile}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="items/[id]/index" />
+            <Stack.Screen name="items/[id]/edit" options={{ animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="items/[id]/matches" />
+            <Stack.Screen name="items/[id]/report" />
+            <Stack.Screen name="items/new" options={{ animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="items/location" />
+            <Stack.Screen name="items/[id]/claim" options={{ animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="items/[id]/flag" options={{ animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="admin/index" />
+            <Stack.Screen name="claims/index" />
+            <Stack.Screen name="claims/[id]/index" />
+            <Stack.Screen name="claims/[id]/handover" />
+            <Stack.Screen name="claims/[id]/chat" />
+            <Stack.Screen name="settings/notifications" />
+            <Stack.Screen name="tags/index" />
+            <Stack.Screen name="tags/[id]" />
+            <Stack.Screen name="tags/scan" />
+            <Stack.Screen name="tags/scans/[id]" />
+            <Stack.Screen name="tag/[code]" options={{ animation: 'slide_from_bottom' }} />
+          </Stack.Protected>
+          <Stack.Protected guard={signedIn && needsProfile}>
+            <Stack.Screen name="(auth)/profile-setup" />
+          </Stack.Protected>
+          <Stack.Protected guard={!signedIn}>
+            <Stack.Screen name="(auth)/login" />
+          </Stack.Protected>
+          {/* Xem được cả khi chưa đăng nhập. Để cuối: màn đầu tiên được phép là màn app mở lên. */}
+          <Stack.Screen name="legal/[page]" />
+        </Stack>
+      </SafeAreaInsetsContext.Provider>
       <StatusBar style="auto" />
-    </>
+    </View>
   );
 }

@@ -1,3 +1,5 @@
+import { onlineManager } from '@tanstack/react-query';
+
 import { t, tr } from '@/i18n';
 import { useAuthStore } from '@/stores/auth-store';
 
@@ -51,7 +53,9 @@ export async function api<T>(
     throw new ApiError(
       0,
       NETWORK_ERROR,
-      t('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.'),
+      onlineManager.isOnline()
+        ? t('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.')
+        : t('Không có kết nối mạng. Bật Wi-Fi hoặc dữ liệu di động rồi thử lại.'),
     );
   } finally {
     clearTimeout(timer);
